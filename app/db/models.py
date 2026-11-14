@@ -408,7 +408,7 @@ class ResumoAluno(Base):
     criado_em: Mapped[datetime] = _criado()
     aluno_id: Mapped[int] = _fk("conta.id", index=True)
     edital_id: Mapped[int] = _fk("edital.id", index=True)
-    no_id: Mapped[int] = _fk("no_edital.id")
+    no_id: Mapped[int | None] = mapped_column(ForeignKey("no_edital.id"))
     titulo: Mapped[str] = mapped_column(String(255))
     conteudo_md: Mapped[str] = mapped_column(Text)
     enviado_em: Mapped[datetime] = mapped_column(UTCDateTime, default=agora)
@@ -417,7 +417,7 @@ class ResumoAluno(Base):
     feedback_md: Mapped[str | None] = mapped_column(Text)
     correcao_id: Mapped[int | None] = mapped_column(ForeignKey("correcao.id"))
 
-    no: Mapped[NoEdital] = relationship()
+    no: Mapped[NoEdital | None] = relationship()
 
 
 class ResumoProfessor(Base):

@@ -2,7 +2,7 @@
 
 Revision ID: 0001
 Revises: 
-Create Date: 2026-11-14 13:57:05.868254
+Create Date: 2026-11-14 14:05:15.877898
 """
 from alembic import op
 import sqlalchemy as sa
@@ -289,7 +289,7 @@ def upgrade() -> None:
     sa.Column('criado_em', app.db.models.UTCDateTime(), nullable=False),
     sa.Column('aluno_id', sa.Integer(), nullable=False),
     sa.Column('edital_id', sa.Integer(), nullable=False),
-    sa.Column('no_id', sa.Integer(), nullable=False),
+    sa.Column('no_id', sa.Integer(), nullable=True),
     sa.Column('titulo', sa.String(length=255), nullable=False),
     sa.Column('conteudo_md', sa.Text(), nullable=False),
     sa.Column('enviado_em', app.db.models.UTCDateTime(), nullable=False),
