@@ -32,10 +32,10 @@ def _render_erro(request: Request, status: int, titulo: str, mensagem: str) -> R
 
 
 def montar_web(app: FastAPI) -> None:
-    from app.web import contas, editais, estudo, inicio, questoes
+    from app.web import contas, correcao, editais, estudo, inicio, questoes
 
     app.mount("/static", StaticFiles(directory=str(RAIZ / "static")), name="static")
-    for modulo in (inicio, contas, editais, questoes, estudo):
+    for modulo in (inicio, contas, editais, questoes, estudo, correcao):
         app.include_router(modulo.router)
 
     @app.exception_handler(Redirecionar)

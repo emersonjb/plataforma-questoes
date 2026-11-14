@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md, selo_resultado %}
+{% block titulo %}{{ edital.aluno.nome_exibicao }} · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<h1>{{ edital.aluno.nome_exibicao }}</h1>
+<p class="fraco"><a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a></p>
+<div class="numeros">
+  <div class="numero"><b>{{ total.respondidas }}</b><span>questões respondidas</span></div>
+  <div class="numero"><b>{{ total.taxa_acerto|pct }}</b><span>taxa de acerto</span></div>
+  <div class="numero"><b>{{ total.erro_convicto }}</b><span>erros convictos</span></div>
+  <div class="numero"><b>{{ total.acerto_duvidoso }}</b><span>acertos duvidosos</span></div>
+</div>
+<div class="acoes">
+  <a class="botao secundario" href="/editais/{{ edital.id }}/estatisticas">Estatísticas completas</a>
+  <a class="botao secundario" href="/editais/{{ edital.id }}/questoes">Banco de questões</a>
+</div>
+
+<h2>Ciclos</h2>
+<div class="cartao">
+  <ul class="lista">
+    {% for c in ciclos %}
+    <li class="linha entre">
+      <span><strong>Ciclo {{ c.numero }}</strong> <span class="pequeno fraco">{{ c.inicio|data }} a {{ c.fim|data }}</span>
+        <span class="selo {{ {'aguardando_correcao': 'aviso', 'corrigido': 'ok'}.get(c.status, '') }}">{{ c.status|replace("_", " ") }}</span></span>
+      {% if c.status == "aguardando_correcao" %}<a class="botao" href="/ciclos/{{ c.id }}/corrigir">Corrigir</a>
+      {% elif c.id in correcoes %}<a class="botao secundario" href="/revisoes/{{ correcoes[c.id].id }}">Ver correção</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<h2>Erros recentes</h2>
+<div class="cartao">
+  {% if erros_recentes %}
+  <ul class="lista">
+    {% for t in erros_recentes %}
+    <li><a href="/questoes/{{ t.questao_id }}">#{{ t.questao_id }}</a> {{ selo_resultado(t.resultado) }} {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+      <span class="pequeno fraco">{{ t.respondida_em|dt }} · respondeu {{ t.resposta|truncate(30) }}</span>
+      <div class="pequeno">{{ t.questao.enunciado_md|truncate(140) }}</div>
+      {% if t.comentario_aluno %}<div class="pequeno fraco">Comentário do aluno: {{ t.comentario_aluno }}</div>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum erro registrado.</p>{% endif %}
+</div>
+
+<h2>Resumos do aluno</h2>
+<div class="cartao">
+  {% if resumos %}<ul class="lista">{% for r in resumos %}<li class="linha entre"><a href="/resumos/{{ r.id }}">{{ r.titulo }}</a>{% if r.nota is not none %}<span class="selo ok">nota {{ r.nota }}</span>{% else %}<span class="selo aviso">sem nota</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="fraco">Nenhum resumo enviado.</p>{% endif %}
+</div>
+
+<h2>Ficha do edital</h2>
+<form method="post" action="/editais/{{ edital.id }}/ficha" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="versao" value="{{ ficha_edital.versao }}">
+  {{ campo_md("conteudo_md", "Percepções sobre o aluno neste edital", ficha_edital.conteudo_md, 8, id="ficha_edital") }}
+  <div class="acoes"><button class="botao" type="submit">Salvar ficha do edital</button></div>
+</form>
+<h2>Ficha geral</h2>
+<form method="post" action="/alunos/{{ edital.aluno_id }}/ficha" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="versao" value="{{ geral.versao }}">
+  <input type="hidden" name="voltar" value="/editais/{{ edital.id }}/aluno">
+  {{ campo_md("conteudo_md", "Percepções gerais (sem conteúdo específico de edital)", geral.conteudo_md, 8, id="ficha_geral") }}
+  <div class="acoes"><button class="botao" type="submit">Salvar ficha geral</button></div>
+</form>
+{% endblock %}

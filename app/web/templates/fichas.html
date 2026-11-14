@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md %}
+{% block titulo %}Fichas · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Fichas</h1>
+<p class="fraco">O que os professores sabem sobre você. A ficha geral vale para todos os editais, e você também pode editá-la.</p>
+<h2>Ficha geral</h2>
+<form method="post" action="/alunos/{{ conta.id }}/ficha" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="versao" value="{{ geral.versao }}">
+  {{ campo_md("conteudo_md", "Texto", geral.conteudo_md, 10) }}
+  {% if geral.atualizada_em %}<p class="ajuda">Última alteração em {{ geral.atualizada_em|dt }}.</p>{% endif %}
+  <div class="acoes"><button class="botao" type="submit">Salvar</button></div>
+</form>
+<h2>Fichas dos editais</h2>
+{% for edital, ficha in fichas_editais %}
+<div class="cartao">
+  <h3>{{ edital.titulo }}</h3>
+  {% if ficha.conteudo_md %}{{ ficha.conteudo_md|md }}{% else %}<p class="fraco">O professor ainda não escreveu esta ficha.</p>{% endif %}
+</div>
+{% else %}<p class="fraco">Você ainda não tem editais.</p>{% endfor %}
+{% endblock %}

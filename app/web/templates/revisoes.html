@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Revisões · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Revisões</h1>
+{% if perguntas_pendentes %}
+<div class="alerta info">
+  Você tem <strong>{{ perguntas_pendentes|length }}</strong> pergunta(s) aberta(s) a responder:
+  {% for p in perguntas_pendentes %}<a href="/revisoes/{{ p.resumo.correcao_id }}#p{{ p.id }}">{{ p.resumo.titulo }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+</div>
+{% endif %}
+<div class="cartao">
+  {% if correcoes %}
+  <ul class="lista">
+    {% for c in correcoes %}
+    <li class="linha entre">
+      <div><a href="/revisoes/{{ c.id }}"><strong>Ciclo {{ c.ciclo.numero }}</strong></a> · {{ titulos[c.id] }}<br>
+        <span class="pequeno fraco">{{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · publicada em {{ c.publicada_em|dt }} por {{ c.professor.nome_exibicao }}</span></div>
+      {% if not c.lida_em %}<span class="selo aviso">nova</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhuma correção publicada ainda. As correções são feitas pelo seu professor ao fim de cada ciclo.</p>{% endif %}
+</div>
+{% endblock %}

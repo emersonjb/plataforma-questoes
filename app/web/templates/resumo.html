@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md %}
+{% block titulo %}{{ r.titulo }} · Resumo{% endblock %}
+{% block conteudo %}
+<h1>{{ r.titulo }}</h1>
+<p class="fraco pequeno">{{ r.no_titulo or "sem tema" }} · enviado em {{ r.enviado_em|dt }}</p>
+{% if r.nota is not none %}
+<div class="alerta ok"><strong>Nota {{ r.nota }}</strong>{% if r.feedback_md %}{{ r.feedback_md|md }}{% endif %}</div>
+{% endif %}
+<div class="cartao">{{ r.conteudo_md|md }}</div>
+{% if dono and r.editavel %}
+<details class="cartao">
+  <summary>Editar (possível até a correção)</summary>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="titulo">Título</label>
+    <input type="text" id="titulo" name="titulo" value="{{ r.titulo }}" required>
+    {{ campo_md("conteudo_md", "Resumo", r.conteudo_md, 12, true) }}
+    <div class="acoes"><button class="botao" type="submit">Salvar</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,5 +1,31 @@
 {% extends "base.html" %}
 {% block conteudo %}
 <h1>Olá, {{ conta.nome_exibicao }}</h1>
-<p class="fraco">As páginas do professor chegam nas próximas fases.</p>
+{% if pend.pedidos_pendentes %}
+<div class="alerta aviso linha entre"><span>{{ pend.pedidos_pendentes|length }} pedido(s) de ajuda aguardando resposta</span><a class="botao" href="/pedidos">Ver pedidos</a></div>
+{% endif %}
+{% if recursos_pendentes %}
+<div class="alerta aviso linha entre"><span>{{ recursos_pendentes|length }} recurso(s) pendente(s)</span><a class="botao" href="/recursos">Responder</a></div>
+{% endif %}
+<h2>Alunos e editais vinculados</h2>
+<div class="cartao">
+  {% if pend.editais %}
+  <ul class="lista">
+    {% for e in pend.editais %}
+    <li>
+      <div class="linha entre">
+        <div><a href="/editais/{{ e.edital.id }}/aluno"><strong>{{ e.aluno.nome_exibicao }}</strong></a> · {{ e.edital.titulo }}</div>
+        {% if e.ciclos_aguardando_correcao %}<span class="selo aviso">{{ e.ciclos_aguardando_correcao|length }} ciclo(s) a corrigir</span>{% else %}<span class="selo ok">em dia</span>{% endif %}
+      </div>
+      {% for c in e.ciclos_aguardando_correcao %}
+      <div class="linha entre" style="margin-top:.4rem">
+        <span class="pequeno">Ciclo {{ c.numero }} · {{ c.inicio|data }} a {{ c.fim|data }}{% if c.correcao_em_elaboracao_id %} · <span class="selo">em elaboração</span>{% endif %}</span>
+        <a class="botao secundario" href="/ciclos/{{ c.id }}/corrigir">{{ "Continuar" if c.correcao_em_elaboracao_id else "Corrigir" }}</a>
+      </div>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum edital vinculado. Os vínculos nascem de pedidos de ajuda aceitos.</p>{% endif %}
+</div>
 {% endblock %}

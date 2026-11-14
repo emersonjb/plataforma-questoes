@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md, opcoes_nos, seletor_edital %}
+{% block titulo %}Resumos · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Resumos</h1>
+{% if edital %}
+<details class="cartao" {% if erro or not resumos %}open{% endif %}>
+  <summary><strong>Enviar resumo</strong> · {{ edital.titulo }}{% if editais|length > 1 %} · <a href="/resumos?edital_id=">trocar edital</a>{% endif %}</summary>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="edital_id" value="{{ edital.id }}">
+    <label for="no_id">Tema</label>
+    <select id="no_id" name="no_id" required>{{ opcoes_nos(nos_planos, dados.no_id) }}</select>
+    <label for="titulo">Título</label>
+    <input type="text" id="titulo" name="titulo" value="{{ dados.titulo or '' }}" required>
+    {{ campo_md("conteudo_md", "Resumo", dados.conteudo_md, 12, true) }}
+    <div class="acoes"><button class="botao" type="submit">Enviar</button></div>
+  </form>
+</details>
+{% else %}{{ seletor_edital(editais, edital, "/resumos") }}{% endif %}
+
+<h2>Enviados</h2>
+<div class="cartao">
+  {% if resumos %}
+  <ul class="lista">
+    {% for r in resumos %}
+    <li class="linha entre">
+      <div><a href="/resumos/{{ r.id }}"><strong>{{ r.titulo }}</strong></a><br>
+        <span class="pequeno fraco">{{ titulos.get(r.edital_id, "") }} · {{ r.no_titulo or "sem tema" }} · {{ r.enviado_em|dt }}</span></div>
+      {% if r.corrigido %}<span class="selo ok">nota {{ r.nota }}</span>{% else %}<span class="selo aviso">aguardando correção</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum resumo enviado.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Estatísticas · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Estatísticas</h1>
+<div class="cartao">
+  {% if editais %}<div class="grade">{% for e in editais %}<a class="botao secundario grande" href="/editais/{{ e.id }}/estatisticas">{{ e.titulo }}{% if conta.papel == "professor" %} · {{ e.aluno.nome_exibicao }}{% endif %}</a>{% endfor %}</div>
+  {% else %}<p class="fraco">Nenhum edital.</p>{% endif %}
+</div>
+{% endblock %}

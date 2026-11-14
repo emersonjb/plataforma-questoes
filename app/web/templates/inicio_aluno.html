@@ -14,7 +14,14 @@
 </div>
 {% endfor %}
 
-{% block pendencias %}{% endblock %}
+{% for e in editais %}{% set p = pend.get(e.id) %}{% if p %}
+  {% for c in p.correcoes_nao_lidas %}
+  <div class="alerta ok linha entre"><span>Correção do ciclo {{ c.ciclo_numero }} publicada · {{ e.titulo }}</span><a class="botao" href="/revisoes/{{ c.id }}">Ler</a></div>
+  {% endfor %}
+  {% if p.perguntas_a_responder %}
+  <div class="alerta info linha entre"><span>{{ p.perguntas_a_responder }} pergunta(s) aberta(s) a responder · {{ e.titulo }}</span><a class="botao" href="/revisoes">Responder</a></div>
+  {% endif %}
+{% endif %}{% endfor %}
 
 <h2>Meus editais</h2>
 <div class="cartao">
@@ -23,7 +30,8 @@
     {% for e in editais %}
     <li class="linha entre">
       <div><a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a><br>
-        <span class="pequeno fraco">{{ filas[e.id].vencidas }} revisão(ões) vencida(s) · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}</span></div>
+        <span class="pequeno fraco">{{ filas[e.id].vencidas }} revisão(ões) vencida(s) · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}
+          {% set p = pend.get(e.id) %}{% if p %}<br>Ciclo {{ p.ciclo_atual.numero }} fecha em {{ p.ciclo_atual.fim|dt("%d/%m") }}{% if p.ciclos_aguardando_correcao %} · {{ p.ciclos_aguardando_correcao|length }} ciclo(s) aguardando correção{% endif %}{% endif %}</span></div>
       <a class="botao secundario" href="/estudar?edital_id={{ e.id }}">Estudar</a>
     </li>
     {% endfor %}

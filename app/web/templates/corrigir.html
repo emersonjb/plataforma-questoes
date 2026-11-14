@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md, opcoes_nos %}
+{% macro questao_pacote(q) %}
+{% if q.texto_base %}<div class="texto-base">{{ q.texto_base.conteudo_md|md }}</div>{% endif %}
+{{ q.enunciado_md|md }}
+{% if q.alternativas %}<ul>{% for a in q.alternativas %}<li>{% if a.letra == q.gabarito %}<strong>{{ a.letra }}) {{ a.texto_md }} ✓</strong>{% else %}{{ a.letra }}) {{ a.texto_md }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if q.tipo == "certo_errado" %}<p class="pequeno">Gabarito: <strong>{{ "Certo" if q.gabarito == "C" else "Errado" }}</strong></p>{% endif %}
+{% if q.padrao_resposta_md %}<p class="pequeno fraco">Padrão de resposta:</p>{{ q.padrao_resposta_md|md }}{% endif %}
+{% endmacro %}
+{% macro form_avaliacao(tipo, id, atual) %}
+<form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/avaliacao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="id" value="{{ id }}">
+  <label for="nota-{{ tipo }}{{ id }}">Nota (0–100)</label>
+  <input type="number" id="nota-{{ tipo }}{{ id }}" name="nota" min="0" max="100" value="{{ atual.nota if atual and atual.nota is not none else '' }}" required>
+  <label for="fb-{{ tipo }}{{ id }}">Feedback</label>
+  <textarea id="fb-{{ tipo }}{{ id }}" name="feedback_md" rows="3">{{ atual.feedback_md if atual and atual.feedback_md else "" }}</textarea>
+  <div class="acoes"><button class="botao secundario" type="submit">Salvar avaliação</button></div>
+</form>
+{% endmacro %}
+{% block titulo %}Corrigir ciclo {{ ciclo.numero }} · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno" id="topo"><a href="/editais/{{ edital.id }}/aluno">← {{ edital.aluno.nome_exibicao }} · {{ edital.titulo }}</a></p>
+<h1>Correção do ciclo {{ ciclo.numero }}</h1>
+<p class="fraco">{{ ciclo.inicio|data }} a {{ ciclo.fim|data }} ·
+  {{ p.contagem.erro_convicto }} erros convictos · {{ p.contagem.erro_duvidoso }} erros duvidosos · {{ p.contagem.acerto_duvidoso }} acertos duvidosos · {{ p.contagem.acerto_convicto }} acertos convictos</p>
+{% if p.ciclos_anteriores_pendentes %}<div class="alerta aviso">Há ciclos anteriores pendentes ({{ p.ciclos_anteriores_pendentes|join(", ") }}): publique-os antes deste.</div>{% endif %}
+{% if cor and cor.status == "publicada" %}<div class="alerta ok">Esta correção já foi publicada. <a href="/revisoes/{{ cor.id }}">Ver</a></div>
+{% elif not cor %}
+<form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/iniciar" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>A correção fica em elaboração (invisível ao aluno) até ser publicada.</p>
+  <button class="botao" type="submit">Iniciar correção</button>
+</form>
+{% endif %}
+
+{% if p.ficha_geral.conteudo_md or p.ficha_edital.conteudo_md %}
+<details class="cartao"><summary>Fichas do aluno</summary>
+  <h3>Geral</h3>{{ p.ficha_geral.conteudo_md|md }}<h3>Deste edital</h3>{{ p.ficha_edital.conteudo_md|md }}
+  <p class="pequeno"><a href="/editais/{{ edital.id }}/aluno">Editar fichas</a></p></details>
+{% endif %}
+
+{% if not cor or cor.status == "em_elaboracao" %}
+{% for chave, rotulo in grupos %}
+{% if p.tentativas[chave] %}
+<h2>{{ rotulo }} ({{ p.tentativas[chave]|length }})</h2>
+{% for t in p.tentativas[chave] %}
+<details class="cartao" id="t{{ t.tentativa_id }}" {% if chave.startswith("erro") or t.tentativa_id in comentados %}open{% endif %}>
+  <summary>#{{ t.questao.id }} <span class="pequeno">{{ t.questao.enunciado_md|truncate(70) }}</span>
+    {% if t.tentativa_id in comentados %}<span class="selo ok">comentada</span>{% endif %}
+    {% if t.comentarios_anteriores %}<span class="selo aviso">erro repetido</span>{% endif %}</summary>
+  {{ questao_pacote(t.questao) }}
+  <p>Resposta do aluno: <strong>{{ t.resposta }}</strong>{% if t.duvidosa %} <span class="selo aviso">duvidosa</span>{% endif %}
+    {% for n in t.taxa_acerto_nos_temas %}<span class="selo" title="Taxa histórica no tema">{{ n.titulo }}: {{ n.taxa_acerto|pct }}</span> {% endfor %}</p>
+  {% if t.conteudo_do_aluno.comentario %}<p class="pequeno fraco">Comentário do aluno: {{ t.conteudo_do_aluno.comentario }}</p>{% endif %}
+  {% for a in t.comentarios_anteriores %}<div class="alerta info"><span class="pequeno fraco">Seu comentário no ciclo {{ a.ciclo_numero }}:</span>{{ a.texto_md|md }}</div>{% endfor %}
+  <form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/comentario">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="tentativa_id" value="{{ t.tentativa_id }}">
+    <textarea name="texto_md" rows="3" aria-label="Comentário" placeholder="Comentário para o aluno (vazio remove)">{{ comentados[t.tentativa_id].texto_md if t.tentativa_id in comentados else "" }}</textarea>
+    <div class="acoes"><button class="botao secundario" type="submit">Salvar comentário</button></div>
+  </form>
+</details>
+{% endfor %}
+{% endif %}
+{% endfor %}
+
+{% if p.discursivas %}
+<h2>Discursivas ({{ p.discursivas|length }})</h2>
+{% for t in p.discursivas %}
+<div class="cartao" id="discursiva{{ t.tentativa_id }}">
+  {{ questao_pacote(t.questao) }}
+  <p class="pequeno fraco">Resposta do aluno:</p><div class="cartao">{{ t.resposta|md }}</div>
+  {{ form_avaliacao("discursiva", t.tentativa_id, notas_disc.get(t.tentativa_id) or {"nota": t.nota_discursiva}) }}
+</div>
+{% endfor %}
+{% endif %}
+
+{% if p.resumos_do_aluno %}
+<h2>Resumos do aluno ({{ p.resumos_do_aluno|length }})</h2>
+{% for r in p.resumos_do_aluno %}
+<div class="cartao" id="resumo{{ r.id }}">
+  <h3>{{ r.titulo }} <span class="pequeno fraco">· {{ r.no_titulo or "sem tema" }}</span></h3>
+  {{ r.conteudo_do_aluno.conteudo_md|md }}
+  {{ form_avaliacao("resumo", r.id, notas_resumo.get(r.id) or {"nota": r.nota}) }}
+</div>
+{% endfor %}
+{% endif %}
+
+{% if p.respostas_abertas %}
+<h2>Respostas a perguntas abertas ({{ p.respostas_abertas|length }})</h2>
+{% for r in p.respostas_abertas %}
+<div class="cartao" id="resposta_aberta{{ r.id }}">
+  <p class="pequeno fraco">Sobre o resumo “{{ r.resumo_de_origem.titulo }}”</p>
+  {{ r.pergunta.enunciado_md|md }}
+  <p class="pequeno fraco">Resposta do aluno:</p><div class="cartao">{{ r.conteudo_do_aluno.conteudo_md|md }}</div>
+  {{ form_avaliacao("resposta_aberta", r.id, notas_resposta.get(r.id) or {"nota": r.nota}) }}
+</div>
+{% endfor %}
+{% endif %}
+
+{% if p.recursos_pendentes %}
+<h2>Recursos pendentes</h2>
+<div class="alerta aviso">Há {{ p.recursos_pendentes|length }} recurso(s) pendente(s) neste edital. <a href="/recursos">Responder recursos</a></div>
+{% endif %}
+
+<h2 id="resumos-professor">Resumos do professor</h2>
+{% for rp in (cor.resumos_professor if cor else []) %}
+<div class="cartao">
+  <h3>{{ rp.titulo }}</h3>
+  {{ rp.conteudo_md|md }}
+  <ol>{% for q in rp.perguntas %}<li>{{ q.enunciado_md }}</li>{% endfor %}</ol>
+  <form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/remover-resumo">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="resumo_id" value="{{ rp.id }}">
+    <button class="botao perigo" type="submit">Remover</button>
+  </form>
+</div>
+{% endfor %}
+<details class="cartao">
+  <summary>Adicionar resumo com perguntas abertas</summary>
+  <form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/resumo">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="rp_titulo">Título</label><input type="text" id="rp_titulo" name="titulo" required>
+    <label for="rp_no">Tema</label><select id="rp_no" name="no_id">{{ opcoes_nos(nos_planos, none, "(sem tema)") }}</select>
+    {{ campo_md("conteudo_md", "Resumo", "", 10, true, id="rp_conteudo") }}
+    <label for="rp_perguntas">Perguntas abertas <span class="fraco">(uma por linha)</span></label>
+    <textarea id="rp_perguntas" name="perguntas" rows="4"></textarea>
+    <div class="acoes"><button class="botao secundario" type="submit">Adicionar resumo</button></div>
+  </form>
+</details>
+
+<h2>Publicar</h2>
+<form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/publicar" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {{ campo_md("mensagem_geral_md", "Mensagem geral ao aluno", cor.mensagem_geral_md if cor else "", 5, id="mensagem_geral") }}
+  {% if cor and (cor.faltando_avaliar.resumos or cor.faltando_avaliar.respostas_abertas or cor.faltando_avaliar.discursivas) %}
+  <p class="ajuda">Ainda falta avaliar {{ cor.faltando_avaliar.resumos|length }} resumo(s), {{ cor.faltando_avaliar.respostas_abertas|length }} resposta(s) aberta(s) e {{ cor.faltando_avaliar.discursivas|length }} discursiva(s).</p>
+  {% endif %}
+  <div class="acoes">
+    <button class="botao secundario" type="submit" formaction="/ciclos/{{ ciclo.id }}/corrigir/mensagem">Salvar mensagem</button>
+    <button class="botao" type="submit" onclick="return confirm('Publicar a correção? O aluno verá tudo de uma vez e ela não poderá mais ser alterada.')">Publicar correção</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

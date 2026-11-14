@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% macro barra(taxa) %}
+{% if taxa is not none %}<span class="barra {{ 'baixa' if taxa < 0.5 else ('media' if taxa < 0.75 else '') }}"><span style="width: {{ (taxa * 100)|round|int }}%"></span></span>{% endif %}
+{% endmacro %}
+{% macro nos_desempenho(nos) %}
+<ul class="arvore">
+  {% for n in nos %}
+  <li>
+    {% if n.filhos %}
+    <details {% if n.respondidas and loop.length <= 6 %}open{% endif %}>
+      <summary><span class="{% if n.excluido %}excluido{% endif %}" style="flex:2">{{ n.titulo }}</span>{{ barra(n.taxa_acerto) }}<span class="pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></summary>
+      {{ nos_desempenho(n.filhos) }}
+    </details>
+    {% else %}
+    <div class="no"><span class="{% if n.excluido %}excluido{% endif %}" style="flex:2">{{ n.titulo }}</span>{{ barra(n.taxa_acerto) }}<span class="pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro linhas_matriz(nos, nivel=0) %}
+{% for n in nos %}{% if n.respondidas %}
+<tr><td style="padding-left: {{ 0.6 + nivel * 1 }}rem">{{ n.titulo }}</td><td class="direita">{{ n.erro_convicto }}</td><td class="direita">{{ n.erro_duvidoso }}</td><td class="direita">{{ n.acerto_duvidoso }}</td><td class="direita">{{ n.acerto_convicto }}</td></tr>
+{{ linhas_matriz(n.filhos, nivel + 1) }}
+{% endif %}{% endfor %}
+{% endmacro %}
+{% block titulo %}Estatísticas · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="{{ '/editais/%d/aluno' % edital.id if conta.papel == 'professor' else '/editais/%d' % edital.id }}">← {{ edital.titulo }}</a></p>
+<h1>Estatísticas</h1>
+<form method="get" class="linha" style="margin-bottom:1rem">
+  <label for="dias" style="margin:0">Período</label>
+  <select id="dias" name="dias" style="width:auto" onchange="this.form.submit()">
+    {% for v, r in [("", "Tudo"), ("7", "7 dias"), ("30", "30 dias"), ("90", "90 dias")] %}<option value="{{ v }}" {% if v == dias %}selected{% endif %}>{{ r }}</option>{% endfor %}
+  </select>
+  <noscript><button class="botao secundario" type="submit">Aplicar</button></noscript>
+</form>
+{% set t = e.desempenho.total %}
+<div class="numeros">
+  <div class="numero"><b>{{ t.respondidas }}</b><span>questões respondidas</span></div>
+  <div class="numero"><b>{{ t.taxa_acerto|pct }}</b><span>taxa de acerto</span></div>
+  <div class="numero"><b>{{ e.fila_revisao.vencidas }}</b><span>revisões vencidas</span></div>
+  <div class="numero"><b>{{ e.fila_revisao.proximos_7_dias }}</b><span>vencem em 7 dias</span></div>
+</div>
+
+<h2>Taxa de acerto por tema</h2>
+<div class="cartao">{% if t.respondidas %}{{ nos_desempenho(e.desempenho.nos) }}{% else %}<p class="fraco">Sem respostas no período.</p>{% endif %}</div>
+
+<h2>Matriz de confiança</h2>
+<div class="tabela-rolavel">
+  <table>
+    <thead><tr><th>Tema</th><th class="direita">Erro convicto</th><th class="direita">Erro duvidoso</th><th class="direita">Acerto duvidoso</th><th class="direita">Acerto convicto</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Total</strong></td><td class="direita">{{ t.erro_convicto }}</td><td class="direita">{{ t.erro_duvidoso }}</td><td class="direita">{{ t.acerto_duvidoso }}</td><td class="direita">{{ t.acerto_convicto }}</td></tr>
+      {{ linhas_matriz(e.desempenho.nos) }}
+    </tbody>
+  </table>
+</div>
+
+<h2>Evolução por ciclo</h2>
+<div class="tabela-rolavel">
+  <table>
+    <thead><tr><th>Ciclo</th><th>Período</th><th class="direita">Questões</th><th class="direita">Acerto</th><th></th></tr></thead>
+    <tbody>
+      {% for c in e.evolucao_por_ciclo %}
+      <tr><td>{{ c.numero }}</td><td class="nowrap">{{ c.inicio|data }} – {{ c.fim|data }}</td><td class="direita">{{ c.respondidas }}</td><td class="direita">{{ c.taxa_acerto|pct }}</td><td style="min-width:6rem">{{ barra(c.taxa_acerto) }}</td></tr>
+      {% else %}<tr><td colspan="5" class="fraco">Sem dados.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Questões por dia</h2>
+<div class="cartao">
+  {% for d in e.volume_por_dia[-30:] %}
+  <div class="linha"><span class="pequeno nowrap" style="width:5.5rem">{{ d.dia[8:] }}/{{ d.dia[5:7] }}</span>
+    <span class="barra"><span style="width: {{ (d.questoes / maior_volume * 100)|round|int }}%; background: var(--primaria)"></span></span>
+    <span class="pequeno nowrap" style="width:3rem; text-align:right">{{ d.questoes }}</span></div>
+  {% else %}<p class="fraco">Sem respostas no período.</p>{% endfor %}
+</div>
+
+<h2>Simulados</h2>
+<div class="tabela-rolavel">
+  <table>
+    <thead><tr><th>Data</th><th class="direita">Pontos</th><th class="direita">Acertos</th><th>Corte</th></tr></thead>
+    <tbody>
+      {% for s in e.simulados %}{% set r = s.resultado or {} %}
+      <tr><td><a href="/simulados/{{ s.id }}">{{ s.encerrada_em|data }}</a></td><td class="direita">{{ r.pontos|num }} / {{ r.pontos_max|num }}</td><td class="direita">{{ r.acertos }}/{{ r.questoes }}</td>
+        <td>{% if r.atingiu_corte is none %}—{% else %}<span class="selo {{ 'ok' if r.atingiu_corte else 'erro' }}">{{ r.nota_corte|num }}</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="4" class="fraco">Nenhum simulado concluído.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Notas de resumos e perguntas abertas</h2>
+<div class="cartao">
+  {% if e.notas.resumos or e.notas.respostas_abertas %}
+  <ul class="lista">
+    {% for r in e.notas.resumos %}<li class="linha entre"><span>Resumo: <a href="/resumos/{{ r.id }}">{{ r.titulo }}</a> <span class="pequeno fraco">{{ r.enviado_em|data }}</span></span><span class="selo">{{ r.nota }}</span></li>{% endfor %}
+    {% for r in e.notas.respostas_abertas %}<li class="linha entre"><span>Pergunta aberta <span class="pequeno fraco">{{ r.respondida_em|data }}</span></span><span class="selo">{{ r.nota }}</span></li>{% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhuma nota no período.</p>{% endif %}
+</div>
+{% endblock %}

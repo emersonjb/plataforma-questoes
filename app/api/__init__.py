@@ -10,7 +10,7 @@ from app.services.erros import ErroDominio
 
 
 def criar_api() -> FastAPI:
-    from app.api import contas, editais, estudo, questoes
+    from app.api import contas, correcao, editais, estudo, questoes
 
     api = FastAPI(
         title="Plataforma de Estudos para Concursos",
@@ -21,7 +21,7 @@ def criar_api() -> FastAPI:
         docs_url="/docs",
         redoc_url=None,
     )
-    for modulo in (contas, editais, questoes, estudo):
+    for modulo in (contas, editais, questoes, estudo, correcao):
         api.include_router(modulo.router)
 
     @api.exception_handler(ErroDominio)

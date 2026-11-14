@@ -14,5 +14,12 @@ def inicio(request: Request, db: Db, conta: Logado):
     if conta.papel == "aluno":
         from app.web.estudo import contexto_inicio_aluno
 
+        from app.services import correcao
+
         ctx = contexto_inicio_aluno(db, conta)
+        ctx["pend"] = {p["edital"]["id"]: p for p in correcao.pendencias_do_aluno(db, conta)["editais"]}
+    elif conta.papel == "professor":
+        from app.web.correcao import contexto_inicio_professor
+
+        ctx = contexto_inicio_professor(db, conta)
     return render(request, f"inicio_{conta.papel}.html", **ctx)

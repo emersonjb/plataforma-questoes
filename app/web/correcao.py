@@ -1,0 +1,348 @@
+"""Web: resumos, revisões (correções publicadas), fichas, estatísticas e editor de correção."""
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Annotated, Any
+
+from fastapi import Form, Request
+from sqlalchemy import select
+
+from app.db.models import Ciclo, Edital, Questao, Tentativa
+from app.services import ciclos, correcao, editais, estatisticas, fichas, permissoes, recursos, resumos
+from app.services.erros import ErroDominio, Invalido
+from app.tempo import agora
+from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, erro_de_formulario, novo_router, redirecionar, render
+from app.web.editais import _nos_planos
+
+router = novo_router()
+
+
+def _meus_editais(db, conta):
+    filtro = {"aluno_id": conta.id} if conta.papel == "aluno" else {"professor_id": conta.id}
+    return editais.listar(db, conta, limite=200, **filtro)[0]
+
+
+# --------------------------------------------------------------------------- resumos do aluno
+
+
+@router.get("/resumos")
+def resumos_pagina(request: Request, db: Db, conta: AlunoWeb, edital_id: str = ""):
+    lista = _meus_editais(db, conta)
+    edital = editais.obter(db, conta, int(edital_id)) if edital_id.isdigit() else (lista[0] if len(lista) == 1 else None)
+    return render(
+        request,
+        "resumos.html",
+        editais=lista,
+        edital=edital,
+        nos_planos=_nos_planos(editais.arvore(db, edital, com_contagem=False)) if edital else [],
+        resumos=[resumos.resumo_dict(db, conta, r) for r in resumos.listar(db, conta)],
+        titulos={e.id: e.titulo for e in lista},
+        dados={},
+    )
+
+
+@router.post("/resumos", dependencies=[Csrf])
+def resumo_enviar(
+    request: Request,
+    db: Db,
+    conta: AlunoWeb,
+    edital_id: Annotated[int, Form()],
+    titulo: Annotated[str, Form()] = "",
+    conteudo_md: Annotated[str, Form()] = "",
+    no_id: Annotated[str, Form()] = "",
+):
+    try:
+        resumos.enviar(db, conta, edital_id, int(no_id) if no_id.isdigit() else 0, titulo, conteudo_md)
+    except ErroDominio as e:
+        erro = erro_de_formulario(request, e)
+        lista = _meus_editais(db, conta)
+        edital = editais.obter(db, conta, edital_id)
+        return render(
+            request,
+            "resumos.html",
+            400,
+            erro=erro,
+            editais=lista,
+            edital=edital,
+            nos_planos=_nos_planos(editais.arvore(db, edital, com_contagem=False)),
+            resumos=[resumos.resumo_dict(db, conta, r) for r in resumos.listar(db, conta)],
+            titulos={e.id: e.titulo for e in lista},
+            dados={"titulo": titulo, "conteudo_md": conteudo_md, "no_id": int(no_id) if no_id.isdigit() else None},
+        )
+    return redirecionar("/resumos", "Resumo enviado. Ele será avaliado na correção deste ciclo.")
+
+
+@router.get("/resumos/{resumo_id}")
+def resumo_ver(request: Request, db: Db, conta: Leitor, resumo_id: int):
+    r = resumos.obter(db, conta, resumo_id)
+    return render(request, "resumo.html", r=resumos.resumo_dict(db, conta, r), dono=r.aluno_id == conta.id)
+
+
+@router.post("/resumos/{resumo_id}", dependencies=[Csrf])
+def resumo_editar(
+    db: Db, conta: AlunoWeb, resumo_id: int, titulo: Annotated[str, Form()], conteudo_md: Annotated[str, Form()]
+):
+    try:
+        resumos.editar(db, conta, resumo_id, titulo=titulo, conteudo_md=conteudo_md)
+        msg = "Resumo atualizado."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return redirecionar(f"/resumos/{resumo_id}", msg)
+
+
+# --------------------------------------------------------------------------- revisões (aluno)
+
+
+@router.get("/revisoes")
+def revisoes(request: Request, db: Db, conta: AlunoWeb):
+    lista = correcao.listar(db, conta)
+    pendentes = resumos.perguntas_sem_resposta(db, conta)
+    return render(
+        request,
+        "revisoes.html",
+        correcoes=lista,
+        titulos={c.id: c.ciclo.edital.titulo for c in lista},
+        perguntas_pendentes=pendentes,
+    )
+
+
+def _contexto_correcao(db, conta, c) -> dict[str, Any]:
+    d = correcao.correcao_dict(db, conta, c)
+    tentativas = {
+        t.id: t for t in db.scalars(select(Tentativa).where(Tentativa.id.in_([k["tentativa_id"] for k in d["comentarios"]] or [0])))
+    }
+    discursivas = {
+        t.id: t for t in db.scalars(select(Tentativa).where(Tentativa.id.in_([a["tentativa_id"] for a in d["avaliacoes"]["discursivas"]] or [0])))
+    }
+    return {"c": c, "d": d, "tentativas": tentativas, "discursivas": discursivas, "edital": c.ciclo.edital}
+
+
+@router.get("/revisoes/{correcao_id}")
+def revisao_ver(request: Request, db: Db, conta: Leitor, correcao_id: int):
+    c = correcao.obter(db, conta, correcao_id, marcar_lida=True)
+    return render(request, "revisao.html", eh_aluno=conta.papel == "aluno", **_contexto_correcao(db, conta, c))
+
+
+@router.post("/perguntas/{pergunta_id}/responder", dependencies=[Csrf])
+def pergunta_responder(
+    db: Db,
+    conta: AlunoWeb,
+    pergunta_id: int,
+    conteudo_md: Annotated[str, Form()] = "",
+    voltar: Annotated[str, Form()] = "/revisoes",
+):
+    from app.web.comum import destino_seguro
+
+    try:
+        resumos.responder_pergunta(db, conta, pergunta_id, conteudo_md)
+        msg = "Resposta salva. Ela será avaliada na correção deste ciclo."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return redirecionar(destino_seguro(voltar, "/revisoes"), msg)
+
+
+# --------------------------------------------------------------------------- fichas
+
+
+@router.get("/fichas")
+def fichas_pagina(request: Request, db: Db, conta: AlunoWeb):
+    lista = _meus_editais(db, conta)
+    return render(
+        request,
+        "fichas.html",
+        geral=fichas.ler_geral(db, conta, conta.id),
+        fichas_editais=[(e, fichas.ler_edital(db, conta, e.id)) for e in lista],
+    )
+
+
+@router.post("/alunos/{aluno_id}/ficha", dependencies=[Csrf])
+def ficha_geral_salvar(
+    db: Db,
+    conta: Leitor,
+    aluno_id: int,
+    conteudo_md: Annotated[str, Form()] = "",
+    versao: Annotated[int, Form()] = 0,
+    voltar: Annotated[str, Form()] = "/fichas",
+):
+    from app.web.comum import destino_seguro
+
+    try:
+        fichas.escrever_geral(db, conta, aluno_id, conteudo_md, versao)
+        msg = "Ficha geral salva."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return redirecionar(destino_seguro(voltar, "/fichas"), msg)
+
+
+@router.post("/editais/{edital_id}/ficha", dependencies=[Csrf])
+def ficha_edital_salvar(
+    db: Db, conta: ProfessorWeb, edital_id: int, conteudo_md: Annotated[str, Form()] = "", versao: Annotated[int, Form()] = 0
+):
+    try:
+        fichas.escrever_edital(db, conta, edital_id, conteudo_md, versao)
+        msg = "Ficha do edital salva."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return redirecionar(f"/editais/{edital_id}/aluno", msg)
+
+
+# --------------------------------------------------------------------------- estatísticas
+
+
+@router.get("/estatisticas")
+def estatisticas_escolha(request: Request, db: Db, conta: Leitor):
+    lista = _meus_editais(db, conta)
+    if len(lista) == 1:
+        return redirecionar(f"/editais/{lista[0].id}/estatisticas")
+    return render(request, "estatisticas_escolha.html", editais=lista)
+
+
+@router.get("/editais/{edital_id}/estatisticas")
+def estatisticas_pagina(request: Request, db: Db, conta: Leitor, edital_id: int, dias: str = ""):
+    inicio = agora() - timedelta(days=int(dias)) if dias.isdigit() and int(dias) > 0 else None
+    dados = estatisticas.do_edital(db, conta, edital_id, inicio)
+    edital = editais.obter(db, conta, edital_id)
+    maior_volume = max((d["questoes"] for d in dados["volume_por_dia"]), default=1)
+    return render(request, "estatisticas.html", edital=edital, e=dados, dias=dias, maior_volume=maior_volume)
+
+
+# --------------------------------------------------------------------------- professor: visão do aluno
+
+
+@router.get("/editais/{edital_id}/aluno")
+def visao_do_aluno(request: Request, db: Db, conta: ProfessorWeb, edital_id: int):
+    edital = editais.obter(db, conta, edital_id)
+    permissoes.exigir_professor_vinculado(conta, edital)
+    ciclos.materializar(db, edital)
+    recentes = db.scalars(
+        select(Tentativa)
+        .join(Questao, Questao.id == Tentativa.questao_id)
+        .where(
+            Tentativa.aluno_id == edital.aluno_id,
+            Questao.edital_id == edital.id,
+            Tentativa.resultado.in_(("erro", "branco")),
+        )
+        .order_by(Tentativa.respondida_em.desc(), Tentativa.id.desc())
+        .limit(20)
+    ).all()
+    total, _ = estatisticas.taxas_por_no(db, edital.aluno_id, edital)
+    return render(
+        request,
+        "aluno_visao.html",
+        edital=edital,
+        total=total,
+        erros_recentes=recentes,
+        resumos=[resumos.resumo_dict(db, conta, r) for r in resumos.listar(db, conta, edital.id)],
+        ciclos=list(reversed(ciclos.listar(db, edital)))[:12],
+        correcoes={c.ciclo_id: c for c in correcao.listar(db, conta, edital.id)},
+        geral=fichas.ler_geral(db, conta, edital.aluno_id),
+        ficha_edital=fichas.ler_edital(db, conta, edital.id),
+    )
+
+
+# --------------------------------------------------------------------------- professor: editor de correção
+
+
+@router.get("/ciclos/{ciclo_id}/corrigir")
+def corrigir(request: Request, db: Db, conta: ProfessorWeb, ciclo_id: int):
+    p = correcao.pacote(db, conta, ciclo_id)
+    ciclo = db.get(Ciclo, ciclo_id)
+    edital = db.get(Edital, ciclo.edital_id)
+    cor = p["correcao"]
+    comentados = {k["tentativa_id"]: k for k in (cor["comentarios"] if cor else [])}
+    return render(
+        request,
+        "corrigir.html",
+        p=p,
+        ciclo=ciclo,
+        edital=edital,
+        cor=cor,
+        comentados=comentados,
+        grupos=[
+            ("erro_convicto", "Erros convictos"),
+            ("erro_duvidoso", "Erros duvidosos"),
+            ("acerto_duvidoso", "Acertos duvidosos"),
+            ("acerto_convicto", "Acertos convictos"),
+        ],
+        nos_planos=_nos_planos(editais.arvore(db, edital, com_contagem=False)),
+        notas_disc={a["tentativa_id"]: a for a in (cor["avaliacoes"]["discursivas"] if cor else [])},
+        notas_resumo={a["id"]: a for a in (cor["avaliacoes"]["resumos"] if cor else [])},
+        notas_resposta={a["id"]: a for a in (cor["avaliacoes"]["respostas_abertas"] if cor else [])},
+    )
+
+
+def _voltar(ciclo_id: int, ancora: str, msg: str | None):
+    return redirecionar(f"/ciclos/{ciclo_id}/corrigir#{ancora}", msg)
+
+
+@router.post("/ciclos/{ciclo_id}/corrigir/iniciar", dependencies=[Csrf])
+def corrigir_iniciar(db: Db, conta: ProfessorWeb, ciclo_id: int):
+    try:
+        correcao.iniciar(db, conta, ciclo_id)
+        msg = "Correção iniciada. Ela só aparece para o aluno ao ser publicada."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return _voltar(ciclo_id, "topo", msg)
+
+
+@router.post("/ciclos/{ciclo_id}/corrigir/{acao}", dependencies=[Csrf])
+async def corrigir_acao(request: Request, db: Db, conta: ProfessorWeb, ciclo_id: int, acao: str):
+    f = await request.form()
+    cor = correcao.iniciar(db, conta, ciclo_id)
+    ancora, msg = "topo", None
+    try:
+        if acao == "comentario":
+            tid = int(str(f.get("tentativa_id")))
+            ancora = f"t{tid}"
+            texto = str(f.get("texto_md", ""))
+            if texto.strip():
+                correcao.adicionar_comentarios(db, conta, cor.id, [{"tentativa_id": tid, "texto_md": texto}])
+                msg = "Comentário salvo."
+            else:
+                existente = next((k for k in cor.comentarios if k.tentativa_id == tid), None)
+                if existente:
+                    correcao.remover_comentario(db, conta, existente.id)
+                    msg = "Comentário removido."
+        elif acao == "avaliacao":
+            tipo, alvo = str(f.get("tipo")), int(str(f.get("id")))
+            ancora = f"{tipo}{alvo}"
+            try:
+                nota = float(str(f.get("nota", "")).replace(",", "."))
+            except ValueError as e:
+                raise Invalido("Informe uma nota de 0 a 100") from e
+            correcao.avaliar(db, conta, cor.id, [{"tipo": tipo, "id": alvo, "nota": nota, "feedback_md": str(f.get("feedback_md", ""))}])
+            msg = "Avaliação salva."
+        elif acao == "resumo":
+            ancora = "resumos-professor"
+            no = str(f.get("no_id", ""))
+            perguntas = [p.strip() for p in str(f.get("perguntas", "")).splitlines() if p.strip()]
+            correcao.adicionar_resumo_professor(
+                db, conta, cor.id, titulo=str(f.get("titulo", "")), conteudo_md=str(f.get("conteudo_md", "")),
+                perguntas=perguntas, no_id=int(no) if no.isdigit() else None,
+            )  # fmt: skip
+            msg = "Resumo adicionado."
+        elif acao == "remover-resumo":
+            ancora = "resumos-professor"
+            correcao.remover_resumo_professor(db, conta, int(str(f.get("resumo_id"))))
+            msg = "Resumo removido."
+        elif acao == "mensagem":
+            cor.mensagem_geral_md = str(f.get("mensagem_geral_md", ""))
+            msg = "Mensagem salva."
+        elif acao == "publicar":
+            correcao.publicar(db, conta, cor.id, str(f.get("mensagem_geral_md", "")) or None)
+            return redirecionar(f"/revisoes/{cor.id}", "Correção publicada.")
+        else:
+            raise Invalido("Ação desconhecida")
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    return _voltar(ciclo_id, ancora, msg)
+
+
+def contexto_inicio_professor(db, conta) -> dict[str, Any]:
+    return {"pend": correcao.pendencias(db, conta), "recursos_pendentes": recursos.listar(db, conta, status="pendente")}
