@@ -29,6 +29,16 @@ def calcular_resultado(questao: Questao, resposta: str, nota_discursiva: int | N
     return "acerto" if resposta == questao.gabarito else "erro"
 
 
+def nota_efetiva(db: Session, t: Tentativa) -> int | None:
+    """Nota de discursiva que já vale para o resultado: a correção em elaboração ainda não conta."""
+    if t.nota_discursiva is None or t.correcao_id is None:
+        return t.nota_discursiva
+    from app.db.models import Correcao
+
+    correcao = db.get(Correcao, t.correcao_id)
+    return t.nota_discursiva if correcao is not None and correcao.status == "publicada" else None
+
+
 def normalizar_resposta(questao: Questao, resposta: Any, permitir_branco: bool) -> str:
     if resposta is None or (isinstance(resposta, str) and not resposta.strip()):
         if permitir_branco:
