@@ -2,7 +2,7 @@
 
 Versão 0.4 · 14/11/2026
 
-> **Para o agente de código:** implemente por fases (§16). As decisões estão confirmadas (§14); há uma pendência técnica para a fase 2 (§15). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
+> **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
 ---
 
@@ -185,7 +185,7 @@ Vale para enunciados, alternativas, textos-base, resumos, comentários, resposta
 - **Fórmulas matemáticas** em LaTeX:
   - delimitadores **inline**: `\(...\)` e `$...$`;
   - delimitadores **em bloco**: `\[...\]` e `$$...$$`.
-  - Análise: plugins de `mdit-py-plugins` (ex.: `dollarmath`/`amsmath`). O servidor preserva o TeX e emite elementos marcados; a renderização é feita no navegador pelo **KaTeX, servido localmente** em `static/` (sem CDN: a instância pode não ter internet).
+  - Análise: plugins de `mdit-py-plugins`: `dollarmath` para `$...$` e `$$...$$`, e `texmath` (modo `brackets`) para `\(...\)` e `\[...\]`; o `amsmath` não é usado (não reconhece esses delimitadores). Um filtro sobre o `dollarmath` impede que `$` seguido de dígito abra fórmula. O servidor preserva o TeX e emite elementos marcados; a renderização é feita no navegador pelo **KaTeX, servido localmente** em `static/` (sem CDN: a instância pode não ter internet).
   - **Valores monetários não podem virar fórmula.** `R$ 1.000,00 e R$ 2.000,00` e `R$100` devem ser texto. Configurar o parser para que `$` seguido de espaço ou dígito não abra fórmula, e cobrir isso com testes. Efeito colateral aceito: com `$`, uma fórmula não pode começar por dígito; nesse caso usa-se `\(2x+1\)`. `\$` sempre produz um cifrão literal.
   - TeX inválido aparece como código-fonte com marcação de erro, sem quebrar a página.
   - Fórmulas em bloco longas rolam na horizontal no celular.
@@ -716,12 +716,13 @@ Decisões da v0.4 (questionário de 14/11/2026):
 - Resposta aberta: uma por pergunta, editável até o fim do ciclo em que foi enviada (§6.7).
 - API/MCP: Markdown bruto com `asset:<id>` e lista separada de assets; download pela URL com o mesmo Bearer token (§5, §8).
 - Fuso horário: parâmetro global `fuso_horario`, padrão `America/Sao_Paulo` (§5, §6.8).
+- Fórmulas: `dollarmath` + `texmath` (modo `brackets`), sem `amsmath` (§5).
 
 ---
 
 ## 15. Pendências
 
-- **Plugin dos delimitadores `\(...\)` e `\[...\]`** (fase 2): verificar na documentação do `mdit-py-plugins` qual plugin os cobre (o `amsmath` citado em §5 pode não cobrir; candidato: `texmath` em modo `brackets`). **Consultar o aluno antes de trocar** o plugin citado na spec.
+Nenhuma. A pendência do plugin de fórmulas foi resolvida em 14/11/2026 (`dollarmath` + `texmath`; §5).
 
 As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
 

@@ -18,8 +18,10 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import Conta
 from app.http import RotaTransacional, get_db
+from app.markdown import renderizar_bloco
 from app.services import config_global, contas
 from app.services.erros import ErroDominio, SemPermissao
+from app.services.questoes import descricao_origem
 from app.tempo import como_utc
 
 RAIZ = Path(__file__).resolve().parent
@@ -27,8 +29,14 @@ templates = Jinja2Templates(directory=str(RAIZ / "templates"))
 
 # Itens de menu por papel (rótulo, URL); "-" é um separador.
 MENUS: dict[str, list[tuple[str, str]]] = {
-    "aluno": [("Início", "/"), ("-", ""), ("Conta", "/conta")],
-    "professor": [("Início", "/"), ("-", ""), ("Conta", "/conta")],
+    "aluno": [("Início", "/"), ("Editais", "/editais"), ("-", ""), ("Conta", "/conta")],
+    "professor": [
+        ("Início", "/"),
+        ("Pedidos de ajuda", "/pedidos"),
+        ("Editais", "/editais"),
+        ("-", ""),
+        ("Conta", "/conta"),
+    ],
     "admin": [
         ("Início", "/"),
         ("Contas", "/admin/contas"),
@@ -154,6 +162,8 @@ def _filtro_num(valor: float | int | None, casas: int = 1) -> str:
     return f"{valor:.{casas}f}".replace(".", ",")
 
 
+templates.env.filters["md"] = renderizar_bloco
+templates.env.globals["origem_questao"] = descricao_origem
 templates.env.filters["dt"] = _filtro_dt
 templates.env.filters["data"] = _filtro_data
 templates.env.filters["pct"] = _filtro_pct
@@ -208,6 +218,7 @@ def erro_de_formulario(request: Request, e: ErroDominio) -> str:
 Db = Annotated[Session, Depends(get_db)]
 ContaOpcional = Annotated[Conta | None, Depends(conta_opcional)]
 Logado = Annotated[Conta, Depends(conta_logada)]
+Leitor = Annotated[Conta, Depends(exigir_papel("aluno", "professor"))]
 AlunoWeb = Annotated[Conta, Depends(exigir_papel("aluno"))]
 ProfessorWeb = Annotated[Conta, Depends(exigir_papel("professor"))]
 AdminWeb = Annotated[Conta, Depends(exigir_papel("admin"))]

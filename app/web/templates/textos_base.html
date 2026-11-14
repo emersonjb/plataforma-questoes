@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md %}
+{% block titulo %}Textos-base · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/editais/{{ edital.id }}/questoes">← Banco de questões</a></p>
+<h1>Textos-base</h1>
+{% for tb in textos %}
+<div class="cartao">
+  <h3>#{{ tb.id }} {{ tb.titulo }}</h3>
+  {{ tb.conteudo_md|md }}
+  {% if vinculado %}
+  <details>
+    <summary class="pequeno">Editar</summary>
+    <form method="post" action="/textos-base/{{ tb.id }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="t{{ tb.id }}">Título</label>
+      <input type="text" id="t{{ tb.id }}" name="titulo" value="{{ tb.titulo }}">
+      {{ campo_md("conteudo_md", "Conteúdo", tb.conteudo_md, 8, true, id="conteudo_md_%d" % tb.id) }}
+      <div class="acoes"><button class="botao" type="submit">Salvar</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% else %}<p class="fraco">Nenhum texto-base neste edital.</p>{% endfor %}
+
+{% if vinculado %}
+<h2>Novo texto-base</h2>
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="titulo">Título <span class="fraco">(opcional)</span></label>
+  <input type="text" id="titulo" name="titulo">
+  {{ campo_md("conteudo_md", "Conteúdo", "", 8, true) }}
+  <div class="acoes"><button class="botao" type="submit">Criar</button></div>
+</form>
+{% endif %}
+{% endblock %}

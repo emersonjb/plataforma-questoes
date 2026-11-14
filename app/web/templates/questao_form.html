@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md, rotulo_tipo %}
+{% block titulo %}{{ "Editar questão" if q else "Nova questão" }} · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="{{ '/questoes/%d' % q.id if q else '/editais/%d/questoes' % edital.id }}">← Voltar</a></p>
+<h1>{{ "Editar questão #%d" % q.id if q else "Nova questão" }} <span class="selo">{{ rotulo_tipo(tipo) }}</span></h1>
+
+<details class="cartao">
+  <summary>Enviar imagem</summary>
+  <form hx-post="/assets/enviar" hx-encoding="multipart/form-data" hx-target="#resultado-imagem" hx-swap="innerHTML">
+    <label for="arquivo">Imagem (PNG, JPEG, GIF ou WebP)</label>
+    <input type="file" id="arquivo" name="arquivo" accept="image/png,image/jpeg,image/gif,image/webp" required>
+    <div class="acoes"><button class="botao secundario" type="submit">Enviar</button></div>
+  </form>
+  <div id="resultado-imagem"></div>
+</details>
+
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
+
+  <label for="texto_base_id">Texto-base <span class="fraco">(opcional)</span></label>
+  <select id="texto_base_id" name="texto_base_id">
+    <option value="">Nenhum</option>
+    {% for tb in textos_base %}<option value="{{ tb.id }}" {% if tb.id == dados.texto_base_id %}selected{% endif %}>#{{ tb.id }} {{ tb.titulo or tb.conteudo_md|truncate(60) }}</option>{% endfor %}
+  </select>
+
+  {{ campo_md("enunciado_md", "Enunciado", dados.enunciado_md, 6, true) }}
+
+  {% if tipo == "multipla_escolha" %}
+  <fieldset>
+    <legend>Alternativas</legend>
+    {% for letra in letras %}
+    <label for="alt_{{ letra }}">{{ letra }})</label>
+    <textarea id="alt_{{ letra }}" name="alt_{{ letra }}" rows="2" class="mono">{{ alternativas.get(letra, "") }}</textarea>
+    {% endfor %}
+    <p class="ajuda">Deixe em branco as que não usar (mínimo de 2).</p>
+  </fieldset>
+  {% endif %}
+
+  {% if not q %}
+    {% if tipo == "multipla_escolha" %}
+    <label for="gabarito">Gabarito</label>
+    <select id="gabarito" name="gabarito">{% for letra in letras %}<option value="{{ letra }}" {% if dados.gabarito == letra %}selected{% endif %}>{{ letra }}</option>{% endfor %}</select>
+    {% elif tipo == "certo_errado" %}
+    <label for="gabarito">Gabarito</label>
+    <select id="gabarito" name="gabarito">
+      <option value="C" {% if dados.gabarito == "C" %}selected{% endif %}>Certo</option>
+      <option value="E" {% if dados.gabarito == "E" %}selected{% endif %}>Errado</option>
+    </select>
+    {% endif %}
+  {% elif tipo != "discursiva" %}
+    <p class="ajuda">Gabarito atual: <strong>{{ q.gabarito }}</strong>. Para alterá-lo, use "Alterar gabarito" na página da questão.</p>
+  {% endif %}
+
+  {% if tipo == "discursiva" %}{{ campo_md("padrao_resposta_md", "Padrão de resposta", dados.padrao_resposta_md, 6) }}{% endif %}
+
+  <fieldset>
+    <legend>Origem</legend>
+    <label class="opcao"><input type="radio" name="origem" value="professor" {% if dados.origem != "prova_anterior" %}checked{% endif %}> Elaborada pelo professor</label>
+    <label class="opcao"><input type="radio" name="origem" value="prova_anterior" {% if dados.origem == "prova_anterior" %}checked{% endif %}> Prova anterior</label>
+    <div class="grade duas">
+      <div><label for="origem_banca">Banca</label><input type="text" id="origem_banca" name="origem_banca" value="{{ dados.origem_banca or '' }}"></div>
+      <div><label for="origem_orgao">Órgão</label><input type="text" id="origem_orgao" name="origem_orgao" value="{{ dados.origem_orgao or '' }}"></div>
+      <div><label for="origem_cargo">Cargo</label><input type="text" id="origem_cargo" name="origem_cargo" value="{{ dados.origem_cargo or '' }}"></div>
+      <div><label for="origem_ano">Ano</label><input type="number" id="origem_ano" name="origem_ano" value="{{ dados.origem_ano or '' }}"></div>
+    </div>
+    <label for="origem_referencia">Referência <span class="fraco">(nº da questão/prova)</span></label>
+    <input type="text" id="origem_referencia" name="origem_referencia" value="{{ dados.origem_referencia or '' }}">
+  </fieldset>
+
+  <fieldset>
+    <legend>Temas</legend>
+    {% for n in nos_planos %}
+    <label class="opcao" style="padding-left: {{ n.nivel * 1.2 }}rem"><input type="checkbox" name="nos" value="{{ n.id }}" {% if n.id in (dados.nos or []) %}checked{% endif %}> {% if n.codigo %}<span class="fraco">{{ n.codigo }}</span>{% endif %} {{ n.titulo }}</label>
+    {% else %}<p class="fraco">O edital não tem temas.</p>{% endfor %}
+  </fieldset>
+
+  {% if q %}
+  <label for="motivo_md">Motivo da alteração <span class="fraco">(opcional)</span></label>
+  <input type="text" id="motivo_md" name="motivo_md">
+  {% endif %}
+
+  <div class="acoes">
+    <button class="botao" type="submit" name="acao" value="salvar">Salvar</button>
+    {% if not q %}<button class="botao secundario" type="submit" name="acao" value="salvar_e_nova">Salvar e criar outra</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

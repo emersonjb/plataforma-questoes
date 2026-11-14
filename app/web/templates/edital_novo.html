@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Novo edital · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Novo edital</h1>
+<p class="fraco">Formulário manual simples. Para extrair tudo de um edital em PDF, use o fluxo "Incluir novo edital" do seu agente.</p>
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="titulo">Título</label>
+  <input type="text" id="titulo" name="titulo" value="{{ dados.titulo or '' }}" required>
+  <div class="grade duas">
+    <div><label for="orgao">Órgão</label><input type="text" id="orgao" name="orgao" value="{{ dados.orgao or '' }}"></div>
+    <div><label for="cargo">Cargo</label><input type="text" id="cargo" name="cargo" value="{{ dados.cargo or '' }}"></div>
+    <div><label for="banca">Banca</label><input type="text" id="banca" name="banca" value="{{ dados.banca or '' }}"></div>
+    <div><label for="ano">Ano</label><input type="number" id="ano" name="ano" value="{{ dados.ano or '' }}" inputmode="numeric"></div>
+  </div>
+  <label for="ciclo_intervalo_dias">Intervalo do ciclo de correção (dias)</label>
+  <input type="number" id="ciclo_intervalo_dias" name="ciclo_intervalo_dias" min="1" max="365" value="{{ dados.ciclo_intervalo_dias or 7 }}" required>
+  <label for="temas">Temas</label>
+  <textarea id="temas" name="temas" rows="10" class="mono" placeholder="1 Direito Constitucional&#10;  1.1 Direitos fundamentais&#10;  1.2 Organização do Estado&#10;2 Direito Administrativo">{{ dados.temas or '' }}</textarea>
+  <p class="ajuda">Um tema por linha. Recue com 2 espaços para criar subtemas. Um código no início (ex.: 1.2) é opcional.</p>
+  <div class="acoes"><button class="botao" type="submit">Criar edital</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import opcoes_nos, rotulo_tipo %}
+{% block titulo %}Questões · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/editais/{{ edital.id }}">← {{ edital.titulo }}</a></p>
+<h1>Banco de questões</h1>
+{% if vinculado %}
+<div class="acoes" style="margin:0 0 1rem">
+  <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=multipla_escolha{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova múltipla escolha</a>
+  <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=certo_errado{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova certo/errado</a>
+  <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=discursiva{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova discursiva</a>
+  <a class="botao secundario" href="/editais/{{ edital.id }}/textos-base">Textos-base</a>
+  <a class="botao secundario" href="/editais/{{ edital.id }}/importar">Importar de outros editais</a>
+</div>
+{% endif %}
+<form method="get" class="cartao">
+  <div class="grade tres">
+    <div><label for="no_id">Tema</label><select id="no_id" name="no_id">{{ opcoes_nos(nos_planos, no_id, "Todos") }}</select></div>
+    <div><label for="tipo">Tipo</label>
+      <select id="tipo" name="tipo">
+        <option value="">Todos</option>
+        {% for t in ["multipla_escolha", "certo_errado", "discursiva"] %}<option value="{{ t }}" {% if t == tipo %}selected{% endif %}>{{ rotulo_tipo(t) }}</option>{% endfor %}
+      </select></div>
+    <div><label for="texto">Texto do enunciado</label><input type="search" id="texto" name="texto" value="{{ texto }}"></div>
+  </div>
+  <div class="acoes"><button class="botao secundario" type="submit">Filtrar</button></div>
+</form>
+<div class="cartao">
+  {% if questoes %}
+  <ul class="lista">
+    {% for q in questoes %}
+    <li>
+      <a href="/questoes/{{ q.id }}"><strong>#{{ q.id }}</strong></a>
+      <span class="selo">{{ rotulo_tipo(q.tipo) }}</span>
+      {% if q.anulada %}<span class="selo erro">anulada</span>{% endif %}
+      <span class="pequeno fraco">{{ origem_questao(q) }}</span>
+      <div>{{ q.enunciado_md|truncate(220) }}</div>
+      <span class="pequeno fraco">{% for n in q.nos %}{{ n.titulo }}{% if not loop.last %} · {% endif %}{% else %}sem classificação{% endfor %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhuma questão encontrada.</p>{% endif %}
+</div>
+{% if proximo %}<a class="botao secundario" href="?no_id={{ no_id or '' }}&tipo={{ tipo }}&texto={{ texto|urlencode }}&cursor={{ proximo }}">Próxima página</a>{% endif %}
+{% endblock %}

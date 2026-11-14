@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import questao_corpo, rotulo_tipo %}
+{% block titulo %}Questão #{{ q.id }} · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/editais/{{ edital.id }}/questoes">← Banco de questões</a></p>
+<h1>Questão #{{ q.id }} <span class="selo">{{ rotulo_tipo(q.tipo) }}</span></h1>
+<div class="cartao">
+  {{ questao_corpo(q) }}
+  {% if q.tipo == "multipla_escolha" %}
+  <div class="alternativas">
+    {% for a in q.alternativas %}
+    <div class="alternativa {% if ver_gabarito and a.letra == q.gabarito %}correta{% endif %}">
+      <span class="letra">{{ a.letra }})</span> {{ a.texto_md|md }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if ver_gabarito %}
+    {% if q.tipo == "certo_errado" %}<p><strong>Gabarito:</strong> {{ "Certo" if q.gabarito == "C" else "Errado" }}</p>{% endif %}
+    {% if q.tipo == "multipla_escolha" %}<p><strong>Gabarito:</strong> {{ q.gabarito }}</p>{% endif %}
+    {% if q.padrao_resposta_md %}<h3>Padrão de resposta</h3>{{ q.padrao_resposta_md|md }}{% endif %}
+  {% endif %}
+  <p class="pequeno fraco">Temas: {% for n in q.nos %}{{ n.titulo }}{% if not loop.last %} · {% endif %}{% else %}sem classificação{% endfor %}
+    {% if q.copiada_de_questao_id %} · cópia da questão #{{ q.copiada_de_questao_id }}{% endif %}</p>
+</div>
+
+{% if vinculado %}
+<div class="acoes"><a class="botao" href="/questoes/{{ q.id }}/editar">Editar conteúdo e classificação</a></div>
+{% if q.tipo != "discursiva" %}
+<h2>Alterar gabarito</h2>
+<form method="post" action="/questoes/{{ q.id }}/gabarito" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="gabarito">Novo gabarito</label>
+  <select id="gabarito" name="gabarito">
+    {% if q.tipo == "certo_errado" %}
+      <option value="C" {% if q.gabarito == "C" %}disabled{% endif %}>Certo</option>
+      <option value="E" {% if q.gabarito == "E" %}disabled{% endif %}>Errado</option>
+    {% else %}
+      {% for a in q.alternativas %}<option value="{{ a.letra }}" {% if a.letra == q.gabarito %}disabled{% endif %}>{{ a.letra }}</option>{% endfor %}
+    {% endif %}
+  </select>
+  <label for="motivo_g">Motivo</label>
+  <textarea id="motivo_g" name="motivo_md" rows="3" required></textarea>
+  <p class="ajuda">Todas as tentativas, simulados e revisões desta questão serão recalculados.</p>
+  <div class="acoes"><button class="botao" type="submit">Alterar gabarito</button></div>
+</form>
+{% endif %}
+<h2>{{ "Reativar questão" if q.anulada else "Anular questão" }}</h2>
+<form method="post" action="/questoes/{{ q.id }}/anulacao" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="acao" value="{{ 'reativar' if q.anulada else 'anular' }}">
+  <label for="motivo_a">Motivo</label>
+  <textarea id="motivo_a" name="motivo_md" rows="3" required></textarea>
+  <div class="acoes"><button class="botao perigo" type="submit">{{ "Reativar" if q.anulada else "Anular" }}</button></div>
+</form>
+{% endif %}
+
+{% if historico %}
+<h2>Histórico de alterações</h2>
+<div class="cartao">
+  <ul class="lista">
+    {% for h in historico %}
+    <li>
+      <span class="selo">{{ h.tipo }}</span> <span class="pequeno fraco">{{ h.criado_em|dt }}</span>
+      {% if h.tipo in ("gabarito", "anulacao", "reativacao") %}<span class="pequeno mono">{{ h.antes.values()|list|first }} → {{ h.depois.values()|list|first }}</span>{% endif %}
+      {% if h.motivo_md %}{{ h.motivo_md|md }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

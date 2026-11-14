@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import arvore_lista, opcoes_nos %}
+{% block titulo %}{{ edital.titulo }} · Concursos{% endblock %}
+{% block conteudo %}
+<h1>{{ edital.titulo }} {% if edital.arquivado %}<span class="selo aviso">arquivado</span>{% endif %}</h1>
+<p class="fraco">
+  {{ [edital.banca, edital.orgao, edital.cargo, edital.ano]|select|join(" · ") }}
+  {% if not dono %}<br>Edital de {{ edital.aluno.nome_exibicao }}{% endif %}
+  {% if edital.copiado_de_edital_id %}<br>Copiado do <a href="/editais/{{ edital.copiado_de_edital_id }}">edital #{{ edital.copiado_de_edital_id }}</a>{% endif %}
+</p>
+
+<div class="acoes" style="margin-bottom:1rem">
+  <a class="botao secundario" href="/editais/{{ edital.id }}/questoes">Banco de questões</a>
+  {% if dono %}<a class="botao secundario" href="/editais/{{ edital.id }}/config">Configuração</a>{% endif %}
+</div>
+
+{% if edital.descricao_md %}<div class="cartao">{{ edital.descricao_md|md }}</div>{% endif %}
+
+<h2>Professor</h2>
+<div class="cartao">
+  {% if edital.professor %}
+    <p><strong>{{ edital.professor.nome_exibicao }}</strong> <span class="mono fraco">{{ edital.professor.login }}</span></p>
+  {% else %}
+    <p class="fraco">Este edital ainda não tem professor. Recursos e correções ficam pendentes até haver um.</p>
+  {% endif %}
+  {% if dono %}
+    {% for p in pedidos_pendentes %}
+    <div class="linha entre">
+      <span>Pedido pendente para <strong>{{ p.professor.nome_exibicao }}</strong> ({{ p.criado_em|dt }})</span>
+      <form method="post" action="/pedidos/{{ p.id }}/cancelar" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="botao perigo" type="submit">Cancelar pedido</button>
+      </form>
+    </div>
+    {% endfor %}
+    <details>
+      <summary>{% if edital.professor %}Trocar de professor{% else %}Pedir ajuda a um professor{% endif %}</summary>
+      <form method="post" action="/editais/{{ edital.id }}/pedido">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="professor_login">Login do professor</label>
+        <input type="text" id="professor_login" name="professor_login" autocapitalize="none" required>
+        <label for="mensagem">Mensagem <span class="fraco">(opcional)</span></label>
+        <input type="text" id="mensagem" name="mensagem">
+        {% if edital.professor %}<p class="ajuda">Ao ser aceito, o novo professor substitui o atual, que perde o acesso imediatamente.</p>{% endif %}
+        <div class="acoes"><button class="botao" type="submit">Enviar pedido</button></div>
+      </form>
+    </details>
+  {% endif %}
+</div>
+
+<h2>Temas</h2>
+<div class="cartao">
+  {% if arvore %}{{ arvore_lista(arvore, edital, dono or vinculado) }}{% else %}<p class="fraco">Nenhum tema cadastrado.</p>{% endif %}
+  {% if dono or vinculado %}
+  <details>
+    <summary>Adicionar tema</summary>
+    <form method="post" action="/editais/{{ edital.id }}/nos">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="novo_titulo">Título</label>
+      <input type="text" id="novo_titulo" name="titulo" required>
+      <div class="grade duas">
+        <div><label for="novo_codigo">Código <span class="fraco">(opcional)</span></label><input type="text" id="novo_codigo" name="codigo"></div>
+        <div><label for="novo_pai">Dentro de</label><select id="novo_pai" name="pai_id">{{ opcoes_nos(nos_planos, none, "(raiz)") }}</select></div>
+      </div>
+      <div class="acoes"><button class="botao" type="submit">Adicionar</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<h2>Simulado</h2>
+<div class="cartao">
+  <p>{{ regras.total_questoes }} questões em {{ regras.duracao_min }} min ·
+     acerto {{ regras.pontuacao.acerto|num }}, erro {{ regras.pontuacao.erro|num }}, branco {{ regras.pontuacao.branco|num }}
+     {% if regras.nota_corte is not none %} · nota de corte {{ regras.nota_corte|num }}{% endif %}</p>
+  <p class="fraco pequeno">Ciclo de correção a cada {{ edital.ciclo_intervalo_dias }} dia(s) · até {{ edital.pct_revisao_em_sessao }}% de revisão por sessão</p>
+</div>
+
+{% if conta.papel == "aluno" and not dono %}
+<h2>Copiar este edital</h2>
+<form method="post" action="/editais/{{ edital.id }}/copiar" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>A cópia traz temas, regras e questões, e passa a ser sua, independente do original.</p>
+  <label for="ciclo_copia">Intervalo do ciclo de correção (dias)</label>
+  <input type="number" id="ciclo_copia" name="ciclo_intervalo_dias" min="1" max="365" value="7" required>
+  <div class="acoes"><button class="botao" type="submit">Copiar edital</button></div>
+</form>
+{% endif %}
+
+{% if dono %}
+<form method="post" action="/editais/{{ edital.id }}/arquivar" style="margin-top:1.5rem">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="arquivado" value="{{ '0' if edital.arquivado else '1' }}">
+  <button class="botao secundario" type="submit">{{ "Reativar edital" if edital.arquivado else "Arquivar edital" }}</button>
+</form>
+{% endif %}
+{% endblock %}

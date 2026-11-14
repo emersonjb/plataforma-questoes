@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Explorar editais · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Explorar editais</h1>
+<form method="get" class="linha">
+  <input type="search" name="busca" value="{{ busca }}" placeholder="Título, órgão, cargo ou banca" style="flex:1; min-width: 12rem">
+  <button class="botao" type="submit">Buscar</button>
+</form>
+<div class="cartao" style="margin-top:1rem">
+  {% if editais %}
+  <ul class="lista">
+    {% for e in editais %}
+    <li>
+      <a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a>
+      <br><span class="pequeno fraco">{{ [e.banca, e.orgao, e.cargo, e.ano]|select|join(" · ") }} · de {{ e.aluno.nome_exibicao }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum edital encontrado.</p>{% endif %}
+</div>
+{% if proximo %}<a class="botao secundario" href="?busca={{ busca|urlencode }}&cursor={{ proximo }}">Mais resultados</a>{% endif %}
+{% endblock %}

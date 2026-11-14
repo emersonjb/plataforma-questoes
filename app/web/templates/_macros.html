@@ -1,0 +1,50 @@
+{# Componentes reutilizáveis. #}
+
+{% macro campo_md(nome, rotulo, valor="", linhas=8, obrigatorio=false, ajuda="", id="") %}
+{% set id = id or nome %}
+<label for="{{ id }}">{{ rotulo }}</label>
+<textarea id="{{ id }}" name="{{ nome }}" rows="{{ linhas }}" class="mono" {% if obrigatorio %}required{% endif %}>{{ valor or "" }}</textarea>
+<p class="ajuda">{{ ajuda or "Markdown, tabelas e fórmulas: \\(inline\\) e \\[bloco\\]." }}</p>
+<div class="linha">
+  <button type="button" class="botao secundario" hx-post="/previa" hx-include="#{{ id }}" hx-vals='{"campo": "{{ nome }}"}'
+          hx-target="#previa-{{ id }}" hx-swap="innerHTML">Pré-visualizar</button>
+</div>
+<div id="previa-{{ id }}"></div>
+{% endmacro %}
+
+{% macro arvore_lista(nos, edital, editavel=false, mostrar_contagem=true) %}
+<ul class="arvore">
+  {% for no in nos %}
+  <li>
+    <div class="no">
+      <span class="{% if no.excluido %}excluido{% endif %}">{% if no.codigo %}<span class="fraco">{{ no.codigo }}</span> {% endif %}{{ no.titulo }}</span>
+      {% if no.excluido %}<span class="selo aviso">fora das sessões</span>{% endif %}
+      {% if no.qtd_questoes_prova is not none %}<span class="selo" title="Questões na prova">{{ no.qtd_questoes_prova|num }} na prova</span>{% endif %}
+      {% if mostrar_contagem %}<a class="pequeno" href="/editais/{{ edital.id }}/questoes?no_id={{ no.id }}">{{ no.questoes_subarvore }} questões</a>{% endif %}
+      {% if editavel %}<a class="pequeno" href="/editais/{{ edital.id }}/nos/{{ no.id }}">editar</a>{% endif %}
+    </div>
+    {% if no.filhos %}{{ arvore_lista(no.filhos, edital, editavel, mostrar_contagem) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro opcoes_nos(nos_planos, selecionado=none, vazio="") %}
+{% if vazio %}<option value="">{{ vazio }}</option>{% endif %}
+{% for n in nos_planos %}
+<option value="{{ n.id }}" {% if n.id == selecionado %}selected{% endif %}>{{ "— " * n.nivel }}{% if n.codigo %}{{ n.codigo }} {% endif %}{{ n.titulo }}</option>
+{% endfor %}
+{% endmacro %}
+
+{% macro questao_corpo(q) %}
+<div class="origem">{{ origem_questao(q) }}{% if q.anulada %} · <span class="selo erro">anulada</span>{% endif %}</div>
+{% if q.texto_base %}
+<div class="texto-base">
+  {% if q.texto_base.titulo %}<strong>{{ q.texto_base.titulo }}</strong>{% endif %}
+  {{ q.texto_base.conteudo_md|md }}
+</div>
+{% endif %}
+{{ q.enunciado_md|md }}
+{% endmacro %}
+
+{% macro rotulo_tipo(tipo) %}{{ {"multipla_escolha": "Múltipla escolha", "certo_errado": "Certo/Errado", "discursiva": "Discursiva"}.get(tipo, tipo) }}{% endmacro %}

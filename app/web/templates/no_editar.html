@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import opcoes_nos %}
+{% block titulo %}Tema · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/editais/{{ edital.id }}">← {{ edital.titulo }}</a></p>
+<h1>Editar tema</h1>
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="titulo">Título</label>
+  <input type="text" id="titulo" name="titulo" value="{{ no.titulo }}" required>
+  <div class="grade duas">
+    <div><label for="codigo">Código</label><input type="text" id="codigo" name="codigo" value="{{ no.codigo or '' }}"></div>
+    <div><label for="ordem">Ordem entre os irmãos</label><input type="number" id="ordem" name="ordem" value="{{ no.ordem }}"></div>
+  </div>
+  <label for="pai_id">Dentro de</label>
+  <select id="pai_id" name="pai_id">{{ opcoes_nos(destinos, no.pai_id, "(raiz)") }}</select>
+  <div class="grade duas">
+    <div>
+      <label for="qtd">Questões na prova</label>
+      <input type="text" id="qtd" name="qtd_questoes_prova" inputmode="decimal" value="{{ no.qtd_questoes_prova if no.qtd_questoes_prova is not none else '' }}">
+      <p class="ajuda">Define a proporção do tema nos simulados.</p>
+    </div>
+    <div>
+      <label for="peso">Peso na pontuação</label>
+      <input type="text" id="peso" name="peso_pontuacao" inputmode="decimal" value="{{ no.peso_pontuacao if no.peso_pontuacao is not none else '' }}">
+      <p class="ajuda">Vazio = 1.</p>
+    </div>
+  </div>
+  <label class="opcao"><input type="checkbox" name="excluido" {% if no.excluido %}checked{% endif %}> Manter no edital, mas fora de sessões e simulados</label>
+  <div class="acoes"><button class="botao" type="submit">Salvar</button></div>
+</form>
+
+<h2>Excluir tema</h2>
+<form method="post" action="/editais/{{ edital.id }}/nos/{{ no.id }}/excluir" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>Exclui este tema e todos os seus subtemas. Há {{ no.questoes_subarvore }} questão(ões) classificadas nele.</p>
+  {% if no.questoes_subarvore %}
+  <label for="reclassificar_para">Reclassificar as questões em</label>
+  <select id="reclassificar_para" name="reclassificar_para">{{ opcoes_nos(destinos, none, "(não reclassificar)") }}</select>
+  <label class="opcao"><input type="checkbox" name="confirmar"> Confirmo remover a classificação das questões, se não reclassificar</label>
+  {% endif %}
+  <div class="acoes"><button class="botao perigo" type="submit">Excluir tema</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rotulo_tipo %}
+{% block titulo %}Configuração · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/editais/{{ edital.id }}">← {{ edital.titulo }}</a></p>
+<h1>Configuração</h1>
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="titulo">Título</label>
+  <input type="text" id="titulo" name="titulo" value="{{ edital.titulo }}" required>
+  <div class="grade duas">
+    <div><label for="orgao">Órgão</label><input type="text" id="orgao" name="orgao" value="{{ edital.orgao or '' }}"></div>
+    <div><label for="cargo">Cargo</label><input type="text" id="cargo" name="cargo" value="{{ edital.cargo or '' }}"></div>
+    <div><label for="banca">Banca</label><input type="text" id="banca" name="banca" value="{{ edital.banca or '' }}"></div>
+    <div><label for="ano">Ano</label><input type="number" id="ano" name="ano" value="{{ edital.ano or '' }}"></div>
+  </div>
+  <label for="observacoes_aluno_md">Observações para o professor</label>
+  <textarea id="observacoes_aluno_md" name="observacoes_aluno_md" rows="3">{{ edital.observacoes_aluno_md }}</textarea>
+
+  <fieldset>
+    <legend>Estudo</legend>
+    <label for="ciclo_intervalo_dias">Intervalo do ciclo de correção (dias)</label>
+    <input type="number" id="ciclo_intervalo_dias" name="ciclo_intervalo_dias" min="1" max="365" value="{{ edital.ciclo_intervalo_dias }}" required>
+    <p class="ajuda">A mudança vale a partir do próximo ciclo.</p>
+    <label for="pct_revisao_em_sessao">Teto de revisão por sessão (%)</label>
+    <input type="number" id="pct_revisao_em_sessao" name="pct_revisao_em_sessao" min="0" max="100" value="{{ edital.pct_revisao_em_sessao }}" required>
+    <p class="ajuda">Parcela máxima de cada sessão comum vinda de erros com revisão vencida. 0 desliga.</p>
+    <label for="limiar_acerto_discursiva">Nota mínima para uma discursiva contar como acerto</label>
+    <input type="number" id="limiar_acerto_discursiva" name="limiar_acerto_discursiva" min="0" max="100" value="{{ edital.limiar_acerto_discursiva }}" required>
+  </fieldset>
+
+  <fieldset>
+    <legend>Simulado</legend>
+    <div class="grade duas">
+      <div><label for="total_questoes">Total de questões</label><input type="number" id="total_questoes" name="total_questoes" min="1" value="{{ regras.total_questoes }}" required></div>
+      <div><label for="duracao_min">Duração (min)</label><input type="number" id="duracao_min" name="duracao_min" min="1" value="{{ regras.duracao_min }}" required></div>
+    </div>
+    <div class="grade tres">
+      <div><label for="pont_acerto">Pontos por acerto</label><input type="text" id="pont_acerto" name="pont_acerto" inputmode="decimal" value="{{ regras.pontuacao.acerto }}"></div>
+      <div><label for="pont_erro">Pontos por erro</label><input type="text" id="pont_erro" name="pont_erro" inputmode="decimal" value="{{ regras.pontuacao.erro }}"></div>
+      <div><label for="pont_branco">Pontos por branco</label><input type="text" id="pont_branco" name="pont_branco" inputmode="decimal" value="{{ regras.pontuacao.branco }}"></div>
+    </div>
+    <label for="nota_corte">Nota de corte, em pontos <span class="fraco">(opcional)</span></label>
+    <input type="text" id="nota_corte" name="nota_corte" inputmode="decimal" value="{{ regras.nota_corte if regras.nota_corte is not none else '' }}">
+    <label>Tipos de questão</label>
+    {% for t in tipos_questao %}
+    <label class="opcao"><input type="checkbox" name="tipos" value="{{ t }}" {% if t in regras.tipos %}checked{% endif %}> {{ rotulo_tipo(t) }}</label>
+    {% endfor %}
+    <label class="opcao"><input type="checkbox" name="permitir_branco" {% if regras.permitir_branco %}checked{% endif %}> Permitir deixar em branco</label>
+    <label class="opcao"><input type="checkbox" name="anulada_pontua" {% if regras.anulada_pontua %}checked{% endif %}> Questão anulada pontua como acerto</label>
+    <label class="opcao"><input type="checkbox" name="usar_peso_pontuacao_dos_nos" {% if regras.usar_peso_pontuacao_dos_nos %}checked{% endif %}> Usar o peso de pontuação dos temas</label>
+  </fieldset>
+  <div class="acoes"><button class="botao" type="submit">Salvar</button></div>
+</form>
+{% endblock %}
