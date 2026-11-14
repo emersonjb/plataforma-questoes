@@ -22,7 +22,7 @@
     <li>
       <label class="opcao"><input type="checkbox" name="questao_id" value="{{ q.id }}">
         <span><strong>#{{ q.id }}</strong> <span class="selo">{{ rotulo_tipo(q.tipo) }}</span> <span class="pequeno fraco">{{ origem_questao(q) }} · edital #{{ q.edital_id }}</span></span></label>
-      <div>{{ q.enunciado_md|truncate(260) }}</div>
+      <div>{{ q.enunciado_md|previa(260) }}</div>
     </li>
     {% endfor %}
   </ul>

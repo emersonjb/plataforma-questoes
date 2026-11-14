@@ -46,7 +46,7 @@
 <h2>{{ rotulo }} ({{ p.tentativas[chave]|length }})</h2>
 {% for t in p.tentativas[chave] %}
 <details class="cartao" id="t{{ t.tentativa_id }}" {% if chave.startswith("erro") or t.tentativa_id in comentados %}open{% endif %}>
-  <summary>#{{ t.questao.id }} <span class="pequeno">{{ t.questao.enunciado_md|truncate(70) }}</span>
+  <summary>#{{ t.questao.id }} <span class="pequeno">{{ t.questao.enunciado_md|previa(70) }}</span>
     {% if t.tentativa_id in comentados %}<span class="selo ok">comentada</span>{% endif %}
     {% if t.comentarios_anteriores %}<span class="selo aviso">erro repetido</span>{% endif %}</summary>
   {{ questao_pacote(t.questao) }}

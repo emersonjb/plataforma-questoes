@@ -123,3 +123,61 @@ def renderizar(texto: str | None) -> Markup:
 def renderizar_bloco(texto: str | None) -> Markup:
     """HTML embrulhado em `.md`, pronto para os templates."""
     return Markup('<div class="md">') + renderizar(texto) + Markup("</div>")
+
+
+def previa(texto: str | None, limite: int = 120) -> Markup:
+    """Prévia de uma linha para listas: só texto, com as fórmulas preservadas inteiras (o KaTeX as
+    renderiza) e sem a sintaxe do Markdown. Nunca corta no meio de uma fórmula."""
+    if not texto:
+        return Markup("")
+    partes: list[str] = []
+    usado = 0
+    cortado = False
+
+    def texto_simples(valor: str) -> None:
+        nonlocal usado, cortado
+        valor = " ".join(valor.split())
+        if not valor or cortado:
+            return
+        if partes and not partes[-1].endswith(" "):
+            valor = " " + valor if valor[0] not in ".,;:!?)" and not partes[-1].endswith("(") else valor
+        resto = limite - usado
+        if len(valor) > resto:
+            valor = valor[:resto].rsplit(" ", 1)[0] if " " in valor[:resto] else valor[:resto]
+            cortado = True
+        partes.append(escape(valor))
+        usado += len(valor)
+
+    def formula(tex: str) -> None:
+        nonlocal usado, cortado
+        if cortado:
+            return
+        if usado >= limite:
+            cortado = True
+            return
+        if partes and not partes[-1].endswith((" ", "(")):
+            partes.append(" ")
+        partes.append(f'<span class="math inline">{escape(tex.strip())}</span>')
+        usado += max(3, len(tex) // 2)  # uma fórmula renderizada ocupa menos que o seu TeX
+
+    def percorrer(tokens) -> None:
+        for token in tokens:
+            if cortado:
+                return
+            if token.type in ("math_inline", "math_inline_double", "math_block", "math_block_eqno", "math_block_label"):
+                formula(token.content)
+            elif token.type == "image":
+                texto_simples("[imagem]")
+            elif token.type in ("text", "code_inline", "code_block", "fence"):
+                texto_simples(token.content)
+            elif token.type in ("softbreak", "hardbreak"):
+                if partes and not partes[-1].endswith(" "):
+                    partes.append(" ")
+            elif token.children:
+                percorrer(token.children)
+
+    percorrer(_md.parse(texto))
+    html = "".join(partes).strip()
+    if cortado:
+        html += "…"
+    return Markup(html)

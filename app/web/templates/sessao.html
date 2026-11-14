@@ -74,7 +74,7 @@
     {% for i in sessao.itens %}
     {% set t = tentativas.get(i.questao_id) %}
     <li class="linha entre">
-      <span>{{ i.ordem }}. {{ i.questao.enunciado_md|truncate(90) }}</span>
+      <span>{{ i.ordem }}. {{ i.questao.enunciado_md|previa(90) }}</span>
       {% if t %}<a href="/sessoes/{{ sessao.id }}?q={{ i.questao_id }}">{{ selo_resultado(t.resultado) }}</a>{% else %}<span class="selo">não respondida</span>{% endif %}
     </li>
     {% endfor %}

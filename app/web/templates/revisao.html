@@ -15,7 +15,7 @@
 <div class="cartao">
   {% if t %}
   <details>
-    <summary>{{ selo_resultado(t.resultado) }} {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %} <span class="pequeno">{{ t.questao.enunciado_md|truncate(80) }}</span></summary>
+    <summary>{{ selo_resultado(t.resultado) }} {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %} <span class="pequeno">{{ t.questao.enunciado_md|previa(80) }}</span></summary>
     {{ questao_corpo(t.questao) }}
     {{ gabarito_comentado(t.questao, t) }}
   </details>
@@ -35,7 +35,7 @@
     {% for a in d.avaliacoes.discursivas %}
     {% set t = discursivas.get(a.tentativa_id) %}
     <li><strong>Discursiva</strong> <span class="selo ok">nota {{ a.nota }}</span>
-      {% if t %}<details><summary class="pequeno">{{ t.questao.enunciado_md|truncate(80) }}</summary>{{ questao_corpo(t.questao) }}{{ gabarito_comentado(t.questao, t) }}</details>{% endif %}
+      {% if t %}<details><summary class="pequeno">{{ t.questao.enunciado_md|previa(80) }}</summary>{{ questao_corpo(t.questao) }}{{ gabarito_comentado(t.questao, t) }}</details>{% endif %}
       {% if a.feedback_md %}{{ a.feedback_md|md }}{% endif %}</li>
     {% endfor %}
   </ul>

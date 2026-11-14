@@ -49,7 +49,7 @@
 {% set t = tentativas.get(i.questao_id) %}
 <details class="cartao" id="q{{ i.questao_id }}">
   <summary>{{ i.ordem }}. {% if t %}{{ selo_resultado(t.resultado) }}{% endif %} {% if t and t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
-    <span class="pequeno">{{ i.questao.enunciado_md|truncate(70) }}</span></summary>
+    <span class="pequeno">{{ i.questao.enunciado_md|previa(70) }}</span></summary>
   {{ questao_corpo(i.questao) }}
   {{ gabarito_comentado(i.questao, t) }}
   {% if eh_aluno %}{{ form_recurso(i.questao, sessao.id, "/simulados/%d#q%d" % (sessao.id, i.questao_id), csrf, recursos.get(i.questao_id)) }}{% endif %}

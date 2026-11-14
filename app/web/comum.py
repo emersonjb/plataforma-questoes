@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import Conta
 from app.http import RotaTransacional, get_db
-from app.markdown import renderizar_bloco
+from app.markdown import previa, renderizar_bloco
 from app.services import config_global, contas
 from app.services.erros import ErroDominio, SemPermissao
 from app.services.questoes import descricao_origem
@@ -179,6 +179,7 @@ def _filtro_num(valor: float | int | None, casas: int = 1) -> str:
 
 
 templates.env.filters["md"] = renderizar_bloco
+templates.env.filters["previa"] = previa
 templates.env.globals["origem_questao"] = descricao_origem
 templates.env.filters["dt"] = _filtro_dt
 templates.env.filters["data"] = _filtro_data

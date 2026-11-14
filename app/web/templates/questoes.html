@@ -34,7 +34,7 @@
       <span class="selo">{{ rotulo_tipo(q.tipo) }}</span>
       {% if q.anulada %}<span class="selo erro">anulada</span>{% endif %}
       <span class="pequeno fraco">{{ origem_questao(q) }}</span>
-      <div>{{ q.enunciado_md|truncate(220) }}</div>
+      <div>{{ q.enunciado_md|previa(220) }}</div>
       <span class="pequeno fraco">{% for n in q.nos %}{{ n.titulo }}{% if not loop.last %} · {% endif %}{% else %}sem classificação{% endfor %}</span>
     </li>
     {% endfor %}

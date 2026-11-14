@@ -92,3 +92,20 @@ def test_sanitizacao(texto):
 def test_links_e_vazio():
     assert 'rel="noopener noreferrer nofollow"' in r("[site](https://exemplo.com)")
     assert r("") == "" and str(renderizar(None)) == ""
+
+
+def test_previa_de_lista_preserva_formulas_e_remove_sintaxe():
+    from app.markdown import previa
+
+    p = str(previa("Questão de **juros**: \\(J = C \\cdot i \\cdot t\\). Calcule.", 80))
+    assert p == 'Questão de juros: <span class="math inline">J = C \\cdot i \\cdot t</span>. Calcule.'
+    # fórmula em bloco, tabela e imagem viram uma linha só; R$ continua texto
+    p = str(previa("Capital de R$ 1.000,00\n\n\\[ M = C(1+i)^n \\]\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n![fig](asset:3)", 200))
+    assert "R$ 1.000,00" in p and '<span class="math inline">M = C(1+i)^n</span>' in p and "[imagem]" in p
+    assert "|" not in p and "<table" not in p and "\n" not in p
+    # corta em limite de palavra, nunca no meio de uma fórmula, e escapa HTML
+    p = str(previa("palavra " * 30 + "\\(x^2\\)", 40))
+    assert p.endswith("…") and "math" not in p and len(p) < 50
+    p = str(previa("Antes \\(\\frac{a}{b} + \\sqrt{c^2 + d^2}\\) depois de tudo isso vem mais texto", 12))
+    assert p.count("<span") == p.count("</span>") == 1 and p.endswith("…")
+    assert "<script" not in str(previa("<script>alert(1)</script> \\(a<b\\)")) and str(previa(None)) == ""

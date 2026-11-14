@@ -36,7 +36,7 @@
     {% for t in erros_recentes %}
     <li><a href="/questoes/{{ t.questao_id }}">#{{ t.questao_id }}</a> {{ selo_resultado(t.resultado) }} {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
       <span class="pequeno fraco">{{ t.respondida_em|dt }} · respondeu {{ t.resposta|truncate(30) }}</span>
-      <div class="pequeno">{{ t.questao.enunciado_md|truncate(140) }}</div>
+      <div class="pequeno">{{ t.questao.enunciado_md|previa(140) }}</div>
       {% if t.comentario_aluno %}<div class="pequeno fraco">Comentário do aluno: {{ t.comentario_aluno }}</div>{% endif %}</li>
     {% endfor %}
   </ul>
