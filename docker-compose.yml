@@ -1,0 +1,14 @@
+services:
+  concursos:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./dados:/dados
+    environment:
+      # Opcional: cria o primeiro administrador na primeira inicialização.
+      CONCURSOS_ADMIN_LOGIN: ${CONCURSOS_ADMIN_LOGIN:-}
+      CONCURSOS_ADMIN_SENHA: ${CONCURSOS_ADMIN_SENHA:-}
+      # Opcional: se vazio, uma chave é gerada e guardada em /dados/secret_key.
+      CONCURSOS_SECRET_KEY: ${CONCURSOS_SECRET_KEY:-}

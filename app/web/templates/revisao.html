@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado %}
+{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, campo_md %}
 {% block titulo %}Correção do ciclo {{ c.ciclo.numero }} · Concursos{% endblock %}
 {% block conteudo %}
 <p class="pequeno"><a href="{{ '/revisoes' if eh_aluno else '/editais/%d/aluno' % edital.id }}">← Voltar</a></p>
@@ -57,7 +57,7 @@
     <form method="post" action="/perguntas/{{ p.id }}/responder">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="voltar" value="/revisoes/{{ c.id }}#p{{ p.id }}">
-      <textarea name="conteudo_md" rows="4" aria-label="Sua resposta" required>{{ p.resposta.conteudo_md if p.resposta else "" }}</textarea>
+      {{ campo_md("conteudo_md", "Sua resposta", p.resposta.conteudo_md if p.resposta else "", 4, true, id="resposta_%d" % p.id) }}
       <div class="acoes"><button class="botao secundario" type="submit">{{ "Atualizar resposta" if p.resposta else "Responder" }}</button></div>
       {% if p.resposta %}<p class="ajuda">Você pode editar até o fim do ciclo atual.</p>{% endif %}
     </form>

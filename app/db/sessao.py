@@ -65,12 +65,16 @@ def transacao() -> Iterator[Session]:
         db.close()
 
 
-def aplicar_migracoes(url: str | None = None) -> None:
-    from alembic import command
+def config_alembic(url: str | None = None):
     from alembic.config import Config
 
-    raiz = Path(__file__).resolve().parent
     cfg = Config()
-    cfg.set_main_option("script_location", str(raiz / "alembic"))
+    cfg.set_main_option("script_location", str(Path(__file__).resolve().parent / "alembic"))
     cfg.set_main_option("sqlalchemy.url", url or get_settings().db_url)
-    command.upgrade(cfg, "head")
+    return cfg
+
+
+def aplicar_migracoes(url: str | None = None) -> None:
+    from alembic import command
+
+    command.upgrade(config_alembic(url), "head")
