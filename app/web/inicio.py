@@ -10,4 +10,9 @@ router = novo_router()
 
 @router.get("/")
 def inicio(request: Request, db: Db, conta: Logado):
-    return render(request, f"inicio_{conta.papel}.html")
+    ctx = {}
+    if conta.papel == "aluno":
+        from app.web.estudo import contexto_inicio_aluno
+
+        ctx = contexto_inicio_aluno(db, conta)
+    return render(request, f"inicio_{conta.papel}.html", **ctx)

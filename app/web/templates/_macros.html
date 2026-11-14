@@ -48,3 +48,100 @@
 {% endmacro %}
 
 {% macro rotulo_tipo(tipo) %}{{ {"multipla_escolha": "Múltipla escolha", "certo_errado": "Certo/Errado", "discursiva": "Discursiva"}.get(tipo, tipo) }}{% endmacro %}
+
+{% macro campos_resposta(q, valor=none, com_branco=false) %}
+{% if q.tipo == "multipla_escolha" %}
+<div class="alternativas">
+  {% for a in q.alternativas %}
+  <label class="alternativa"><input type="radio" name="resposta" value="{{ a.letra }}" {% if valor == a.letra %}checked{% endif %}>
+    <span class="letra">{{ a.letra }})</span> {{ a.texto_md|md }}</label>
+  {% endfor %}
+  {% if com_branco %}<label class="alternativa"><input type="radio" name="resposta" value="" {% if not valor %}checked{% endif %}> <span class="fraco">Deixar em branco</span></label>{% endif %}
+</div>
+{% elif q.tipo == "certo_errado" %}
+<div class="alternativas">
+  <label class="alternativa"><input type="radio" name="resposta" value="C" {% if valor == "C" %}checked{% endif %}> <span class="letra">Certo</span></label>
+  <label class="alternativa"><input type="radio" name="resposta" value="E" {% if valor == "E" %}checked{% endif %}> <span class="letra">Errado</span></label>
+  {% if com_branco %}<label class="alternativa"><input type="radio" name="resposta" value="" {% if not valor %}checked{% endif %}> <span class="fraco">Deixar em branco</span></label>{% endif %}
+</div>
+{% else %}
+<label for="resposta">Sua resposta</label>
+<textarea id="resposta" name="resposta" rows="8">{{ valor or "" }}</textarea>
+{% endif %}
+{% endmacro %}
+
+{% macro selo_resultado(resultado) %}
+{% set r = {"acerto": ("ok", "Acerto"), "erro": ("erro", "Erro"), "branco": ("aviso", "Em branco"), "anulada": ("", "Anulada"), "pendente": ("aviso", "Aguardando correção")}.get(resultado, ("", resultado)) %}
+<span class="selo {{ r[0] }}">{{ r[1] }}</span>
+{% endmacro %}
+
+{% macro gabarito_comentado(q, t) %}
+{# Questão já respondida: mostra a resposta do aluno e o gabarito. #}
+{% if q.tipo == "multipla_escolha" %}
+<div class="alternativas">
+  {% for a in q.alternativas %}
+  <div class="alternativa {% if not q.anulada and a.letra == q.gabarito %}correta{% elif t and a.letra == t.resposta %}errada{% endif %}">
+    <span class="letra">{{ a.letra }})</span> {{ a.texto_md|md }}
+    {% if t and a.letra == t.resposta %}<span class="selo">sua resposta</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% elif q.tipo == "certo_errado" %}
+<p>Sua resposta: <strong>{{ {"C": "Certo", "E": "Errado", "branco": "em branco"}.get(t.resposta, t.resposta) if t else "—" }}</strong>
+  · Gabarito: <strong>{{ "anulada" if q.anulada else ("Certo" if q.gabarito == "C" else "Errado") }}</strong></p>
+{% else %}
+<h3>Sua resposta</h3>
+<div class="cartao">{% if t and t.resposta != "branco" %}{{ t.resposta|md }}{% else %}<span class="fraco">em branco</span>{% endif %}</div>
+{% if q.padrao_resposta_md %}<h3>Padrão de resposta</h3>{{ q.padrao_resposta_md|md }}{% endif %}
+{% if t and t.nota_discursiva is not none %}<p>Nota: <strong>{{ t.nota_discursiva }}</strong></p>{% if t.feedback_discursiva_md %}{{ t.feedback_discursiva_md|md }}{% endif %}{% endif %}
+{% endif %}
+{% if q.tipo == "multipla_escolha" and t and t.resposta == "branco" %}<p class="fraco">Você deixou em branco.</p>{% endif %}
+{% endmacro %}
+
+{% macro form_recurso(q, sessao_id, voltar, csrf, recurso=none) %}
+{% if recurso %}
+<div class="alerta info">
+  <strong>Recurso</strong> <span class="selo">{{ recurso.status|replace("_", " ") }}</span>
+  {{ recurso.texto_md|md }}
+  {% if recurso.resposta_md %}<strong>Resposta do professor</strong>{{ recurso.resposta_md|md }}{% endif %}
+</div>
+{% else %}
+<details>
+  <summary>Abrir recurso sobre esta questão</summary>
+  <form method="post" action="/recursos">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="questao_id" value="{{ q.id }}">
+    <input type="hidden" name="sessao_id" value="{{ sessao_id }}">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <label for="rec{{ q.id }}">Por que o gabarito ou o enunciado está errado?</label>
+    <textarea id="rec{{ q.id }}" name="texto_md" rows="4" required></textarea>
+    <div class="acoes"><button class="botao secundario" type="submit">Enviar recurso</button></div>
+  </form>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro seletor_edital(editais, edital, acao) %}
+{% if not edital %}
+<div class="cartao">
+  {% if editais %}
+  <p>Escolha o edital:</p>
+  <div class="grade">
+    {% for e in editais %}<a class="botao secundario grande" href="{{ acao }}?edital_id={{ e.id }}">{{ e.titulo }}</a>{% endfor %}
+  </div>
+  {% else %}<p class="fraco">Você ainda não tem editais. <a href="/editais">Crie ou copie um edital</a> para começar.</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro escolha_nos(nos_planos) %}
+<fieldset>
+  <legend>Temas</legend>
+  <p class="ajuda">Sem marcar nada, vale todo o edital. Marcar um tema inclui os subtemas.</p>
+  {% for n in nos_planos %}
+  <label class="opcao" style="padding-left: {{ n.nivel * 1.2 }}rem"><input type="checkbox" name="nos" value="{{ n.id }}" {% if n.excluido %}disabled{% endif %}>
+    <span class="{% if n.excluido %}excluido{% endif %}">{% if n.codigo %}<span class="fraco">{{ n.codigo }}</span> {% endif %}{{ n.titulo }}</span>
+    <span class="pequeno fraco">({{ n.questoes_subarvore }})</span></label>
+  {% endfor %}
+</fieldset>
+{% endmacro %}

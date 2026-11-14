@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, form_recurso %}
+{% block titulo %}Resultado do simulado · Concursos{% endblock %}
+{% block conteudo %}
+<p class="pequeno"><a href="/simulados">← Simulados</a></p>
+<h1>Resultado do simulado</h1>
+{% if sessao.status == "em_andamento" %}
+<p class="fraco">Simulado em andamento; o resultado aparece após o envio.</p>
+{% else %}
+<p class="fraco">{{ sessao.edital.titulo }} · {{ sessao.encerrada_em|dt }}{% if sessao.status == "expirada" %} · <span class="selo aviso">encerrado por tempo</span>{% endif %}</p>
+<div class="numeros">
+  <div class="numero"><b>{{ res.pontos|num }}</b><span>de {{ res.pontos_max|num }} pontos</span></div>
+  <div class="numero"><b>{{ res.acertos }}</b><span>acertos</span></div>
+  <div class="numero"><b>{{ res.erros }}</b><span>erros</span></div>
+  <div class="numero"><b>{{ res.brancos }}</b><span>em branco</span></div>
+</div>
+<p style="margin-top:.75rem">
+  {% if res.anuladas %}<span class="selo">{{ res.anuladas }} anulada(s)</span>{% endif %}
+  {% if res.pendentes %}<span class="selo aviso">{{ res.pendentes }} discursiva(s) aguardando correção</span>{% endif %}
+  {% if res.tempo_s is not none %}<span class="selo">tempo: {{ res.tempo_s // 3600 }}h{{ "%02d"|format(res.tempo_s % 3600 // 60) }}</span>{% endif %}
+  {% if res.atingiu_corte is not none %}<span class="selo {{ 'ok' if res.atingiu_corte else 'erro' }}">nota de corte {{ res.nota_corte|num }}: {{ "atingida" if res.atingiu_corte else "não atingida" }}</span>{% endif %}
+</p>
+
+{% for a in sessao.avisos %}{% if a.tipo == "falta_de_questoes" %}<div class="alerta aviso">{{ a.mensagem }}</div>{% endif %}{% endfor %}
+
+<h2>Por tema</h2>
+<div class="tabela-rolavel">
+  <table>
+    <thead><tr><th>Tema</th><th class="direita">Questões</th><th class="direita">Acertos</th><th class="direita">Erros</th><th class="direita">Branco</th><th class="direita">Pontos</th></tr></thead>
+    <tbody>
+      {% for n in res.por_no %}{% if n.questoes %}
+      <tr><td>{{ n.titulo }}{% if n.peso != 1 %} <span class="pequeno fraco">(peso {{ n.peso|num }})</span>{% endif %}</td>
+        <td class="direita">{{ n.questoes }}</td><td class="direita">{{ n.acertos }}</td><td class="direita">{{ n.erros }}</td>
+        <td class="direita">{{ n.brancos }}</td><td class="direita">{{ n.pontos|num }} / {{ n.pontos_max|num }}</td></tr>
+      {% endif %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% set distribuicao = sessao.avisos|selectattr("tipo", "equalto", "distribuicao")|list %}
+{% if distribuicao %}
+<details class="cartao">
+  <summary class="pequeno">Ajustes na distribuição por falta de questões</summary>
+  <ul>{% for a in distribuicao %}<li>{{ a.titulo }}: previstas {{ a.prevista }}, obtidas {{ a.obtida }}{% if a.de_complemento %} ({{ a.de_complemento }} de complemento){% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+<h2>Gabarito</h2>
+{% for i in sessao.itens %}
+{% set t = tentativas.get(i.questao_id) %}
+<details class="cartao" id="q{{ i.questao_id }}">
+  <summary>{{ i.ordem }}. {% if t %}{{ selo_resultado(t.resultado) }}{% endif %} {% if t and t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+    <span class="pequeno">{{ i.questao.enunciado_md|truncate(70) }}</span></summary>
+  {{ questao_corpo(i.questao) }}
+  {{ gabarito_comentado(i.questao, t) }}
+  {% if eh_aluno %}{{ form_recurso(i.questao, sessao.id, "/simulados/%d#q%d" % (sessao.id, i.questao_id), csrf, recursos.get(i.questao_id)) }}{% endif %}
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}

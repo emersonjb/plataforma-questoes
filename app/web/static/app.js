@@ -26,3 +26,31 @@
     });
   });
 })();
+
+// Cronômetro do simulado (o prazo real é do servidor; aqui é só a exibição).
+(function () {
+  var el = document.querySelector(".cronometro[data-restante]");
+  if (!el) return;
+  var fim = Date.now() + parseInt(el.getAttribute("data-restante"), 10) * 1000;
+  var relogio = el.querySelector("[data-relogio]");
+  function dois(n) { return (n < 10 ? "0" : "") + n; }
+  function tique() {
+    var s = Math.max(0, Math.round((fim - Date.now()) / 1000));
+    relogio.textContent = dois(Math.floor(s / 3600)) + ":" + dois(Math.floor((s % 3600) / 60)) + ":" + dois(s % 60);
+    el.classList.toggle("urgente", s <= 300);
+    if (s <= 0) { window.location.reload(); return; }
+    setTimeout(tique, 1000);
+  }
+  tique();
+})();
+
+// Tempo gasto por questão nas sessões abertas.
+(function () {
+  var form = document.querySelector("form[data-cronometrar]");
+  if (!form) return;
+  var inicio = Date.now();
+  form.addEventListener("submit", function () {
+    var campo = form.querySelector("input[name=tempo_gasto_s]");
+    if (campo) campo.value = Math.round((Date.now() - inicio) / 1000);
+  });
+})();

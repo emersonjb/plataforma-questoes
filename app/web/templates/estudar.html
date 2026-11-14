@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import seletor_edital, escolha_nos %}
+{% block titulo %}Estudar · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Estudar</h1>
+{{ seletor_edital(editais, edital, "/estudar") }}
+{% if edital %}
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="edital_id" value="{{ edital.id }}">
+  <p><strong>{{ edital.titulo }}</strong>{% if editais|length > 1 %} · <a href="/estudar?edital_id=">trocar</a>{% endif %}</p>
+  <label for="quantidade">Quantidade de questões</label>
+  <input type="number" id="quantidade" name="quantidade" min="1" max="200" value="10" inputmode="numeric" required>
+  {{ escolha_nos(nos_planos) }}
+  <p class="ajuda">Até {{ edital.pct_revisao_em_sessao }}% da sessão vem de erros com revisão vencida.</p>
+  <div class="acoes"><button class="botao grande bloco" type="submit">Começar</button></div>
+</form>
+{% endif %}
+{% endblock %}

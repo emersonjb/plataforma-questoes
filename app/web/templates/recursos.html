@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import questao_corpo %}
+{% block titulo %}Recursos · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Recursos</h1>
+{% for r in recursos %}
+{% set q = r.questao %}
+<div class="cartao">
+  <p><span class="selo {{ {'pendente': 'aviso', 'indeferido': 'erro'}.get(r.status, 'ok') }}">{{ r.status|replace("_", " ") }}</span>
+    <a href="/questoes/{{ q.id }}">Questão #{{ q.id }}</a> · <span class="pequeno fraco">{{ q.edital.titulo }} · {{ r.criado_em|dt }}</span></p>
+  <details>
+    <summary class="pequeno">Ver questão</summary>
+    {{ questao_corpo(q) }}
+    {% if q.alternativas %}<ul>{% for a in q.alternativas %}<li><strong>{{ a.letra }})</strong> {{ a.texto_md }}</li>{% endfor %}</ul>{% endif %}
+    {% if conta.papel == "professor" or r.tentativa %}<p class="pequeno">Gabarito atual: <strong>{{ q.gabarito or "—" }}</strong>{% if r.tentativa %} · resposta do aluno: <strong>{{ r.tentativa.resposta|truncate(40) }}</strong>{% endif %}</p>{% endif %}
+  </details>
+  <p class="pequeno fraco">Texto do aluno:</p>
+  {{ r.texto_md|md }}
+  {% if r.resposta_md %}
+  <p class="pequeno fraco">Resposta do professor ({{ r.respondido_em|dt }}):</p>
+  {{ r.resposta_md|md }}
+  {% elif conta.papel == "professor" %}
+  <form method="post" action="/recursos/{{ r.id }}/responder">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="decisao{{ r.id }}">Decisão</label>
+    <select id="decisao{{ r.id }}" name="decisao">
+      <option value="indeferido">Indeferir</option>
+      {% if q.tipo != "discursiva" %}<option value="deferido_gabarito">Deferir: alterar o gabarito</option>{% endif %}
+      <option value="deferido_anulacao">Deferir: anular a questão</option>
+    </select>
+    {% if q.tipo != "discursiva" %}
+    <label for="novo{{ r.id }}">Novo gabarito <span class="fraco">(só ao alterar o gabarito)</span></label>
+    <select id="novo{{ r.id }}" name="novo_gabarito">
+      <option value="">—</option>
+      {% if q.tipo == "certo_errado" %}<option value="C">Certo</option><option value="E">Errado</option>
+      {% else %}{% for a in q.alternativas %}<option value="{{ a.letra }}">{{ a.letra }}</option>{% endfor %}{% endif %}
+    </select>
+    {% endif %}
+    <label for="resp{{ r.id }}">Resposta ao aluno</label>
+    <textarea id="resp{{ r.id }}" name="resposta_md" rows="4" required></textarea>
+    <div class="acoes"><button class="botao" type="submit">Responder</button></div>
+  </form>
+  {% else %}<p class="fraco pequeno">Aguardando resposta do professor.</p>{% endif %}
+</div>
+{% else %}
+<p class="fraco">{% if conta.papel == "aluno" %}Você não abriu nenhum recurso.{% else %}Nenhum recurso nos seus editais.{% endif %}</p>
+{% endfor %}
+{% endblock %}

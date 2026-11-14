@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import questao_corpo, campos_resposta, gabarito_comentado, selo_resultado, form_recurso %}
+{% block titulo %}Sessão · Concursos{% endblock %}
+{% block conteudo %}
+<div class="linha entre">
+  <span class="pequeno fraco">{{ "Revisão de erros" if sessao.tipo == "erros" else "Sessão de estudo" }} · {{ sessao.edital.titulo }}</span>
+  <span class="pequeno"><strong>{{ estado.respondidas }}</strong>/{{ estado.total }} · <span class="selo ok">{{ estado.acertos }}</span> <span class="selo erro">{{ estado.erros }}</span></span>
+</div>
+{% for a in sessao.avisos %}{% if loop.last and not tentativa and estado.respondidas == 0 %}<div class="alerta aviso">{{ a.mensagem }}</div>{% endif %}{% endfor %}
+
+{% if item and not tentativa %}
+{# ---------------------------------------------------------------- questão a responder #}
+{% set q = item.questao %}
+<form method="post" action="/sessoes/{{ sessao.id }}/responder" class="cartao" data-cronometrar>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="questao_id" value="{{ q.id }}">
+  <input type="hidden" name="tempo_gasto_s" value="">
+  <p class="pequeno fraco">Questão {{ item.ordem }}{% if item.motivo_selecao in ("revisao_vencida", "antecipada", "complemento") %} · <span class="selo aviso">revisão</span>{% endif %}</p>
+  {{ questao_corpo(q) }}
+  {{ campos_resposta(q) }}
+  <label class="opcao"><input type="checkbox" name="duvidosa"> Estou em dúvida</label>
+  <details>
+    <summary class="pequeno">Adicionar comentário para o professor</summary>
+    <textarea name="comentario" rows="3" aria-label="Comentário"></textarea>
+  </details>
+  <div class="acoes">
+    <button class="botao grande" type="submit" style="flex:1">Responder</button>
+    <a class="botao secundario grande" href="/sessoes/{{ sessao.id }}?depois={{ item.ordem }}">Pular</a>
+  </div>
+</form>
+
+{% elif item and tentativa %}
+{# ---------------------------------------------------------------- gabarito imediato #}
+{% set q = item.questao %}
+<div class="cartao">
+  <p>{{ selo_resultado(tentativa.resultado) }} {% if tentativa.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+    <span class="pequeno fraco">Questão {{ item.ordem }}</span></p>
+  {{ questao_corpo(q) }}
+  {{ gabarito_comentado(q, tentativa) }}
+  {% if tentativa.comentario_aluno %}<p class="pequeno fraco">Seu comentário: {{ tentativa.comentario_aluno }}</p>{% endif %}
+  {% if eh_aluno %}{{ form_recurso(q, sessao.id, "/sessoes/%d?q=%d" % (sessao.id, q.id), csrf, recurso) }}{% endif %}
+</div>
+{% if eh_aluno and sessao.status == "em_andamento" %}
+<div class="acoes">
+  {% if pendentes %}<a class="botao grande" style="flex:1" href="/sessoes/{{ sessao.id }}?depois={{ item.ordem }}">Próxima questão</a>
+  {% else %}<a class="botao grande" style="flex:1" href="/sessoes/{{ sessao.id }}">Ver resumo</a>{% endif %}
+</div>
+{% else %}<div class="acoes"><a class="botao secundario" href="/sessoes/{{ sessao.id }}">Voltar ao resumo</a></div>{% endif %}
+
+{% else %}
+{# ---------------------------------------------------------------- resumo #}
+<h1>{{ "Sessão encerrada" if sessao.status != "em_andamento" else "Lote concluído" }}</h1>
+<div class="numeros">
+  <div class="numero"><b>{{ estado.respondidas }}</b><span>respondidas</span></div>
+  <div class="numero"><b>{{ estado.acertos }}</b><span>acertos</span></div>
+  <div class="numero"><b>{{ estado.erros }}</b><span>erros</span></div>
+  <div class="numero"><b>{{ (estado.acertos / estado.respondidas)|pct if estado.respondidas else "—" }}</b><span>aproveitamento</span></div>
+</div>
+{% if eh_aluno and sessao.status == "em_andamento" %}
+<div class="acoes">
+  <form method="post" action="/sessoes/{{ sessao.id }}/continuar" class="inline" style="flex:1">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao grande bloco" type="submit">Continuar com mais questões</button>
+  </form>
+  <form method="post" action="/sessoes/{{ sessao.id }}/encerrar" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao secundario grande" type="submit">Encerrar</button>
+  </form>
+</div>
+{% endif %}
+<h2>Questões</h2>
+<div class="cartao">
+  <ul class="lista">
+    {% for i in sessao.itens %}
+    {% set t = tentativas.get(i.questao_id) %}
+    <li class="linha entre">
+      <span>{{ i.ordem }}. {{ i.questao.enunciado_md|truncate(90) }}</span>
+      {% if t %}<a href="/sessoes/{{ sessao.id }}?q={{ i.questao_id }}">{{ selo_resultado(t.resultado) }}</a>{% else %}<span class="selo">não respondida</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

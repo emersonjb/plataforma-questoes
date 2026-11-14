@@ -29,11 +29,22 @@ templates = Jinja2Templates(directory=str(RAIZ / "templates"))
 
 # Itens de menu por papel (rótulo, URL); "-" é um separador.
 MENUS: dict[str, list[tuple[str, str]]] = {
-    "aluno": [("Início", "/"), ("Editais", "/editais"), ("-", ""), ("Conta", "/conta")],
+    "aluno": [
+        ("Início", "/"),
+        ("Estudar", "/estudar"),
+        ("Revisar erros", "/revisar"),
+        ("Simulados", "/simulados"),
+        ("-", ""),
+        ("Editais", "/editais"),
+        ("Recursos", "/recursos"),
+        ("-", ""),
+        ("Conta", "/conta"),
+    ],
     "professor": [
         ("Início", "/"),
         ("Pedidos de ajuda", "/pedidos"),
         ("Editais", "/editais"),
+        ("Recursos", "/recursos"),
         ("-", ""),
         ("Conta", "/conta"),
     ],

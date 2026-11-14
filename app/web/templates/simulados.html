@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Simulados · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Simulados</h1>
+{% for s in em_andamento %}
+<div class="alerta aviso linha entre">
+  <span>Simulado em andamento em <strong>{{ s.edital.titulo }}</strong> · termina às {{ s.prazo_em|dt("%H:%M") }}</span>
+  <a class="botao" href="/simulados/{{ s.id }}">Continuar</a>
+</div>
+{% endfor %}
+<h2>Iniciar</h2>
+<div class="cartao">
+  {% if editais %}
+  <ul class="lista">
+    {% for e in editais %}
+    <li class="linha entre">
+      <div><strong>{{ e.titulo }}</strong><br><span class="pequeno fraco">{{ regras[e.id].total_questoes }} questões · {{ regras[e.id].duracao_min }} min · sem pausa</span></div>
+      <form method="post" action="/simulados" class="inline" onsubmit="return confirm('Iniciar o simulado? O cronômetro começa agora e não pode ser pausado.')">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="edital_id" value="{{ e.id }}">
+        <button class="botao" type="submit">Iniciar</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Você ainda não tem editais.</p>{% endif %}
+</div>
+<h2>Histórico</h2>
+<div class="cartao">
+  {% if concluidos %}
+  <ul class="lista">
+    {% for s in concluidos %}
+    {% set r = s.resultado or {} %}
+    <li class="linha entre">
+      <div><a href="/simulados/{{ s.id }}"><strong>{{ s.encerrada_em|dt }}</strong></a> · {{ s.edital.titulo }}
+        {% if s.status == "expirada" %}<span class="selo aviso">tempo esgotado</span>{% endif %}
+        <br><span class="pequeno fraco">{{ r.acertos }} acertos · {{ r.erros }} erros · {{ r.brancos }} em branco</span></div>
+      <div class="direita"><strong>{{ r.pontos|num }}</strong> / {{ r.pontos_max|num }}
+        {% if r.atingiu_corte is not none %}<br><span class="selo {{ 'ok' if r.atingiu_corte else 'erro' }}">{{ "acima do corte" if r.atingiu_corte else "abaixo do corte" }}</span>{% endif %}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum simulado concluído.</p>{% endif %}
+</div>
+{% endblock %}

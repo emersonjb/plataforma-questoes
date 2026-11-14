@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import questao_corpo, campos_resposta %}
+{% block titulo %}Simulado · Concursos{% endblock %}
+{% block conteudo %}
+{% set q = item.questao %}
+<div class="cronometro" data-restante="{{ estado.restante_s }}" role="timer" aria-live="off">
+  <span>⏱ <span data-relogio>--:--:--</span></span>
+  <span class="pequeno">{{ n }} / {{ estado.total }}</span>
+</div>
+{% for a in sessao.avisos %}{% if a.tipo == "falta_de_questoes" and n == 1 %}<div class="alerta aviso">{{ a.mensagem }}</div>{% endif %}{% endfor %}
+
+<form method="post" action="/simulados/{{ sessao.id }}/rascunho" class="cartao"
+      hx-post="/simulados/{{ sessao.id }}/rascunho" hx-trigger="change, keyup changed delay:1s from:find textarea"
+      hx-target="#salvo" hx-swap="innerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="questao_id" value="{{ q.id }}">
+  <input type="hidden" name="n" value="{{ n }}">
+  {{ questao_corpo(q) }}
+  {{ campos_resposta(q, item.rascunho_resposta, com_branco=true) }}
+  <label class="opcao"><input type="checkbox" name="duvidosa" {% if item.rascunho_duvidosa %}checked{% endif %}> Estou em dúvida</label>
+  <details {% if item.rascunho_comentario %}open{% endif %}>
+    <summary class="pequeno">Comentário para o professor</summary>
+    <textarea name="comentario" rows="3" aria-label="Comentário">{{ item.rascunho_comentario or "" }}</textarea>
+  </details>
+  <p id="salvo" class="indicador-fixo pequeno fraco" aria-live="polite">As respostas são salvas automaticamente.</p>
+  <div class="acoes">
+    {% if n > 1 %}<button class="botao secundario grande" type="submit" name="ir_para" value="{{ n - 1 }}">← Anterior</button>{% endif %}
+    {% if n < estado.total %}<button class="botao grande" style="flex:1" type="submit" name="ir_para" value="{{ n + 1 }}">Próxima →</button>
+    {% else %}<button class="botao grande" style="flex:1" type="submit" name="ir_para" value="{{ n }}">Salvar</button>{% endif %}
+  </div>
+</form>
+
+<details class="cartao" {% if n == estado.total %}open{% endif %}>
+  <summary>Mapa de questões ({{ estado.respondidas }}/{{ estado.total }} respondidas)</summary>
+  <div class="mapa" style="margin-top:.75rem">
+    {% for i in sessao.itens %}
+    <a href="/simulados/{{ sessao.id }}?n={{ i.ordem }}" class="{% if i.rascunho_resposta is not none %}respondida{% endif %} {% if i.rascunho_duvidosa %}duvidosa{% endif %} {% if i.ordem == n %}atual{% endif %}">{{ i.ordem }}</a>
+    {% endfor %}
+  </div>
+  <form method="post" action="/simulados/{{ sessao.id }}/enviar" style="margin-top:1rem"
+        onsubmit="return confirm('Enviar o simulado? Depois do envio as respostas não podem ser alteradas.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao perigo bloco" type="submit">Enviar simulado</button>
+  </form>
+</details>
+{% endblock %}

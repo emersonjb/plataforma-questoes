@@ -1,5 +1,35 @@
 {% extends "base.html" %}
 {% block conteudo %}
 <h1>Olá, {{ conta.nome_exibicao }}</h1>
-<p class="fraco">As páginas de estudo chegam nas próximas fases.</p>
+<div class="grade tres" style="margin-bottom:1rem">
+  <a class="botao grande" href="/estudar">Estudar</a>
+  <a class="botao grande secundario" href="/revisar">Revisar erros</a>
+  <a class="botao grande secundario" href="/simulados">Simulado</a>
+</div>
+
+{% for s in sessoes_em_andamento %}
+<div class="alerta info linha entre">
+  <span>{{ {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado"}[s.tipo] }} em andamento · {{ titulos.get(s.edital_id, "") }}</span>
+  <a class="botao" href="/sessoes/{{ s.id }}">Continuar</a>
+</div>
+{% endfor %}
+
+{% block pendencias %}{% endblock %}
+
+<h2>Meus editais</h2>
+<div class="cartao">
+  {% if editais %}
+  <ul class="lista">
+    {% for e in editais %}
+    <li class="linha entre">
+      <div><a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a><br>
+        <span class="pequeno fraco">{{ filas[e.id].vencidas }} revisão(ões) vencida(s) · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}</span></div>
+      <a class="botao secundario" href="/estudar?edital_id={{ e.id }}">Estudar</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="fraco">Você ainda não tem editais. <a href="/editais/novo">Crie um</a>, <a href="/editais/explorar">copie um existente</a> ou peça ao seu agente para incluir um edital.</p>
+  {% endif %}
+</div>
 {% endblock %}

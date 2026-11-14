@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import seletor_edital, escolha_nos %}
+{% block titulo %}Revisar erros · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Revisar erros</h1>
+{% if not edital and editais %}
+<div class="cartao">
+  <ul class="lista">
+    {% for e in editais %}
+    <li class="linha entre">
+      <div><strong>{{ e.titulo }}</strong><br>
+        <span class="pequeno fraco">{{ filas[e.id].vencidas }} vencida(s) · {{ filas[e.id].proximos_7_dias }} nos próximos 7 dias · {{ filas[e.id].total }} na fila</span></div>
+      <a class="botao secundario" href="/revisar?edital_id={{ e.id }}">Revisar</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% elif not editais %}{{ seletor_edital(editais, edital, "/revisar") }}{% endif %}
+{% if edital %}
+{% set fila = filas[edital.id] %}
+<div class="numeros" style="margin-bottom:1rem">
+  <div class="numero"><b>{{ fila.vencidas }}</b><span>vencidas agora</span></div>
+  <div class="numero"><b>{{ fila.proximos_7_dias }}</b><span>próximos 7 dias</span></div>
+  <div class="numero"><b>{{ fila.total }}</b><span>na fila</span></div>
+</div>
+<form method="post" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="edital_id" value="{{ edital.id }}">
+  <p><strong>{{ edital.titulo }}</strong>{% if editais|length > 1 %} · <a href="/revisar?edital_id=">trocar</a>{% endif %}</p>
+  <label for="quantidade">Limite de questões <span class="fraco">(vazio = todas)</span></label>
+  <input type="number" id="quantidade" name="quantidade" min="1" max="200" inputmode="numeric">
+  <label class="opcao"><input type="checkbox" name="toda_a_fila"> Toda a fila (antecipar as que ainda não venceram)</label>
+  {{ escolha_nos(nos_planos) }}
+  <div class="acoes"><button class="botao grande bloco" type="submit">Revisar</button></div>
+</form>
+{% endif %}
+{% endblock %}
