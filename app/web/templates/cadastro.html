@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Cadastro · Concursos{% endblock %}
+{% block conteudo %}
+<div class="estreito">
+  <h1>Cadastro</h1>
+  {% if not aberto %}<div class="alerta info">O cadastro está fechado: é preciso um código de convite.</div>{% endif %}
+  <form method="post" action="/cadastro" class="cartao">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="papel">Tipo de conta</label>
+    <select id="papel" name="papel">
+      <option value="aluno" {% if dados.papel != 'professor' %}selected{% endif %}>Aluno</option>
+      <option value="professor" {% if dados.papel == 'professor' %}selected{% endif %}>Professor</option>
+    </select>
+    <label for="login">Login</label>
+    <input type="text" id="login" name="login" value="{{ dados.login or '' }}" autocomplete="username" autocapitalize="none" required>
+    <p class="ajuda">Letras minúsculas, dígitos, ponto, hífen ou sublinhado.</p>
+    <label for="nome_exibicao">Nome de exibição</label>
+    <input type="text" id="nome_exibicao" name="nome_exibicao" value="{{ dados.nome_exibicao or '' }}" required>
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" name="senha" autocomplete="new-password" minlength="8" required>
+    <label for="codigo_convite">Código de convite{% if aberto %} <span class="fraco">(opcional)</span>{% endif %}</label>
+    <input type="text" id="codigo_convite" name="codigo_convite" value="{{ dados.codigo_convite or '' }}" autocapitalize="none" {% if not aberto %}required{% endif %}>
+    <div class="acoes"><button class="botao bloco" type="submit">Criar conta</button></div>
+  </form>
+  <p class="fraco">Já tem conta? <a href="/entrar">Entrar</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Convites · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Convites</h1>
+{% if codigo_novo %}
+<div class="alerta ok">
+  <p>Convite criado. Copie o código agora: ele <strong>não será mostrado de novo</strong>.</p>
+  <code class="segredo">{{ codigo_novo }}</code>
+</div>
+{% endif %}
+<form method="post" action="/admin/convites" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="validade_dias">Validade em dias <span class="fraco">(vazio = sem validade)</span></label>
+  <input type="number" id="validade_dias" name="validade_dias" min="1" inputmode="numeric">
+  <div class="acoes"><button class="botao" type="submit">Gerar convite</button></div>
+</form>
+<div class="cartao">
+  {% if convites %}
+  <ul class="lista">
+    {% for c in convites %}
+    <li>
+      <span class="mono">{{ c.prefixo }}…</span>
+      {% if c.usado_em %}<span class="selo">usado em {{ c.usado_em|dt }} (conta #{{ c.usado_por }})</span>
+      {% elif c.expira_em %}<span class="selo aviso">expira em {{ c.expira_em|dt }}</span>
+      {% else %}<span class="selo ok">disponível</span>{% endif %}
+      <br><span class="pequeno fraco">Criado em {{ c.criado_em|dt }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="fraco">Nenhum convite gerado.</p>{% endif %}
+</div>
+{% endblock %}

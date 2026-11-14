@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Conta criada · Concursos{% endblock %}
+{% block conteudo %}
+<div class="estreito">
+  <h1>Conta criada</h1>
+  <div class="cartao">
+    <p>Este é o seu <strong>token de API inicial</strong>. Ele é mostrado <strong>uma única vez</strong>: guarde-o se for usar um agente (MCP) ou a API.</p>
+    <code class="segredo">{{ token }}</code>
+    <p class="ajuda">Você pode criar e revogar tokens depois, na página "Conta".</p>
+    <div class="acoes"><a class="botao bloco" href="/">Continuar</a></div>
+  </div>
+</div>
+{% endblock %}

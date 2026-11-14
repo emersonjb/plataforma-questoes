@@ -1,0 +1,214 @@
+"""Infraestrutura da interface web: sessão por cookie, CSRF, templates e mensagens."""
+from __future__ import annotations
+
+import secrets
+from datetime import datetime
+from pathlib import Path
+from typing import Annotated, Any
+from urllib.parse import quote, unquote
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from itsdangerous import BadSignature, URLSafeTimedSerializer
+from jinja2 import pass_context
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.models import Conta
+from app.http import RotaTransacional, get_db
+from app.services import config_global, contas
+from app.services.erros import ErroDominio, SemPermissao
+from app.tempo import como_utc
+
+RAIZ = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=str(RAIZ / "templates"))
+
+# Itens de menu por papel (rótulo, URL); "-" é um separador.
+MENUS: dict[str, list[tuple[str, str]]] = {
+    "aluno": [("Início", "/"), ("-", ""), ("Conta", "/conta")],
+    "professor": [("Início", "/"), ("-", ""), ("Conta", "/conta")],
+    "admin": [
+        ("Início", "/"),
+        ("Contas", "/admin/contas"),
+        ("Convites", "/admin/convites"),
+        ("Parâmetros", "/admin/config"),
+        ("-", ""),
+        ("Conta", "/conta"),
+    ],
+}
+
+COOKIE_SESSAO = "sessao"
+COOKIE_CSRF = "csrf"
+COOKIE_FLASH = "flash"
+SESSAO_MAX_S = 30 * 24 * 3600
+
+
+def novo_router(**kw) -> APIRouter:
+    return APIRouter(route_class=RotaTransacional, default_response_class=HTMLResponse, include_in_schema=False, **kw)
+
+
+class Redirecionar(Exception):
+    def __init__(self, url: str):
+        self.url = url
+
+
+# --------------------------------------------------------------------------- sessão
+
+
+def _assinador() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(get_settings().secret_key, salt="sessao-web")
+
+
+def iniciar_sessao(resposta: Response, conta: Conta) -> None:
+    valor = _assinador().dumps({"c": conta.id, "s": contas.impressao_sessao(conta)})
+    resposta.set_cookie(COOKIE_SESSAO, valor, max_age=SESSAO_MAX_S, httponly=True, samesite="lax")
+
+
+def encerrar_sessao(resposta: Response) -> None:
+    resposta.delete_cookie(COOKIE_SESSAO)
+
+
+def conta_opcional(request: Request, db: Annotated[Session, Depends(get_db)]) -> Conta | None:
+    bruto = request.cookies.get(COOKIE_SESSAO)
+    if not bruto:
+        return None
+    try:
+        dados = _assinador().loads(bruto, max_age=SESSAO_MAX_S)
+    except BadSignature:
+        return None
+    conta = db.get(Conta, dados.get("c"))
+    if conta is None or not conta.ativa or contas.impressao_sessao(conta) != dados.get("s"):
+        return None
+    request.state.conta = conta
+    request.state.conta_id = conta.id
+    return conta
+
+
+def conta_logada(request: Request, conta: Annotated[Conta | None, Depends(conta_opcional)]) -> Conta:
+    if conta is None:
+        destino = request.url.path
+        if request.url.query:
+            destino += "?" + request.url.query
+        raise Redirecionar("/entrar?proximo=" + quote(destino, safe=""))
+    return conta
+
+
+def exigir_papel(*papeis: str):
+    def dep(conta: Annotated[Conta, Depends(conta_logada)]) -> Conta:
+        if conta.papel not in papeis:
+            raise SemPermissao("Esta página não está disponível para a sua conta")
+        return conta
+
+    return dep
+
+
+# --------------------------------------------------------------------------- CSRF
+
+
+async def verificar_csrf(request: Request) -> None:
+    """Double-submit: o cookie `csrf` deve bater com o campo do formulário ou o cabeçalho HTMX."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    cookie = request.cookies.get(COOKIE_CSRF)
+    enviado = request.headers.get("x-csrf-token")
+    if not enviado:
+        tipo = request.headers.get("content-type", "")
+        if tipo.startswith(("application/x-www-form-urlencoded", "multipart/form-data")):
+            enviado = (await request.form()).get("csrf")
+    if not cookie or not enviado or not secrets.compare_digest(str(cookie), str(enviado)):
+        raise SemPermissao("Sessão do formulário expirada. Recarregue a página e tente de novo.", "csrf")
+
+
+# --------------------------------------------------------------------------- templates
+
+
+def _formatar_dt(valor: datetime | None, fuso: str, formato: str = "%d/%m/%Y %H:%M") -> str:
+    if valor is None:
+        return "—"
+    return como_utc(valor).astimezone(ZoneInfo(fuso)).strftime(formato)
+
+
+@pass_context
+def _filtro_dt(ctx, valor: datetime | None, formato: str = "%d/%m/%Y %H:%M") -> str:
+    return _formatar_dt(valor, ctx.get("fuso", "America/Sao_Paulo"), formato)
+
+
+@pass_context
+def _filtro_data(ctx, valor: datetime | None) -> str:
+    return _formatar_dt(valor, ctx.get("fuso", "America/Sao_Paulo"), "%d/%m/%Y")
+
+
+def _filtro_pct(valor: float | None, casas: int = 0) -> str:
+    if valor is None:
+        return "—"
+    return f"{valor * 100:.{casas}f}%".replace(".", ",")
+
+
+def _filtro_num(valor: float | int | None, casas: int = 1) -> str:
+    if valor is None:
+        return "—"
+    if float(valor).is_integer():
+        return str(int(valor))
+    return f"{valor:.{casas}f}".replace(".", ",")
+
+
+templates.env.filters["dt"] = _filtro_dt
+templates.env.filters["data"] = _filtro_data
+templates.env.filters["pct"] = _filtro_pct
+templates.env.filters["num"] = _filtro_num
+
+
+def render(request: Request, nome: str, status_code: int = 200, **ctx: Any) -> HTMLResponse:
+    db: Session | None = getattr(request.state, "db", None)
+    csrf = request.cookies.get(COOKIE_CSRF)
+    novo_csrf = csrf is None
+    if novo_csrf:
+        csrf = secrets.token_urlsafe(24)
+    flash = request.cookies.get(COOKIE_FLASH)
+    conta = getattr(request.state, "conta", None)
+    contexto = {
+        "conta": conta,
+        "menu": MENUS.get(conta.papel, []) if conta is not None else [],
+        "csrf": csrf,
+        "fuso": config_global.fuso(db) if db is not None else "America/Sao_Paulo",
+        "flash": unquote(flash) if flash else None,
+        "htmx": request.headers.get("hx-request") == "true",
+        **ctx,
+    }
+    resposta = templates.TemplateResponse(request, nome, contexto, status_code=status_code)
+    if novo_csrf:
+        resposta.set_cookie(COOKIE_CSRF, csrf, httponly=False, samesite="lax")
+    if flash:
+        resposta.delete_cookie(COOKIE_FLASH)
+    return resposta
+
+
+def redirecionar(url: str, flash: str | None = None) -> RedirectResponse:
+    resposta = RedirectResponse(url, status_code=303)
+    if flash:
+        resposta.set_cookie(COOKIE_FLASH, quote(flash), max_age=60, httponly=True, samesite="lax")
+    return resposta
+
+
+def destino_seguro(proximo: str | None, padrao: str = "/") -> str:
+    """Só aceita caminhos locais como destino pós-login."""
+    if proximo and proximo.startswith("/") and not proximo.startswith("//") and "\\" not in proximo:
+        return proximo
+    return padrao
+
+
+def erro_de_formulario(request: Request, e: ErroDominio) -> str:
+    """Desfaz escritas parciais e devolve a mensagem para reexibir o formulário."""
+    request.state.db.rollback()
+    return e.mensagem
+
+
+Db = Annotated[Session, Depends(get_db)]
+ContaOpcional = Annotated[Conta | None, Depends(conta_opcional)]
+Logado = Annotated[Conta, Depends(conta_logada)]
+AlunoWeb = Annotated[Conta, Depends(exigir_papel("aluno"))]
+ProfessorWeb = Annotated[Conta, Depends(exigir_papel("professor"))]
+AdminWeb = Annotated[Conta, Depends(exigir_papel("admin"))]
+Csrf = Depends(verificar_csrf)

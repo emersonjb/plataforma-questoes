@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Contas · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Contas</h1>
+<div class="cartao">
+  <ul class="lista">
+    {% for c in contas %}
+    <li>
+      <div class="linha entre">
+        <div>
+          <strong>{{ c.nome_exibicao }}</strong> <span class="mono fraco">{{ c.login }}</span>
+          <span class="selo">{{ c.papel }}</span>
+          {% if not c.ativa %}<span class="selo erro">desativada</span>{% endif %}
+          {% if not c.senha_hash %}<span class="selo aviso">sem senha</span>{% endif %}
+          <br><span class="pequeno fraco">Criada em {{ c.criado_em|dt }}</span>
+        </div>
+        <form method="post" action="/admin/contas/{{ c.id }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          {% if c.ativa %}
+            {% if c.id != conta.id %}<button class="botao perigo" name="acao" value="desativar">Desativar</button>{% endif %}
+          {% else %}
+            <button class="botao secundario" name="acao" value="reativar">Reativar</button>
+          {% endif %}
+        </form>
+      </div>
+      <details>
+        <summary class="pequeno">Redefinir senha</summary>
+        <form method="post" action="/admin/contas/{{ c.id }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="acao" value="senha">
+          <label for="s{{ c.id }}">Nova senha</label>
+          <input type="password" id="s{{ c.id }}" name="nova_senha" minlength="8" autocomplete="new-password" required>
+          <div class="acoes"><button class="botao secundario" type="submit">Redefinir</button></div>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
