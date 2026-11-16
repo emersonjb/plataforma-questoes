@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from fastapi import Request
+from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
@@ -38,3 +40,17 @@ class RotaTransacional(APIRoute):
 
 def get_db(request: Request) -> Session:
     return request.state.db
+
+
+def download_seguro(caminho: Path, nome_arquivo: str) -> FileResponse:
+    """Arquivo enviado por usuário: sempre baixado, nunca exibido no navegador (SPEC §6.12.5).
+
+    `attachment` + `application/octet-stream` + `nosniff` impedem que um HTML, SVG etc. execute
+    código no contexto do site. O nome vai codificado conforme RFC 6266 quando não é ASCII.
+    """
+    return FileResponse(
+        caminho,
+        media_type="application/octet-stream",
+        filename=nome_arquivo,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )

@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -485,3 +486,84 @@ class FichaEdital(Base):
     versao: Mapped[int] = mapped_column(Integer, default=0)
     atualizada_em: Mapped[datetime | None]
     atualizada_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+
+
+# --------------------------------------------------------------------------- chat (SPEC §6.12)
+# Só tabelas novas: a feature não altera nenhuma tabela existente.
+
+
+class Conversa(Base):
+    __tablename__ = "conversa"
+    __table_args__ = (
+        UniqueConstraint("edital_id", "numero", name="uq_conversa_edital_numero"),
+        # No máximo uma conversa aberta por edital.
+        Index("uq_conversa_aberta_por_edital", "edital_id", unique=True, sqlite_where=text("status = 'aberta'")),
+    )
+    id: Mapped[int] = _pk()
+    criado_em: Mapped[datetime] = _criado()
+    edital_id: Mapped[int] = _fk("edital.id", index=True)
+    numero: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16), default="aberta")  # aberta | encerrada | tratada
+    aberta_em: Mapped[datetime] = mapped_column(UTCDateTime, default=agora)
+    encerrada_em: Mapped[datetime | None]
+    encerrada_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+    tratada_em: Mapped[datetime | None]
+    tratada_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+
+    edital: Mapped[Edital] = relationship()
+    quem_encerrou: Mapped[Conta | None] = relationship(foreign_keys=[encerrada_por])
+    quem_tratou: Mapped[Conta | None] = relationship(foreign_keys=[tratada_por])
+
+
+class Mensagem(Base):
+    __tablename__ = "mensagem"
+    __table_args__ = (
+        UniqueConstraint("edital_id", "numero", name="uq_mensagem_edital_numero"),
+        UniqueConstraint("edital_id", "autor_id", "chave_idempotencia", name="uq_mensagem_chave"),
+    )
+    id: Mapped[int] = _pk()
+    criado_em: Mapped[datetime] = _criado()
+    edital_id: Mapped[int] = _fk("edital.id")
+    conversa_id: Mapped[int] = _fk("conversa.id", index=True)
+    numero: Mapped[int]
+    autor_id: Mapped[int] = _fk("conta.id")
+    lado: Mapped[str] = mapped_column(String(16))  # aluno | professor
+    conteudo_md: Mapped[str] = mapped_column(Text)
+    origem: Mapped[str] = mapped_column(String(16))  # site | agente
+    chave_idempotencia: Mapped[str] = mapped_column(String(100))
+    em_resposta_a: Mapped[int | None]  # número da mensagem do aluno respondida
+
+    autor: Mapped[Conta] = relationship()
+    conversa: Mapped[Conversa] = relationship()
+    materiais: Mapped[list[Material]] = relationship(back_populates="mensagem", order_by="Material.id")
+
+
+class Material(Base):
+    __tablename__ = "material"
+    id: Mapped[int] = _pk()
+    criado_em: Mapped[datetime] = _criado()
+    edital_id: Mapped[int] = _fk("edital.id", index=True)
+    professor_id: Mapped[int] = _fk("conta.id")
+    mensagem_id: Mapped[int | None] = mapped_column(ForeignKey("mensagem.id"), index=True)
+    nome: Mapped[str] = mapped_column(String(255))
+    descricao_md: Mapped[str] = mapped_column(Text, default="")
+    nome_arquivo: Mapped[str] = mapped_column(String(255))
+    tamanho: Mapped[int | None]
+    sha256: Mapped[str | None] = mapped_column(String(64), index=True)
+    caminho: Mapped[str | None] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(24), default="aguardando_envio")  # aguardando_envio | disponivel
+    token_envio_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    envio_expira_em: Mapped[datetime | None]
+    atualizado_em: Mapped[datetime] = mapped_column(UTCDateTime, default=agora, onupdate=agora)
+    removido_em: Mapped[datetime | None]
+    removido_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+
+    professor: Mapped[Conta] = relationship(foreign_keys=[professor_id])
+    mensagem: Mapped[Mensagem | None] = relationship(back_populates="materiais")
+
+
+class LeituraChat(Base):
+    __tablename__ = "leitura_chat"
+    edital_id: Mapped[int] = mapped_column(ForeignKey("edital.id"), primary_key=True)
+    conta_id: Mapped[int] = mapped_column(ForeignKey("conta.id"), primary_key=True)
+    ultimo_numero_lido: Mapped[int] = mapped_column(Integer, default=0)

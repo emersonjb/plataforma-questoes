@@ -37,6 +37,7 @@ MENUS: dict[str, list[tuple[str, str]]] = {
         ("-", ""),
         ("Revisões", "/revisoes"),
         ("Resumos", "/resumos"),
+        ("Conversas", "/conversas"),
         ("Estatísticas", "/estatisticas"),
         ("Fichas", "/fichas"),
         ("-", ""),
@@ -48,6 +49,7 @@ MENUS: dict[str, list[tuple[str, str]]] = {
     "professor": [
         ("Início", "/"),
         ("Pedidos de ajuda", "/pedidos"),
+        ("Conversas", "/conversas"),
         ("Editais", "/editais"),
         ("Recursos", "/recursos"),
         ("-", ""),
@@ -178,6 +180,16 @@ def _filtro_num(valor: float | int | None, casas: int = 1) -> str:
     return f"{valor:.{casas}f}".replace(".", ",")
 
 
+def _filtro_tamanho(valor: int | None) -> str:
+    if valor is None:
+        return "—"
+    if valor < 1024:
+        return f"{valor} B"
+    if valor < 1024 * 1024:
+        return f"{valor / 1024:.0f} KB"
+    return f"{valor / (1024 * 1024):.1f} MB".replace(".", ",")
+
+
 templates.env.filters["md"] = renderizar_bloco
 templates.env.filters["previa"] = previa
 templates.env.globals["origem_questao"] = descricao_origem
@@ -185,6 +197,7 @@ templates.env.filters["dt"] = _filtro_dt
 templates.env.filters["data"] = _filtro_data
 templates.env.filters["pct"] = _filtro_pct
 templates.env.filters["num"] = _filtro_num
+templates.env.filters["tamanho"] = _filtro_tamanho
 
 
 def render(request: Request, nome: str, status_code: int = 200, **ctx: Any) -> HTMLResponse:

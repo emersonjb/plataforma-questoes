@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md %}
+{% block titulo %}Conversa · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<h1>{% if dono %}Conversa com o professor{% else %}Conversa com {{ edital.aluno.nome_exibicao }}{% endif %}</h1>
+<p class="fraco">
+  <a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a>
+  {% if dono %} · {% if edital.professor %}{{ edital.professor.nome_exibicao }}{% else %}sem professor: suas mensagens ficam para o próximo{% endif %}{% endif %}
+  · <a href="/editais/{{ edital.id }}/materiais">Materiais</a>
+  {% if vinculado %} · <a href="/editais/{{ edital.id }}/aluno">Visão do aluno</a>{% endif %}
+</p>
+{% if edital.arquivado %}<div class="alerta aviso">Edital arquivado: a conversa está somente para leitura.</div>{% endif %}
+
+<section class="cartao">
+  {% if ao_vivo %}
+  <div id="conversa-atual" hx-get="/editais/{{ edital.id }}/conversa/atual"
+       hx-trigger="every 15s [document.visibilityState === 'visible']" hx-swap="innerHTML">
+    {% include "_chat_conversa.html" %}
+  </div>
+  {% else %}
+  {% include "_chat_conversa.html" %}
+  <p><a href="/editais/{{ edital.id }}/conversa">Ir para a conversa atual</a></p>
+  {% endif %}
+</section>
+
+{% if not edital.arquivado %}
+<form method="post" action="/editais/{{ edital.id }}/conversa" class="cartao" {% if vinculado %}enctype="multipart/form-data"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="chave" value="{{ chave }}">
+  {{ campo_md("conteudo_md", "Mensagem", rascunho, 4, true) }}
+  {% if vinculado %}
+  <details>
+    <summary>Anexar material</summary>
+    <label for="arquivo">Arquivo</label>
+    <input type="file" id="arquivo" name="arquivo">
+    <label for="nome_material">Nome <span class="fraco">(padrão: nome do arquivo)</span></label>
+    <input type="text" id="nome_material" name="nome_material">
+    <label for="descricao_material">Descrição <span class="fraco">(opcional)</span></label>
+    <textarea id="descricao_material" name="descricao_material" rows="2"></textarea>
+    <p class="ajuda">Qualquer tipo, até {{ limite_mb }} MB. O arquivo aparece na mensagem e na área de materiais; o aluno sempre o baixa, ele nunca é aberto no navegador.</p>
+  </details>
+  {% endif %}
+  <div class="acoes"><button class="botao" type="submit">Enviar</button></div>
+  <p class="ajuda">{% if aberta %}A conversa fica aberta até {% if dono %}você ou o professor{% else %}você ou o aluno{% endif %} encerrar.{% else %}Sua mensagem abre uma nova conversa.{% endif %}</p>
+</form>
+{% endif %}
+
+{% if conversas %}
+<h2>Conversas</h2>
+<div class="cartao">
+  <ul class="lista">
+    {% for cv in conversas %}
+    <li class="linha entre">
+      <span><a href="/editais/{{ edital.id }}/conversa?conversa_id={{ cv.id }}">Conversa {{ cv.numero }}</a>
+        <span class="pequeno fraco">{{ cv.aberta_em|dt }}</span></span>
+      <span class="selo {{ {'aberta': 'ok', 'encerrada': 'aviso'}.get(cv.status, '') }}">{% if cv.status == "encerrada" and vinculado %}a tratar{% else %}{{ cv.status }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

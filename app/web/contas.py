@@ -202,6 +202,7 @@ def admin_salvar_config(
     fsrs_retencao_desejada: Annotated[str, Form()],
     fuso_horario: Annotated[str, Form()],
     cadastro_aberto: Annotated[str, Form()] = "",
+    material_max_mb: Annotated[str, Form()] = "",
 ):
     try:
         config_global.alterar(
@@ -212,6 +213,7 @@ def admin_salvar_config(
                 "variacao_simulado_pct": int(variacao_simulado_pct),
                 "fsrs_retencao_desejada": float(fsrs_retencao_desejada.replace(",", ".")),
                 "fuso_horario": fuso_horario.strip(),
+                **({"material_max_mb": int(material_max_mb)} if material_max_mb.strip() else {}),
             },
         )
     except (ErroDominio, ValueError) as e:

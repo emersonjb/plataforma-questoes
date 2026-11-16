@@ -14,6 +14,7 @@ PADROES: dict[str, Any] = {
     "variacao_simulado_pct": 15,
     "fsrs_retencao_desejada": 0.9,
     "fuso_horario": "America/Sao_Paulo",
+    "material_max_mb": 20,
 }
 
 DESCRICOES: dict[str, str] = {
@@ -21,6 +22,7 @@ DESCRICOES: dict[str, str] = {
     "variacao_simulado_pct": "Variação aleatória das quotas do simulado (%)",
     "fsrs_retencao_desejada": "Retenção desejada do FSRS (0,70 a 0,99)",
     "fuso_horario": "Fuso horário (nome IANA)",
+    "material_max_mb": "Tamanho máximo de cada material enviado pelo professor (MB)",
 }
 
 
@@ -37,6 +39,9 @@ def _validar(chave: str, valor: Any) -> Any:
         if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not 0.7 <= valor <= 0.99:
             raise Invalido("fsrs_retencao_desejada deve estar entre 0.7 e 0.99")
         valor = float(valor)
+    elif chave == "material_max_mb":
+        if isinstance(valor, bool) or not isinstance(valor, int) or not 1 <= valor <= 1024:
+            raise Invalido("material_max_mb deve ser inteiro entre 1 e 1024")
     elif chave == "fuso_horario":
         try:
             ZoneInfo(str(valor))

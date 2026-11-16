@@ -46,6 +46,12 @@ def exigir_dono_ou_professor(conta: Conta, edital: Edital) -> None:
         raise SemPermissao("Acesso restrito ao dono do edital e ao professor vinculado")
 
 
+def exigir_participante_do_chat(conta: Conta, edital: Edital) -> None:
+    """Chat e materiais são privados entre o aluno dono e o professor vinculado (SPEC §4.4, §6.12)."""
+    if not (eh_dono(conta, edital) or eh_professor_vinculado(conta, edital)):
+        raise SemPermissao("O chat e os materiais do edital são privados entre o aluno dono e o professor vinculado")
+
+
 def professor_tem_vinculo_com_aluno(db: Session, professor: Conta, aluno_id: int) -> bool:
     if professor.papel != "professor":
         return False

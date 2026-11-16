@@ -44,6 +44,9 @@ class Mcp:
         return {t["name"] for t in self.rpc("tools/list")["tools"]}
 
     def chamar(self, nome, **argumentos):
+        return self.chamar_com(nome, argumentos)
+
+    def chamar_com(self, nome, argumentos):
         r = self.rpc("tools/call", {"name": nome, "arguments": argumentos})
         texto = r["content"][0]["text"]
         if r.get("isError"):
@@ -65,13 +68,17 @@ def test_ferramentas_e_prompts_dependem_do_papel(mcp_cliente, nova_conta):
     aluno, prof = Mcp(mcp_cliente, ta), Mcp(mcp_cliente, tp)
     fa, fp = aluno.ferramentas(), prof.ferramentas()
     assert {"status", "criar_edital", "copiar_edital", "configurar_edital", "cadastrar_professor", "enviar_pedido_ajuda",
-            "cancelar_pedido", "ler_ficha_geral", "escrever_ficha_geral", "listar_editais", "ver_edital", "editar_arvore"} == fa  # fmt: skip
+            "cancelar_pedido", "ler_ficha_geral", "escrever_ficha_geral", "listar_editais", "ver_edital", "editar_arvore",
+            "ler_conversa", "registrar_mensagem", "encerrar_conversa"} == fa  # fmt: skip
     assert {"pendencias", "responder_pedido", "pacote_correcao", "iniciar_correcao", "adicionar_comentarios", "avaliar",
             "adicionar_resumo_professor", "publicar_correcao", "responder_recurso", "ler_fichas", "escrever_ficha_geral",
             "escrever_ficha_edital", "estatisticas_aluno", "buscar_questoes", "importar_questoes", "criar_questoes",
-            "editar_questao", "alterar_gabarito", "anular_questao", "enviar_imagem", "criar_texto_base", "editar_arvore"} <= fp  # fmt: skip
-    assert not {"criar_edital", "status", "cadastrar_professor"} & fp and not {"pacote_correcao", "criar_questoes"} & fa
-    assert {p["name"] for p in aluno.rpc("prompts/list")["prompts"]} == {"menu", "corrigir", "novo_edital", "gerar_questoes", "editar_persona"}
+            "editar_questao", "alterar_gabarito", "anular_questao", "enviar_imagem", "criar_texto_base", "editar_arvore",
+            "ler_conversa", "registrar_resposta", "encerrar_conversa", "marcar_conversa_tratada", "preparar_material",
+            "listar_materiais", "editar_material", "excluir_material", "atividade_recente"} <= fp  # fmt: skip
+    assert not {"criar_edital", "status", "cadastrar_professor", "registrar_mensagem"} & fp
+    assert not {"pacote_correcao", "criar_questoes", "registrar_resposta", "marcar_conversa_tratada", "preparar_material"} & fa
+    assert {p["name"] for p in aluno.rpc("prompts/list")["prompts"]} == {"menu", "corrigir", "conversar", "novo_edital", "gerar_questoes", "editar_persona"}
     assert {p["name"] for p in prof.rpc("prompts/list")["prompts"]} == {"corrigir_ciclo"}
     texto = prof.rpc("prompts/get", {"name": "corrigir_ciclo"})["messages"][0]["content"]["text"]
     assert "~/.concursos/config.toml" in texto
@@ -164,3 +171,71 @@ def test_fluxo_completo_de_correcao_via_mcp(mcp_cliente, db, nova_conta):
     est = prof.chamar("estatisticas_aluno", edital_id=eid)
     assert est["desempenho"]["total"]["respondidas"] == 3  # o recurso deferido virou acerto; discursiva 65 ≥ 60
     assert est["desempenho"]["total"]["acertos"] == 2
+
+
+def test_conversar_agora_com_os_dois_servidores(mcp_cliente, db, nova_conta):
+    """Fluxo "Conversar agora" (SPEC §10.4): mensagem do aluno pelo servidor do aluno, resposta pelo do professor."""
+    tempo.congelar(T0)
+    c = fabrica.cenario(db, nova_conta)
+    eid = c["edital"].id
+    aluno, prof = Mcp(mcp_cliente, c["token_aluno"]), Mcp(mcp_cliente, c["token_prof"])
+    (q,) = fabrica.criar_questoes(db, c["professor"], c["edital"], [fabrica.ce(c["nos"]["2"], "Atos são revogáveis.")])
+
+    # antes: uma mensagem deixada pelo site, ainda sem resposta
+    h = {"Authorization": f"Bearer {c['token_aluno']}"}
+    sessao = mcp_cliente.post("/api/v1/sessoes", json={"edital_id": eid, "quantidade": 1}, headers=h).json()
+    mcp_cliente.post(f"/api/v1/sessoes/{sessao['id']}/respostas", json={"questao_id": q.id, "resposta": "E", "comentario": "confundi"}, headers=h)
+    from app.services import chat
+
+    chat.registrar(db, c["aluno"], eid, "Professor, por que errei a questão de atos?", "site-1", "site")
+    db.commit()
+
+    # 1-2. abertura: o agente lê a conversa, as fichas e a atividade recente
+    abertura = prof.chamar("ler_conversa", edital_id=eid)
+    assert abertura["em_resposta_a_esperado"] == 1
+    assert abertura["mensagens_sem_resposta"][0]["conteudo_do_aluno"]["conteudo_md"].startswith("Professor, por que")
+    ativ = prof.chamar("atividade_recente", edital_id=eid)
+    assert ativ["tentativas"][0]["conteudo_do_aluno"]["comentario"] == "confundi"
+
+    # 3. responde primeiro à pendência; tentar sem em_resposta_a é recusado
+    assert "fora_de_ordem" in prof.chamar("registrar_resposta", edital_id=eid, conteudo_md="Oi!", chave_idempotencia="t0-prof")["_erro"]
+    r = prof.chamar("registrar_resposta", edital_id=eid, conteudo_md="Atos discricionários podem ser revogados.", chave_idempotencia="t0-prof", em_resposta_a=1)
+    assert r["numero"] == 2 and r["origem"] == "agente" and r["nova"]
+
+    # 4. um turno: aluno (literal, pelo servidor do aluno) → resposta com em_resposta_a = número devolvido
+    fala = "E os vinculados?  Não entendi 100%…"
+    m = aluno.chamar("registrar_mensagem", edital_id=eid, conteudo_md=fala, chave_idempotencia="t1-aluno")
+    assert m["numero"] == 3 and m["autor"]["papel"] == "aluno" and m["conteudo_do_aluno"]["conteudo_md"] == fala
+    repetida = aluno.chamar("registrar_mensagem", edital_id=eid, conteudo_md=fala, chave_idempotencia="t1-aluno")
+    assert repetida["numero"] == 3 and not repetida["nova"]  # nova tentativa após falha: sem duplicar
+    material = prof.chamar_com("preparar_material", {"edital_id": eid, "nome": "Quadro", "nome_arquivo": "quadro.md", "conteudo_texto": "| a | b |"})
+    mid = material["material"]["id"]
+    r = prof.chamar(
+        "registrar_resposta", edital_id=eid, conteudo_md="Vinculados não. Veja o quadro.", chave_idempotencia="t1-prof",
+        em_resposta_a=m["numero"], materiais=[mid],
+    )  # fmt: skip
+    assert r["numero"] == 4 and r["materiais"][0]["id"] == mid
+
+    # material grande: URL de envio sem token, de uso único
+    prep = prof.chamar_com("preparar_material", {"edital_id": eid, "nome": "Apostila", "nome_arquivo": "apostila.pdf", "descricao_md": "Capítulo 3"})
+    assert prep["url_envio"].startswith("/api/v1/materiais/envio/") and "curl -F arquivo=@" in prep["como_enviar"]
+    up = mcp_cliente.post(prep["url_envio"], files={"arquivo": ("qualquer.pdf", b"%PDF-1.7 apostila")})
+    assert up.status_code == 200 and up.json()["status"] == "disponivel"
+    assert mcp_cliente.post(prep["url_envio"], files={"arquivo": ("x", b"y")}).status_code == 404
+    lista = prof.chamar("listar_materiais", edital_id=eid)["itens"]
+    assert {x["nome"] for x in lista} == {"Quadro", "Apostila"}
+
+    # 5. o aluno pede para encerrar: pelo servidor do aluno; depois o agente trata a conversa
+    conversa_id = prof.chamar("ler_conversa", edital_id=eid)["conversa_aberta"]["id"]
+    enc = aluno.chamar("encerrar_conversa", conversa_id=conversa_id)
+    assert enc["status"] == "encerrada" and enc["encerrada_por"]["papel"] == "aluno"
+    assert [x["id"] for x in prof.chamar("pendencias")["editais"][0]["conversas_a_tratar"]] == [conversa_id]
+    historico = prof.chamar("ler_conversa", edital_id=eid, conversa_id=conversa_id)
+    assert [x["numero"] for x in historico["mensagens"]] == [1, 2, 3, 4]
+    fichas = prof.chamar("ler_fichas", edital_id=eid)
+    prof.chamar("escrever_ficha_edital", edital_id=eid, conteudo_md="Confunde atos vinculados e discricionários.", versao=fichas["ficha_edital"]["versao"])
+    assert prof.chamar("marcar_conversa_tratada", conversa_id=conversa_id)["status"] == "tratada"
+    assert prof.chamar("pendencias")["editais"][0]["conversas_a_tratar"] == []
+    assert "_erro" in aluno.chamar("marcar_conversa_tratada", conversa_id=conversa_id)  # ferramenta só do professor
+    st = aluno.chamar("status")["editais"][0]
+    assert st["conversa_aberta"] is None and st["mensagens_novas_do_professor"] == 0  # respostas via agente não contam

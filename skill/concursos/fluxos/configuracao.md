@@ -15,7 +15,7 @@
    servidor_mcp_aluno = "concursos-aluno"
    ```
 
-5. Verifique a conexão (abaixo) e ofereça o fluxo 7 (criar professor) e o 4 (incluir edital).
+5. Verifique a conexão (abaixo) e ofereça o fluxo 8 (criar professor) e o 5 (incluir edital).
 
 ## Verificação de conexão
 

@@ -11,6 +11,10 @@
 
 <div class="acoes" style="margin-bottom:1rem">
   <a class="botao secundario" href="/editais/{{ edital.id }}/questoes">Banco de questões</a>
+  {% if dono or vinculado %}
+  <a class="botao secundario" href="/editais/{{ edital.id }}/conversa">{% if dono %}Conversa com o professor{% else %}Conversa com o aluno{% endif %}</a>
+  <a class="botao secundario" href="/editais/{{ edital.id }}/materiais">Materiais</a>
+  {% endif %}
   {% if dono %}<a class="botao secundario" href="/editais/{{ edital.id }}/config">Configuração</a>{% endif %}
 </div>
 

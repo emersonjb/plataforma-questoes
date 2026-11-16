@@ -23,12 +23,18 @@ class PromptDef:
 
 PROMPTS = [
     PromptDef("menu", "aluno", "Mostra o menu do agente de estudos", ("SKILL.md",)),
-    PromptDef("corrigir", "aluno", "Corrige os ciclos pendentes", ("fluxos/corrigir-ciclos.md", "instrucoes-base-professor.md")),
+    PromptDef(
+        "corrigir", "aluno", "Corrige os ciclos e trata as conversas pendentes", ("fluxos/corrigir-ciclos.md", "instrucoes-base-professor.md")
+    ),
+    PromptDef("conversar", "aluno", "Conversa agora com o professor de um edital", ("fluxos/conversar.md", "instrucoes-base-professor.md")),
     PromptDef("novo_edital", "aluno", "Inclui um novo edital (guiado)", ("fluxos/novo-edital.md",)),
     PromptDef("gerar_questoes", "aluno", "Gera novas questões para um edital", ("fluxos/gerar-questoes.md", "instrucoes-base-professor.md")),
     PromptDef("editar_persona", "aluno", "Edita a persona de um professor", ("fluxos/editar-persona.md", "persona-modelo.md")),
     PromptDef(
-        "corrigir_ciclo", "professor", "Corrige um ciclo com esta conta de professor", ("fluxos/corrigir-ciclos.md", "instrucoes-base-professor.md")
+        "corrigir_ciclo",
+        "professor",
+        "Corrige um ciclo (e trata conversas encerradas) com esta conta de professor",
+        ("fluxos/corrigir-ciclos.md", "instrucoes-base-professor.md"),
     ),
 ]
 

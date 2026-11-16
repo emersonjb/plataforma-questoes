@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Conversas · Concursos{% endblock %}
+{% block conteudo %}
+<h1>Conversas</h1>
+<div class="cartao">
+  {% if itens %}
+  <ul class="lista">
+    {% for e in itens %}
+    <li class="linha entre">
+      <div>
+        <a href="/editais/{{ e.edital.id }}/conversa"><strong>{{ e.edital.titulo }}</strong></a><br>
+        <span class="pequeno fraco">
+          {% if conta.papel == "aluno" %}
+            {% if e.professor %}{{ e.professor.nome_exibicao }}{% else %}sem professor{% endif %}
+            {% if e.conversa_aberta %} · conversa {{ e.conversa_aberta.numero }} aberta{% endif %}
+          {% else %}
+            {{ e.aluno.nome_exibicao }}
+          {% endif %}
+        </span>
+      </div>
+      <div>
+        {% if e.mensagens_novas_do_professor %}<span class="selo ok">{{ e.mensagens_novas_do_professor }} nova(s)</span>{% endif %}
+        {% if e.mensagens_sem_resposta %}<span class="selo aviso">{{ e.mensagens_sem_resposta }} sem resposta</span>{% endif %}
+        {% if e.conversas_a_tratar %}<span class="selo aviso">{{ e.conversas_a_tratar|length }} a tratar</span>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="fraco">{% if conta.papel == "aluno" %}Você ainda não tem editais.{% else %}Nenhum edital vinculado.{% endif %}</p>
+  {% endif %}
+</div>
+{% endblock %}

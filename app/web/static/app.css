@@ -221,3 +221,13 @@ th { font-size: .85rem; color: var(--texto-fraco); font-weight: 600; }
 .numero span { color: var(--texto-fraco); font-size: .85rem; }
 .htmx-request .indicador, .htmx-request.indicador { opacity: 1; }
 .indicador { opacity: 0; transition: opacity .2s; font-size: .85rem; color: var(--texto-fraco); }
+
+/* Chat com o professor */
+.mensagens { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.mensagem { max-width: 92%; padding: .6rem .8rem; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--superficie); overflow-wrap: anywhere; }
+.mensagem.professor { align-self: flex-start; background: var(--primaria-suave); border-color: var(--primaria-suave); }
+.mensagem.aluno { align-self: flex-end; }
+.mensagem .md { margin-top: .25rem; }
+.mensagem .selo { margin-left: .3rem; }
+.anexo { margin-top: .4rem; padding-top: .4rem; border-top: 1px dashed var(--borda); }
+@media (min-width: 720px) { .mensagem { max-width: 80%; } }

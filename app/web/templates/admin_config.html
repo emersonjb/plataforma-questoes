@@ -9,6 +9,8 @@
   <input type="number" id="variacao" name="variacao_simulado_pct" min="0" max="100" value="{{ valores.variacao_simulado_pct }}" required>
   <label for="retencao">{{ descricoes.fsrs_retencao_desejada }}</label>
   <input type="text" id="retencao" name="fsrs_retencao_desejada" inputmode="decimal" value="{{ valores.fsrs_retencao_desejada }}" required>
+  <label for="material_max_mb">{{ descricoes.material_max_mb }}</label>
+  <input type="number" id="material_max_mb" name="material_max_mb" min="1" max="1024" value="{{ valores.material_max_mb }}" required>
   <label for="fuso">{{ descricoes.fuso_horario }}</label>
   <input type="text" id="fuso" name="fuso_horario" value="{{ valores.fuso_horario }}" required>
   <div class="acoes"><button class="botao" type="submit">Salvar</button></div>

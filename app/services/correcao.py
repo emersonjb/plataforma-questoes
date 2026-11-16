@@ -23,7 +23,20 @@ from app.db.models import (
     Sessao,
     Tentativa,
 )
-from app.services import assets, ciclos, editais, estatisticas, fichas, pedidos, permissoes, questoes, recursos, revisao, resumos
+from app.services import (
+    assets,
+    chat,
+    ciclos,
+    editais,
+    estatisticas,
+    fichas,
+    pedidos,
+    permissoes,
+    questoes,
+    recursos,
+    revisao,
+    resumos,
+)
 from app.services.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from app.tempo import agora
 
@@ -63,7 +76,8 @@ def _nota(valor: Any) -> int:
 
 
 def pendencias(db: Session, professor: Conta) -> dict[str, Any]:
-    """Pedidos de ajuda, ciclos aguardando correção e recursos pendentes, por aluno/edital."""
+    """Pedidos de ajuda, ciclos aguardando correção, recursos pendentes, conversas encerradas a tratar e
+    mensagens do aluno sem resposta (informativo), por aluno/edital."""
     if professor.papel != "professor":
         raise SemPermissao("Pendências de correção são do professor")
     vinculados = list(db.scalars(select(Edital).where(Edital.professor_id == professor.id).order_by(Edital.id)))
@@ -76,6 +90,7 @@ def pendencias(db: Session, professor: Conta) -> dict[str, Any]:
             )
         )
         rec = recursos.listar(db, professor, edital_id=edital.id, status="pendente")
+        sem_resposta = chat.mensagens_sem_resposta(db, edital.id)
         por_edital.append(
             {
                 "edital": {"id": edital.id, "titulo": edital.titulo},
@@ -88,6 +103,9 @@ def pendencias(db: Session, professor: Conta) -> dict[str, Any]:
                     for c in aguardando
                 ],
                 "recursos_pendentes": [{"id": r.id, "questao_id": r.questao_id, "criado_em": r.criado_em} for r in rec],
+                "conversas_a_tratar": [chat.conversa_dict(c) for c in chat.conversas_a_tratar(db, edital.id)],
+                "mensagens_sem_resposta": len(sem_resposta),
+                "em_resposta_a_esperado": sem_resposta[-1].numero if sem_resposta else None,
             }
         )
     return {
@@ -111,6 +129,7 @@ def pendencias_do_aluno(db: Session, aluno: Conta) -> dict[str, Any]:
             .where(Ciclo.edital_id == edital.id, Correcao.status == "publicada", Correcao.lida_em.is_(None))
             .order_by(Ciclo.numero)
         ).all()
+        aberta = chat.conversa_aberta(db, edital.id)
         itens.append(
             {
                 "edital": {"id": edital.id, "titulo": edital.titulo},
@@ -125,6 +144,8 @@ def pendencias_do_aluno(db: Session, aluno: Conta) -> dict[str, Any]:
                 "perguntas_a_responder": len(resumos.perguntas_sem_resposta(db, aluno, edital.id)),
                 "fila_revisao": revisao.fila(db, aluno.id, edital),
                 "recursos_pendentes": len(recursos.listar(db, aluno, edital_id=edital.id, status="pendente")),
+                "conversa_aberta": {"id": aberta.id, "numero": aberta.numero} if aberta else None,
+                "mensagens_novas_do_professor": chat.novas_do_professor(db, edital),
             }
         )
     pend = db.scalars(select(PedidoAjuda).where(PedidoAjuda.aluno_id == aluno.id, PedidoAjuda.status == "pendente")).all()

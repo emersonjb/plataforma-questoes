@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo_md %}
+{% block titulo %}Materiais · {{ edital.titulo }}{% endblock %}
+{% block conteudo %}
+<h1>Materiais</h1>
+<p class="fraco"><a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a> · <a href="/editais/{{ edital.id }}/conversa">Conversa</a></p>
+
+{% if vinculado and not edital.arquivado %}
+<details class="cartao">
+  <summary>Enviar material</summary>
+  <form method="post" action="/editais/{{ edital.id }}/materiais" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="arquivo">Arquivo</label>
+    <input type="file" id="arquivo" name="arquivo" required>
+    <label for="nome">Nome <span class="fraco">(padrão: nome do arquivo)</span></label>
+    <input type="text" id="nome" name="nome">
+    {{ campo_md("descricao_md", "Descrição (opcional)", "", 3) }}
+    <p class="ajuda">Qualquer tipo, até {{ limite_mb }} MB. O aluno sempre baixa o arquivo; ele nunca é aberto no navegador.</p>
+    <div class="acoes"><button class="botao" type="submit">Enviar</button></div>
+  </form>
+</details>
+{% endif %}
+
+<div class="cartao">
+  {% if itens %}
+  <ul class="lista">
+    {% for m in itens %}
+    <li>
+      <div class="linha entre">
+        <div><a href="/materiais/{{ m.id }}/baixar"><strong>{{ m.nome }}</strong></a>
+          <span class="pequeno fraco">{{ m.nome_arquivo }} · {{ m.tamanho|tamanho }} · {{ m.criado_em|dt }}{% if m.mensagem %} · <a href="/editais/{{ edital.id }}/conversa?conversa_id={{ m.mensagem.conversa_id }}#m{{ m.mensagem.numero }}">na conversa</a>{% endif %}</span></div>
+        <a class="botao secundario" href="/materiais/{{ m.id }}/baixar">Baixar</a>
+      </div>
+      {% if m.descricao_md %}{{ m.descricao_md|md }}{% endif %}
+      {% if vinculado %}
+      <details>
+        <summary class="pequeno">Editar ou excluir</summary>
+        <form method="post" action="/materiais/{{ m.id }}/editar">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label for="nome{{ m.id }}">Nome</label>
+          <input type="text" id="nome{{ m.id }}" name="nome" value="{{ m.nome }}" required>
+          <label for="desc{{ m.id }}">Descrição</label>
+          <textarea id="desc{{ m.id }}" name="descricao_md" rows="3">{{ m.descricao_md }}</textarea>
+          <div class="acoes"><button class="botao secundario" type="submit">Salvar</button></div>
+        </form>
+        <form method="post" action="/materiais/{{ m.id }}/excluir" onsubmit="return confirm('Excluir este material? Ele sai da área de materiais e a mensagem que o anexava mostrará “material removido”.')">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="botao perigo" type="submit">Excluir</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="fraco">{% if vinculado %}Nenhum material enviado ainda.{% else %}O professor ainda não enviou materiais.{% endif %}</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -14,11 +14,11 @@
    - `observacoes_aluno_md`: o que o aluno pediu.
 3. **Mostre ao aluno um resumo** (metadados, árvore, regras) **e espere a confirmação.**
 4. No servidor do aluno: `criar_edital`.
-5. **Professor:** use um já configurado ou crie outro (fluxo 7).
+5. **Professor:** use um já configurado ou crie outro (fluxo 8).
 6. **Vínculo:** `enviar_pedido_ajuda` (servidor do aluno) e `responder_pedido(aceitar=true)` (servidor do professor).
 7. **Questões**, no servidor do professor:
    - provas anteriores: `criar_questoes` com `origem: "prova_anterior"` (banca, órgão, cargo, ano, referência),
      classificadas nos temas; gabarito conforme o gabarito oficial. Questões anuladas pela banca: não importe;
    - opcional: `buscar_questoes` em outros editais da instância e `importar_questoes`;
-   - se o aluno pediu: gere questões (fluxo 2).
+   - se o aluno pediu: gere questões (fluxo 3).
 8. Relate o que foi criado e diga ao aluno que já pode estudar pela web.

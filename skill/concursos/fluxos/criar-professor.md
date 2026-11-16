@@ -20,7 +20,7 @@
    - outros clientes (configuração manual): tipo *Streamable HTTP*, URL `<instancia>/mcp`, cabeçalho
      `Authorization: Bearer <token>`.
    Não grave o token em nenhum arquivo desta pasta. Depois de registrar, pode ser preciso reiniciar o cliente.
-6. Ofereça vincular o professor a um edital (fluxo 6).
+6. Ofereça vincular o professor a um edital (fluxo 7).
 
 Compartilhar um professor com outro aluno = compartilhar a pasta da persona e o token (os dois passam a usar a
 mesma conta).

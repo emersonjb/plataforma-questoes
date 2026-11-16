@@ -1,0 +1,50 @@
+{# Uma conversa do chat. Também é o fragmento atualizado periodicamente (GET /editais/{id}/conversa/atual). #}
+{% set rotulos = {"aberta": ("ok", "aberta"), "encerrada": ("aviso", "encerrada"), "tratada": ("", "tratada")} %}
+{% if conversa %}
+<div class="linha entre">
+  <h2>Conversa {{ conversa.numero }}</h2>
+  <span class="selo {{ rotulos[conversa.status][0] }}">{{ rotulos[conversa.status][1] }}</span>
+</div>
+<p class="pequeno fraco">
+  Aberta em {{ conversa.aberta_em|dt }}
+  {% if conversa.encerrada_em %} · encerrada em {{ conversa.encerrada_em|dt }} por {{ conversa.quem_encerrou.nome_exibicao }}{% endif %}
+  {% if conversa.tratada_em %} · tratada em {{ conversa.tratada_em|dt }}{% endif %}
+</p>
+{% if anterior %}<p><a href="/editais/{{ edital.id }}/conversa?conversa_id={{ conversa.id }}&antes_de={{ anterior }}">Mensagens anteriores</a></p>{% endif %}
+<ol class="mensagens">
+  {% for m in mensagens %}
+  <li class="mensagem {{ m.lado }}{% if m.autor_id == conta.id %} minha{% endif %}" id="m{{ m.numero }}">
+    <div class="pequeno fraco">
+      <strong>{{ m.autor.nome_exibicao }}</strong> · {{ m.criado_em|dt }}
+      {% if m.origem == "agente" %}<span class="selo">via agente</span>{% endif %}
+    </div>
+    {{ m.conteudo_md|md }}
+    {% for mat in m.materiais %}
+      {% if mat.removido_em %}
+      <div class="anexo fraco">📎 material removido</div>
+      {% else %}
+      <div class="anexo">📎 <a href="/materiais/{{ mat.id }}/baixar">{{ mat.nome }}</a>
+        <span class="pequeno fraco">{{ mat.nome_arquivo }} · {{ mat.tamanho|tamanho }}</span></div>
+      {% endif %}
+    {% endfor %}
+  </li>
+  {% endfor %}
+</ol>
+<div class="acoes">
+  {% if conversa.status == "aberta" %}
+  <form method="post" action="/conversas/{{ conversa.id }}/encerrar" class="inline"
+        onsubmit="return confirm('Encerrar esta conversa? Uma mensagem nova abre a conversa seguinte.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao secundario" type="submit">Encerrar conversa</button>
+  </form>
+  {% elif conversa.status == "encerrada" and vinculado %}
+  <form method="post" action="/conversas/{{ conversa.id }}/tratar" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao" type="submit">Marcar como tratada</button>
+  </form>
+  <span class="pequeno fraco">Depois de ampliar as fichas com o que a conversa revelou.</span>
+  {% endif %}
+</div>
+{% else %}
+<p class="fraco">Nenhuma mensagem ainda. Escreva abaixo para começar a conversa.</p>
+{% endif %}

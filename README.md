@@ -86,6 +86,14 @@ uv run python -m app.cli recalcular                   # refaz resultados, simula
 Com Docker, prefixe com `docker compose exec concursos` (ou `docker compose run --rm concursos` para
 `restaurar`, com o serviço parado). Use sempre o mesmo `CONCURSOS_DATA_DIR` do servidor.
 
+**Atualizações:** as migrações do banco rodam sozinhas quando o servidor sobe. Antes de aplicar uma migração
+pendente, o servidor copia o banco para `<CONCURSOS_DATA_DIR>/backups/antes-de-<revisão>-<data>.db`; se a cópia
+falhar, a migração não é aplicada e o servidor não sobe. As cópias não são apagadas sozinhas. Mesmo assim, faça
+um `backup` antes de atualizar.
+
+Os materiais que os professores enviam no chat ficam em `uploads/materiais/` e entram no `backup` com os
+demais uploads. O tamanho máximo de cada um é o parâmetro global `material_max_mb` (padrão 20 MB).
+
 ## Desenvolvimento
 
 ```sh
@@ -96,5 +104,7 @@ uv run pytest
 - `app/services/` concentra todas as regras; REST (`app/api/`), MCP (`app/mcp/`) e web (`app/web/`) só as chamam.
 - Valores padrão ajustáveis ficam em poucos lugares: `services/config_global.py` (parâmetros globais),
   `services/editais.py` (regras de simulado), `services/revisao.py` (agendador FSRS).
-- Nova migração: `CONCURSOS_DATA_DIR=/tmp/x uv run alembic revision --autogenerate -m "descrição"`.
+- Nova migração: `CONCURSOS_DATA_DIR=/tmp/x uv run alembic revision --autogenerate -m "descrição"` (nunca
+  contra o banco de uso). Prefira migrações só aditivas (tabelas novas) e teste a partir da revisão anterior
+  com dados, como em `tests/test_migracoes.py`.
 - HTMX e KaTeX são servidos localmente de `app/web/static/vendor/` (a instância não precisa de internet).

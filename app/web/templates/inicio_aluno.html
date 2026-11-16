@@ -18,6 +18,9 @@
   {% for c in p.correcoes_nao_lidas %}
   <div class="alerta ok linha entre"><span>Correção do ciclo {{ c.ciclo_numero }} publicada · {{ e.titulo }}</span><a class="botao" href="/revisoes/{{ c.id }}">Ler</a></div>
   {% endfor %}
+  {% if p.mensagens_novas_do_professor %}
+  <div class="alerta ok linha entre"><span>{{ p.mensagens_novas_do_professor }} mensagem(ns) nova(s) do professor · {{ e.titulo }}</span><a class="botao" href="/editais/{{ e.id }}/conversa">Ler</a></div>
+  {% endif %}
   {% if p.perguntas_a_responder %}
   <div class="alerta info linha entre"><span>{{ p.perguntas_a_responder }} pergunta(s) aberta(s) a responder · {{ e.titulo }}</span><a class="botao" href="/revisoes">Responder</a></div>
   {% endif %}

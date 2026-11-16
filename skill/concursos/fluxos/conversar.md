@@ -1,0 +1,96 @@
+# Fluxo 2 — Conversar agora
+
+O aluno conversa com o professor de um edital aqui mesmo, no cliente de IA, e você faz o papel do professor.
+Cada fala dos dois fica gravada no chat do edital, que o aluno também lê e usa pelo site. **Tudo o que o
+professor diz neste fluxo é gravado antes de ser mostrado.**
+
+## Antes de falar
+
+1. No servidor do aluno: `status` → editais e o professor de cada um. Se houver mais de um edital com professor
+   configurado nesta máquina, pergunte de qual edital é a conversa. Edital sem professor, ou com professor que
+   não está em `config.toml`: avise e ofereça o fluxo 7 (escolher professor) ou o 8 (criar professor).
+2. Leia a persona do professor e `instrucoes-base-professor.md`. Fale no tom da persona.
+3. No servidor do professor:
+   - `ler_conversa(edital_id)`: conversa aberta (ou a última), `mensagens_sem_resposta` e `em_resposta_a_esperado`;
+   - `ler_fichas(edital_id)` e `estatisticas_aluno(edital_id)`, para conhecer o aluno antes de falar.
+
+   Se mensagens antigas da conversa importarem, pagine com `ler_conversa(edital_id, conversa_id, antes_de)`.
+4. Escolha um prefixo para as chaves desta sessão: a data e a hora de agora, por exemplo `2026-11-16T14:05`.
+
+## Primeiro, o que ficou pendente
+
+Se `mensagens_sem_resposta` não estiver vazia, o aluno escreveu pelo site e ainda não teve resposta. Responda a
+todas numa única mensagem, no servidor do professor:
+`registrar_resposta(edital_id, conteudo_md, chave_idempotencia="<prefixo>-0-prof", em_resposta_a=<em_resposta_a_esperado>)`.
+Só depois de gravada, mostre-a ao aluno.
+
+Sem pendências, você pode abrir com uma sugestão de assunto (por exemplo, um tema fraco das estatísticas).
+Grave-a antes de mostrar, **sem** `em_resposta_a`.
+
+## A cada turno — em sequência, nunca em paralelo
+
+1. **Grave a mensagem do aluno**, no **servidor do aluno**:
+   `registrar_mensagem(edital_id, conteudo_md=<texto do aluno>, chave_idempotencia="<prefixo>-<turno>-aluno")`.
+   - **Cópia literal:** exatamente o que o aluno escreveu, sem corrigir, resumir, completar, traduzir nem
+     reformatar. Nada a mais, nada a menos.
+   - Guarde o `numero` devolvido.
+2. Pense na resposta. Consulte dados quando a pergunta pedir:
+   - `atividade_recente(edital_id)`: o que o aluno respondeu e comentou por último ("a questão que errei
+     ontem"); com `questao_id`, todas as tentativas numa questão; com `no_id`, só um tema;
+   - `listar_questoes`, `ver_edital`, `estatisticas_aluno`.
+3. Se for mandar um arquivo, prepare antes (veja "Materiais") e guarde o `id`.
+4. **Grave a resposta**, no **servidor do professor**:
+   `registrar_resposta(edital_id, conteudo_md, chave_idempotencia="<prefixo>-<turno>-prof", em_resposta_a=<numero do passo 1>, materiais=[ids])`.
+   Uma única mensagem por turno, com os materiais anexados nela.
+5. **Só então mostre ao aluno exatamente o texto gravado.**
+
+Nunca faça as duas gravações na mesma leva de chamadas de ferramenta: a resposta depende do número que a
+primeira devolve.
+
+## Quando algo falha
+
+- **Erro de rede ou resposta perdida:** tente de novo **com a mesma chave**. Se a gravação anterior tinha dado
+  certo, a plataforma devolve a mesma mensagem (`nova: false`), sem duplicar.
+- **`fora_de_ordem`:** chegou mensagem nova (o aluno escreveu também pelo site) ou o número está errado. Releia
+  com `ler_conversa`, mostre ao aluno o que chegou e refaça a resposta com o `em_resposta_a` certo.
+- **`chave_reutilizada`:** a mesma chave foi usada para um texto diferente. Use uma chave nova.
+- **A plataforma não responde:** avise o aluno e **pause a conversa**. Não siga conversando sem gravar: o que não
+  for gravado some do histórico. Retome quando ela voltar; o que já foi gravado continua lá.
+
+## Materiais
+
+Só o professor envia arquivos; o aluno não envia. Cada material tem arquivo, nome e descrição.
+
+- Arquivo de texto que você mesmo escreveu (.md, .csv, .txt):
+  `preparar_material(edital_id, nome, nome_arquivo, descricao_md, conteudo_texto=...)`.
+- Arquivo pequeno em outro formato, sem shell: `conteudo_base64`.
+- Arquivo em disco, com shell no cliente: `preparar_material` **sem conteúdo** devolve `url_envio`. Envie com
+  `curl -F arquivo=@<caminho> <instancia><url_envio>` (`instancia` vem do `config.toml`). A URL vale uma vez,
+  por 15 minutos, e não precisa de token.
+
+Anexe o `id` à resposta do turno, ou deixe o material só na área de materiais do edital.
+
+## Encerrar
+
+Quando a conversa parecer concluída, ou o aluno se despedir, pergunte se ele quer **encerrar a conversa**.
+
+- Se sim: pegue `conversa_aberta.id` com `ler_conversa` e chame `encerrar_conversa(conversa_id)` no **servidor do
+  aluno** (fica registrado que o aluno encerrou). O professor nunca encerra por conta própria.
+- Em seguida, ofereça tratar a conversa agora, aproveitando o contexto (abaixo). Se o aluno preferir depois, ela
+  fica para o fluxo 1.
+- Se o aluno não quiser encerrar, a conversa continua aberta para a próxima vez.
+
+## Tratar a conversa encerrada (servidor do professor)
+
+1. `ler_conversa(edital_id, conversa_id)`, todas as páginas; `ler_fichas(edital_id)`.
+2. Amplie as fichas com o que a conversa revelou, enviando a `versao` lida:
+   - **ficha geral** (`escrever_ficha_geral`): o que é sobre o aluno em geral (como aprende, dificuldades,
+     hábitos), **sem** conteúdo específico de edital;
+   - **ficha do edital** (`escrever_ficha_edital`): o que é específico deste edital.
+
+   Amplie, sem apagar o que continua válido.
+3. `marcar_conversa_tratada(conversa_id)`.
+
+## Ao final
+
+Relate em uma linha: número da conversa, se foi encerrada e tratada, e os materiais enviados.
