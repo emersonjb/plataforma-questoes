@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.5 · 16/11/2026
+Versão 0.6 · 16/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -10,7 +10,7 @@ Versão 0.5 · 16/11/2026
 
 Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 
-1. **Núcleo**: banco de dados (editais, questões, tentativas, resumos, correções, fichas, chat e materiais) e camada de serviços.
+1. **Núcleo**: banco de dados (editais, questões, tentativas, resumos, correções, fichas, chat, materiais e listas de fixação) e camada de serviços.
 2. **Interface web** (renderizada no servidor, mobile-first) para alunos, professores e administrador.
 3. **API REST** (com OpenAPI) e **servidor MCP** (HTTP), ambos sobre a mesma camada de serviços.
 4. **Skill de agente** (arquivos markdown) que roda na máquina do aluno, em qualquer cliente de LLM com suporte a MCP, e faz o papel de "professor".
@@ -38,7 +38,7 @@ Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 | **Questão** | Pertence a um único edital; classificada em um ou mais nós desse edital. |
 | **Texto-base** | Texto compartilhado por várias questões do mesmo edital. |
 | **Tentativa** | Uma resposta do aluno a uma questão (todas são guardadas). |
-| **Sessão** | Conjunto de tentativas: *aberta* (gabarito imediato), *de erros* (fila de revisão) ou *simulado* (gabarito ao final, com regras do edital). |
+| **Sessão** | Conjunto de tentativas: *aberta* (gabarito imediato), *de erros* (fila de revisão), *simulado* (gabarito ao final, com regras do edital) ou *de lista* (lista de fixação, resolvida como a aberta). |
 | **Duvidosa** | Marcação booleana feita pelo aluno *antes* de ver o gabarito. |
 | **Recurso** | Contestação do aluno sobre uma questão (gabarito/enunciado), respondida pelo professor. |
 | **Fila de revisão** | Questões erradas reagendadas pelo algoritmo FSRS. |
@@ -53,6 +53,8 @@ Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 | **Conversa** | Sessão do chat (não confundir com *Sessão* de estudo). Abre com a primeira mensagem nova quando não há conversa aberta e termina quando o aluno ou o professor a encerra. Encerrada, é pendência do professor até ser *tratada*. |
 | **Mensagem** | Texto de uma das partes no chat, numerado em sequência, registrado pelo site ou pelo agente. Imutável. |
 | **Material** | Arquivo enviado pelo professor ao aluno num edital, com nome e descrição; anexado a uma mensagem ou posto direto na área de materiais. |
+| **Lista de fixação** | Lista ordenada de questões do banco do edital que o professor monta para o aluno fixar um tema. *Livre* (disponível na hora) ou *tarefa* de uma correção (análoga às perguntas abertas). |
+| **Execução** | Cada vez que uma lista de fixação fica disponível para o aluno resolver. A primeira nasce com a lista; as seguintes, só quando o professor a reabre. |
 | **Pedido de ajuda** | Solicitação do aluno a um professor para um edital. Ao ser aceito, vincula o professor ao edital. |
 | **Convite** | Código gerado pelo administrador que permite cadastro quando o cadastro aberto está desativado. |
 
@@ -149,13 +151,15 @@ Cada conta tem exatamente um papel: `aluno`, `professor` ou `admin`. Uma pessoa 
 | Ficha geral | ler/editar a própria | ler/editar, se vinculado a pelo menos um edital do aluno | — |
 | Ficha do edital | ler | ler/editar, se vinculado | — |
 | Chat e materiais de um edital | dono: ler, escrever, encerrar conversa, baixar materiais | se vinculado: ler, escrever, encerrar e tratar conversas, enviar/editar/excluir materiais | — |
+| Listas de fixação de um edital | dono: ver e resolver | se vinculado: criar, editar, arquivar, excluir, reabrir e ver resultados | — |
 | Contas, cadastro, convites, parâmetros globais | — | — | sim |
 
 - Um edital tem **no máximo um professor vinculado**. Um aluno pode ter professores diferentes em editais diferentes.
 - Trocar de professor: novo pedido de ajuda aceito substitui o vínculo; o anterior perde acesso imediatamente. Histórico, correções e fichas permanecem no edital.
 - O novo professor **herda a correção `em_elaboracao`**, se houver (o que já foi escrito permanece; `correcao.professor_id` passa a ser o dele), e **herda todos os ciclos ainda `aguardando_correcao`**, que corrige em ordem cronológica (§6.8).
 - O novo professor também **herda o chat** (§6.12): histórico, conversa aberta e conversas encerradas ainda não tratadas. Os materiais do professor anterior continuam disponíveis ao aluno.
-- Chat e materiais são **privados**: ao contrário da estrutura do edital, não são visíveis a outros alunos e professores da instância, nem ao admin.
+- O novo professor também herda as **listas de fixação** do edital (§6.13).
+- Chat, materiais e listas de fixação são **privados**: ao contrário da estrutura do edital, não são visíveis a outros alunos e professores da instância, nem ao admin.
 
 ---
 
@@ -203,7 +207,7 @@ Vale para enunciados, alternativas, textos-base, resumos, comentários, resposta
 
 ### Estudo
 
-- **sessao**: aluno_id, edital_id, tipo (`aberta|erros|simulado`), parametros (JSON: nós, quantidade, `toda_a_fila` na sessão de erros), avisos (JSON: falta de questões, complementos), status (`em_andamento|encerrada|expirada`), iniciada_em, encerrada_em, prazo_em (simulado), regras_snapshot (simulado), resultado (JSON, simulado; recalculável).
+- **sessao**: aluno_id, edital_id, tipo (`aberta|erros|simulado|fixacao`), parametros (JSON: nós, quantidade, `toda_a_fila` na sessão de erros), avisos (JSON: falta de questões, complementos), status (`em_andamento|encerrada|expirada`), iniciada_em, encerrada_em, prazo_em (simulado), regras_snapshot (simulado), resultado (JSON, simulado; recalculável).
 - **sessao_questao**: sessao_id, questao_id (único por sessão), ordem, motivo_selecao (`revisao_vencida|nao_respondida|mais_antiga|complemento|antecipada`).
 - **tentativa**: aluno_id, questao_id, sessao_id, resposta (letra | `C` | `E` | `branco` | texto para discursiva), duvidosa (bool), comentario_aluno (texto, nulo), respondida_em (no simulado: momento do envio final), tempo_gasto_s, **resultado** (`acerto|erro|branco|anulada|pendente`; derivado e recalculável), nota_discursiva (0–100, nulo), ciclo_id.
 - **cartao_revisao** (FSRS): aluno_id, questao_id (único por questão), estado_fsrs (JSON), proxima_em, ativo.
@@ -235,6 +239,15 @@ Vale para enunciados, alternativas, textos-base, resumos, comentários, resposta
 
 Todas são tabelas novas: a feature não altera nenhuma tabela existente (§11, "Evolução do esquema").
 
+### Listas de fixação
+
+- **lista_fixacao**: edital_id, professor_id (quem criou), titulo, descricao_md, correcao_id (nulo: lista livre; preenchido: tarefa daquela correção), arquivada (bool), arquivada_em, atualizado_em.
+- **lista_fixacao_questao**: lista_id + questao_id (chave primária), ordem.
+- **execucao_lista**: lista_id, numero (sequencial por lista), status (`disponivel|em_andamento|concluida|interrompida`), liberada_por (conta), sessao_id (nulo até o aluno começar), iniciada_em, concluida_em. No máximo uma execução pendente (`disponivel` ou `em_andamento`) por lista, garantido no banco (índice único parcial).
+- `sessao.tipo` ganha o valor `fixacao`. A coluna já é texto: o esquema não muda. `sessao.parametros` guarda `lista_id` e `execucao_id`.
+
+Também aqui só há tabelas novas: nenhuma tabela existente é alterada.
+
 ---
 
 ## 6. Regras de domínio
@@ -265,6 +278,8 @@ Todas são tabelas novas: a feature não altera nenhuma tabela existente (§11, 
 #### 6.3.1 Regras de seleção (comuns a sessões abertas, de erros e simulados)
 
 Implementadas num único serviço de seleção, chamado com um conjunto de questões candidatas (já restrito a edital, nós escolhidos, tipos permitidos e nós não `excluido`):
+
+0. **Questões reservadas** por lista de fixação com execução pendente (§6.13.5) ficam fora de todas as seleções, inclusive da cota de revisão e da sessão de erros.
 
 1. **Sem repetição dentro da mesma sessão/simulado**, incluindo lotes acrescentados por "continuar".
 2. **Questões com cartão FSRS ativo** (já erradas) só são elegíveis quando **vencidas** (`proxima_em <= agora`), seja pela cota de revisão, seja pelo preenchimento normal. Única exceção: sessão de erros com a opção "toda a fila".
@@ -469,6 +484,57 @@ Por edital, com filtro de período:
 
 Durante a conversa, o professor consulta os dados do aluno **naquele edital** (e a ficha geral), como em qualquer outra tarefa: `ler_fichas`, `estatisticas_aluno`, `ver_edital`, `listar_questoes` e `atividade_recente` (§9). Dados de editais do aluno vinculados a outros professores não ficam acessíveis (§4.4); a ponte entre editais é a ficha geral.
 
+### 6.13 Listas de fixação
+
+#### 6.13.1 O que é
+
+- Lista ordenada de questões do banco do edital que o professor vinculado monta para o aluno, normalmente para fixar um tema em que percebeu uma lacuna, numa conversa ou na correção de um ciclo. As questões são as mesmas de qualquer sessão; muitas vezes o professor acabou de criá-las.
+- Tem título, descrição (Markdown, opcional: o objetivo da lista) e de 1 a 200 questões, sem repetição. Questões anuladas não entram. A escolha é explícita: questões de temas `excluido` podem entrar.
+- Privada entre o aluno dono e o professor vinculado (§4.4). Não é copiada com o edital. Na troca de professor, o novo herda as listas.
+
+#### 6.13.2 Livre ou tarefa
+
+- **Livre:** criada a qualquer momento (numa conversa, por exemplo). Aparece na hora para o aluno, que a abre quando quiser.
+- **Tarefa:** criada dentro de uma correção em elaboração (`correcao_id`), em tudo análoga às perguntas abertas (§6.7):
+  - fica invisível ao aluno até a publicação e aparece junto com a correção e nas pendências do aluno;
+  - o resultado entra no pacote de correção do ciclo em que o aluno a concluir; enquanto não for concluída, os pacotes dos ciclos seguintes a mostram como pendente;
+  - não bloqueia nada, nem a publicação de correções.
+
+  Diferente das perguntas abertas, a lista não recebe nota própria: as questões têm gabarito, e o professor comenta as tentativas na correção como as demais.
+- Retirar uma tarefa de uma correção em elaboração é excluir a lista.
+
+#### 6.13.3 Resolução
+
+- Como uma sessão aberta (§6.3.4), do tipo `fixacao`, na ordem definida pelo professor: gabarito logo após cada resposta, duvidosa, comentário e recurso.
+- As tentativas são como quaisquer outras: alimentam a fila de revisão (§6.5), as estatísticas, a atividade do ciclo (§6.8), o pacote de correção e a `atividade_recente`, identificadas pela lista de origem.
+- O aluno pode sair e voltar: a sessão continua de onde parou. Ela não é encerrada por outras sessões nem as encerra. Não há "continuar" com lote novo nem encerramento manual: a execução termina, e a sessão é encerrada, quando todas as questões não anuladas tiverem resposta.
+- Ao terminar, o aluno vê o placar (acertos, erros, brancos e anuladas). As discursivas ficam pendentes até a correção.
+
+#### 6.13.4 Execuções e reabertura
+
+- A execução nº 1 nasce com a lista. Uma nova execução só nasce quando o professor **reabre** a lista, depois de a anterior ter sido concluída ou interrompida. Uma lista tem no máximo uma execução pendente.
+- O aluno não reabre sozinho; pode pedir ao professor, por exemplo na conversa. Por instrução da skill, e não por regra do sistema, o professor só reabre quando a lista já não estiver fresca na memória do aluno, depois de um tempo de espera desde a conclusão (§10.5). A reabertura informa há quantos dias a última execução foi concluída.
+- Uma execução reaberta não é tarefa, mesmo que a lista tenha nascido como tarefa.
+
+#### 6.13.5 Reserva das questões
+
+Enquanto uma lista não arquivada tiver execução pendente, inclusive uma tarefa ainda não publicada, suas questões ficam **reservadas**: saem das sessões abertas (também da cota de revisão), das sessões de erros e dos simulados (§6.3.1, regra 0). Assim o aluno as encontra pela primeira vez na lista. A reserva acaba quando a execução é concluída ou interrompida, ou a lista é arquivada.
+
+#### 6.13.6 Avisos ao professor
+
+Ao criar ou editar a lista, o sistema não recusa questões já respondidas, mas **avisa** o professor, questão a questão, quando:
+- o aluno respondeu a questão nos últimos 30 dias (constante do serviço), com a data e o resultado da última tentativa;
+- a questão tem cartão ativo na fila de revisão ainda não vencido, com a data da próxima revisão;
+- a questão já está em outra lista com execução pendente.
+
+O professor decide se a mantém.
+
+#### 6.13.7 Edição, arquivo e exclusão
+
+- **Título e descrição:** editáveis sempre. **Questões e ordem:** só até o aluno começar a primeira execução.
+- **Arquivar** (a qualquer momento): a lista sai das pendências do aluno e vai para o histórico. Uma execução pendente vira `interrompida`: a sessão em andamento é encerrada e as respostas já dadas ficam. **Desarquivar** devolve a lista sem execução pendente; para disponibilizá-la de novo, o professor a reabre.
+- **Excluir:** só antes de o aluno começar. Uma tarefa só pode ser excluída enquanto a correção estiver em elaboração; depois de publicada, a correção não muda, então arquive.
+
 ---
 
 ## 7. Interface web
@@ -484,17 +550,18 @@ Desktop é a mesma interface com mais largura.
 
 ### Aluno
 
-- **Início**: pendências (correções publicadas não lidas, perguntas abertas a responder, revisões vencidas, ciclo atual e quando fecha, mensagens novas do professor), atalhos "Estudar", "Revisar erros", "Simulado".
+- **Início**: pendências (correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, revisões vencidas, ciclo atual e quando fecha, mensagens novas do professor), atalhos "Estudar", "Revisar erros", "Simulado".
 - **Editais**: meus editais; explorar editais da instância; criar (formulário manual simples) e copiar; árvore; configuração (intervalo de ciclo, % de revisão em sessão, regras de simulado); professor atual e pedido de ajuda.
 - **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado).
 - **Resumos**: enviar e listar, com nota e feedback.
-- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor e perguntas abertas para responder.
+- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas).
 - **Recursos**: meus recursos e respostas.
 - **Estatísticas**.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
 - **Conversas** (menu): atalho para o chat de cada edital, com os avisos de cada um.
+- **Listas** (menu e página do edital): listas de fixação a fazer (tarefas marcadas), em andamento (continuar) e concluídas (placar e histórico de execuções). Iniciar abre a sessão da lista, questão a questão, como a sessão aberta; ao terminar, o placar.
 - **Conta**: senha, tokens de API.
 
 ### Professor
@@ -504,7 +571,11 @@ Desktop é a mesma interface com mais largura.
 - **Pendências**: ciclos aguardando correção, recursos pendentes, conversas encerradas a tratar, mensagens do aluno sem resposta.
 - **Visão do aluno por edital**: estatísticas, erros recentes, tentativas com comentários, resumos, respostas abertas, fichas.
 - **Banco de questões do edital**: CRUD, textos-base, upload de imagens, importar de outros editais, alterar gabarito, anular.
-- **Correção de ciclo** (editor equivalente ao fluxo via MCP).
+- **Correção de ciclo** (editor equivalente ao fluxo via MCP), incluindo criar uma lista de fixação como tarefa da correção.
+- **Listas de fixação**:
+  - criar a partir do banco de questões, com os filtros existentes, marcando as questões; ou como tarefa, a partir do editor de correção;
+  - página da lista: título, descrição, questões em ordem com os avisos (§6.13.6), adicionar, remover e reordenar até o aluno começar;
+  - arquivar, desarquivar, excluir e reabrir; resultado de cada execução.
 - **Conversa com o aluno** (por edital vinculado): a mesma página do aluno, mais anexar materiais à mensagem e "Marcar como tratada" nas conversas encerradas.
 - **Materiais** do edital: enviar (arquivo, nome, descrição), editar nome e descrição, excluir.
 - **Conta / tokens**.
@@ -538,6 +609,7 @@ Desktop é a mesma interface com mais largura.
 | Fichas | `GET/PUT /alunos/{id}/ficha`, `GET/PUT /editais/{id}/ficha` |
 | Estatísticas | `GET /editais/{id}/estatisticas`, `GET /editais/{id}/atividade-recente` (professor, §9) |
 | Chat | `GET /editais/{id}/chat` (resumo: conversa aberta, mensagens sem resposta, mensagens novas para o aluno, conversas recentes), `GET /editais/{id}/conversas`, `GET /editais/{id}/mensagens` (por conversa, paginado por número), `POST /editais/{id}/mensagens` (com `chave_idempotencia`; o professor pode anexar `materiais` e informa `em_resposta_a`, §6.12.2), `POST /conversas/{id}/encerrar`, `POST /conversas/{id}/tratar` (professor) |
+| Listas de fixação | `GET/POST /editais/{id}/listas` (POST com `correcao_id` opcional: tarefa), `GET/PATCH/DELETE /listas/{id}` (PATCH: título, descrição, questões, arquivada), `POST /listas/{id}/reabrir` (professor), `POST /listas/{id}/iniciar` (aluno: cria ou retoma a sessão da execução pendente; as respostas usam `POST /sessoes/{id}/respostas`) |
 | Materiais | `GET/POST /editais/{id}/materiais` (POST multipart: `arquivo`, `nome`, `descricao_md`), `POST /editais/{id}/materiais/preparar` (devolve a URL de envio), `POST /materiais/envio/{token}` (sem Bearer; uso único), `PATCH/DELETE /materiais/{id}`, `GET /materiais/{id}/arquivo` (download) |
 
 `GET /pendencias` passa a listar também, por edital, as conversas encerradas a tratar e as mensagens do aluno sem resposta (§6.12).
@@ -552,6 +624,7 @@ Desktop é a mesma interface com mais largura.
 - respostas abertas a avaliar, com a pergunta e o resumo de origem;
 - discursivas pendentes;
 - recursos pendentes;
+- listas de fixação: tarefas pendentes, execuções concluídas no ciclo (com placar) e execuções em andamento; cada tentativa feita numa lista indica a lista de origem;
 - notas anteriores;
 - ficha geral e ficha do edital, com suas versões;
 - lista dos assets referenciados no pacote (id, mime, URL; download com o mesmo Bearer token);
@@ -569,7 +642,7 @@ Desktop é a mesma interface com mais largura.
 
 ### Ferramentas — papel aluno
 
-- `status`: pendências do aluno, editais, professores vinculados; por edital, conversa aberta e mensagens novas do professor.
+- `status`: pendências do aluno, editais, professores vinculados; por edital, conversa aberta, mensagens novas do professor e listas de fixação a fazer.
 - `listar_editais`, `ver_edital`.
 - `criar_edital` (com árvore completa e regras), `copiar_edital`, `editar_arvore`, `configurar_edital`.
 - `cadastrar_professor`: chama o cadastro; exige convite se o cadastro estiver fechado; retorna token.
@@ -593,7 +666,11 @@ Desktop é a mesma interface com mais largura.
 - `registrar_resposta`: grava a mensagem do professor, com `chave_idempotencia`, `em_resposta_a` (o número devolvido por `registrar_mensagem`; vazio só para tomar a iniciativa, §6.12.2) e `materiais` (ids) opcionais.
 - `encerrar_conversa`, `marcar_conversa_tratada`.
 - `preparar_material` (URL de envio, ou `conteudo_texto`/`conteudo_base64`, §6.12.5), `listar_materiais`, `editar_material`, `excluir_material`.
-- `atividade_recente(edital_id, questao_id?, no_id?, limite?)`: tentativas recentes do aluno no edital (questão completa, resposta, resultado, duvidosa, comentário do aluno, comentários anteriores do professor), resumos e respostas abertas recentes com notas e feedback, e a mensagem geral das últimas correções publicadas. Com `questao_id`, todas as tentativas do aluno naquela questão. Serve à conversa e a qualquer outro fluxo.
+- `atividade_recente(edital_id, questao_id?, no_id?, limite?)`: tentativas recentes do aluno no edital (questão completa, resposta, resultado, duvidosa, comentário do aluno, comentários anteriores do professor), resumos e respostas abertas recentes com notas e feedback, e a mensagem geral das últimas correções publicadas. Com `questao_id`, todas as tentativas do aluno naquela questão. Serve à conversa e a qualquer outro fluxo. Tentativas feitas numa lista indicam a lista de origem.
+- `criar_lista_fixacao(edital_id, titulo, descricao_md?, questoes, correcao_id?)`: com `correcao_id`, a lista é tarefa daquela correção. Devolve a lista e os avisos (§6.13.6).
+- `editar_lista_fixacao(lista_id, titulo?, descricao_md?, questoes?, arquivada?)`: `questoes` substitui a lista inteira (só antes de o aluno começar). Devolve os avisos.
+- `excluir_lista_fixacao`, `reabrir_lista_fixacao` (informa há quantos dias a última execução foi concluída).
+- `listar_listas_fixacao(edital_id, lista_id?)`: status, progresso, execuções e placar; com `lista_id`, também as questões e os avisos.
 
 ### Prompts MCP
 
@@ -640,7 +717,7 @@ persona = "professores/ana/persona.md"
 1. **Corrigir ciclos e conversas pendentes** — todos os editais, ou escolher um. Em cada edital, primeiro as conversas encerradas, depois os ciclos: assim o pacote de correção já traz as fichas ampliadas.
 2. **Conversar agora** — com o professor de um edital (§6.12).
 3. **Gerar novas questões** — edital, temas (padrão sugerido: temas com menos questões ou pior desempenho), quantidade.
-4. **Ver pendências** — ciclos aguardando correção, conversas a tratar, mensagens sem resposta, mensagens novas do professor, recursos, pedidos de ajuda pendentes.
+4. **Ver pendências** — ciclos aguardando correção, conversas a tratar, mensagens sem resposta, mensagens novas do professor, listas de fixação a fazer, recursos, pedidos de ajuda pendentes.
 5. **Incluir novo edital** (guiado).
 6. **Copiar um edital existente**.
 7. **Escolher ou trocar o professor de um edital**.
@@ -666,7 +743,7 @@ O **aceite de pedido de ajuda** é feito pelo agente com o token do professor:
 4. Comentar tentativas (erro repetido → mais didático).
 5. Avaliar resumos, respostas abertas e discursivas (0–100 + feedback).
 6. Responder recursos pendentes (alterar gabarito/anular quando deferido).
-7. Escrever resumos do professor + perguntas abertas sobre os pontos fracos.
+7. Escrever resumos do professor + perguntas abertas sobre os pontos fracos. Se a lacuna pedir prática, gerar questões e criar uma lista de fixação como tarefa da correção (`criar_lista_fixacao` com `correcao_id`).
 8. Reescrever as fichas.
 9. `publicar_correcao`.
 
@@ -688,7 +765,10 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
    4. só então mostrar ao aluno exatamente o texto registrado.
 
    Cada registro leva uma `chave_idempotencia` nova (ex.: `<data-hora do início>-<turno>-aluno` e `…-prof`). Numa falha, tentar de novo com a mesma chave. Se o erro for `fora_de_ordem`, reler com `ler_conversa`, mostrar ao aluno o que chegou e refazer a resposta. Se a plataforma não responder, avisar o aluno e pausar a conversa: nunca seguir conversando sem registrar.
+   Se a conversa revelar uma lacuna que pede prática, o professor pode gerar questões e criar uma lista de fixação livre, avisando o aluno. Reabrir uma lista, só a pedido do aluno e quando ela não estiver fresca (§10.5).
 5. Ao final, perguntar se o aluno quer encerrar a conversa. Se sim, `encerrar_conversa` no **servidor do aluno** (fica registrado que o aluno encerrou); o professor nunca encerra por conta própria. Em seguida, oferecer *Tratar conversa encerrada* na hora, aproveitando o contexto; se o aluno recusar, ela fica para o fluxo 1.
+
+**Gerar novas questões:** ao final, oferecer uma lista de fixação com as questões recém-criadas.
 
 **Incluir novo edital:**
 1. Receber o edital (arquivo ou texto), opcionalmente provas anteriores, comentários sobre temas a excluir e o pedido de geração de questões.
@@ -723,6 +803,10 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
 - No chat: registrar o texto do aluno exatamente como ele escreveu, sem corrigir, resumir nem completar; nunca registrar como do aluno algo que ele não disse.
 - Ao tratar uma conversa, ampliar as fichas (não reescrevê-las do zero), separando o geral do específico do edital.
 - Materiais: conteúdo curto vai no corpo da mensagem (o site renderiza Markdown e fórmulas); material para baixar, guardar ou imprimir vai em **PDF bem diagramado**, gerado na máquina do aluno (pt-BR, fórmulas renderizadas) e conferido antes do envio; `.md` só quando o cliente não puder gerar PDF. Nunca instalar programas na máquina do aluno sem perguntar.
+- Listas de fixação:
+  - criar quando houver uma lacuna que pede prática (em regra, de 5 a 15 questões, das mais simples às mais difíceis), preferindo questões que o aluno ainda não viu;
+  - levar a sério os avisos de questão respondida recentemente;
+  - reabrir só quando a lista não estiver fresca na memória do aluno (em regra, pelo menos 3 semanas depois da conclusão) e explicar isso ao aluno se ele pedir antes.
 
 ### 10.6 Modelo de persona (`persona-modelo.md`)
 
@@ -776,9 +860,10 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
   - chat (§6.12): numeração sequencial; ordem (`em_resposta_a` obrigatório havendo mensagem do aluno pendente, recusa de número inexistente ou que não é o mais recente, iniciativa só sem pendências, idempotência verificada antes da ordem); idempotência (mesma chave não duplica; chave com outro conteúdo → 409); origem pela via; uma conversa aberta por edital; mensagem após encerramento abre nova conversa; mensagens sem resposta (inclusive em conversa encerrada); mensagens novas para o aluno (ignora origem `agente`, zera ao abrir a página); tratamento só de conversa encerrada; edital sem professor e arquivado; troca de professor (herança e perda de acesso); privacidade (outros alunos, outros professores e admin não veem);
   - materiais: limite de tamanho, URL de envio (uso único, expiração, limpeza sob demanda), cabeçalhos de download (`attachment`, `octet-stream`, `nosniff`), anexo a mensagem, edição, exclusão (arquivo apagado só sem outro uso);
   - `atividade_recente`: conteúdo e restrição ao edital vinculado.
+  - listas de fixação (§6.13): livre visível na hora e tarefa só após a publicação; avisos de questão respondida recentemente, em fila ou em outra lista; reserva fora de sessões abertas (inclusive a cota de revisão), de erros e simulados, e seu fim; resolução na ordem, com gabarito imediato, sair e voltar, conclusão automática e sessão que não é encerrada por outras; tentativas na fila de revisão, no ciclo e no pacote; reabertura só pelo professor, nova execução que não é tarefa; edição antes e depois de o aluno começar; arquivar (execução interrompida) e desarquivar; regras de exclusão; questão anulada; permissões e troca de professor.
 - Migrações: banco na revisão anterior com dados → migração → dados intactos; backup automático criado antes de migrar e ausente em banco novo ou já atualizado; falha na cópia impede a migração.
 - API e MCP: listagem de ferramentas por papel; fluxo completo de correção via MCP; fluxo "Conversar agora" com os servidores do aluno e do professor (autoria, origem, idempotência em nova tentativa, encerramento, tratamento).
-- Web: fluxo de sessão aberta e de simulado (testes de rota com HTMX); chat (envio, atualização periódica, encerrar, marcar como tratada) e materiais (envio, download, exclusão).
+- Web: fluxo de sessão aberta e de simulado (testes de rota com HTMX); listas de fixação (criação a partir do banco e do editor de correção, resolução, placar, avisos e páginas que mostram tipos de sessão); chat (envio, atualização periódica, encerrar, marcar como tratada) e materiais (envio, download, exclusão).
 
 ---
 
@@ -792,6 +877,7 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
 - App nativo.
 - Histórico de versões de resumos e fichas.
 - Estado de rascunho de questões.
+- Listas de fixação: reabertura pelo próprio aluno; nota própria da lista; resolução de listas pelo agente em nome do aluno.
 - Chat: professor "online" permanente; processos locais que esperam mensagens ou disparam o agente por script; envio de arquivos pelo aluno; controle de tipo de arquivo; edição ou exclusão de mensagens; encerramento automático de conversas.
 
 ---
@@ -871,6 +957,17 @@ Decisões da v0.5 (chat com o professor, 16/11/2026):
 - Na conversa, o professor consulta os dados do aluno no edital: fichas, estatísticas e a nova ferramenta `atividade_recente`.
 - Backup automático do banco antes de aplicar migrações; migrações de preferência só aditivas, com teste a partir da revisão anterior com dados.
 
+Decisões da v0.6 (listas de fixação, 16/11/2026):
+
+- Lista de fixação: questões do banco do edital, em ordem definida pelo professor, para o aluno fixar um tema (§6.13).
+- Livre (disponível na hora, o aluno abre quando quiser) ou tarefa de uma correção, em tudo análoga às perguntas abertas: invisível até a publicação, cobrada no pacote dos ciclos seguintes, sem bloquear nada e sem nota própria.
+- Resolução como sessão aberta (gabarito imediato), na ordem da lista, podendo sair e voltar; conclusão automática quando todas as questões têm resposta.
+- Reabertura só com a anuência do professor, que cria uma nova execução; a skill orienta esperar até a lista não estar fresca na memória do aluno.
+- Questão respondida recentemente, em fila ou já em outra lista: aviso ao professor, sem bloquear a criação.
+- Questões de lista pendente ficam reservadas, fora de sessões abertas, de erros e simulados.
+- Título e descrição sempre editáveis; questões e ordem só até o aluno começar; arquivar a qualquer momento; excluir só antes de o aluno começar (tarefa, só com a correção em elaboração).
+- Criação também pela web: a partir do banco de questões e do editor de correção.
+
 ---
 
 ## 15. Pendências
@@ -900,3 +997,9 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     5. MCP (ferramentas por papel e prompt `conversar`).
     6. Web (chat com atualização periódica, materiais, avisos, pendências).
     7. Skill (menu, "Conversar agora", "Tratar conversa encerrada" no fluxo 1, "Ver pendências", instruções base) e teste de ponta a ponta com os dois servidores MCP.
+11. **Listas de fixação** (§6.13), em etapas, cada uma com seus testes:
+    1. Migração `0003`, só com tabelas novas (`lista_fixacao`, `lista_fixacao_questao`, `execucao_lista`), teste a partir da `0002` com dados e ensaio numa cópia do banco real.
+    2. Serviços: listas, execuções, reserva na seleção, avisos, sessão `fixacao`, tarefa na correção, pacote, `atividade_recente`, pendências e `status`.
+    3. REST e MCP.
+    4. Web: aluno (listas, sessão de lista, placar, avisos) e professor (criação a partir do banco e do editor de correção, página da lista). Revisar todos os pontos que enumeram tipos de sessão (templates, rótulos, filtros, contagens), que hoje só conhecem `aberta`, `erros` e `simulado`.
+    5. Skill (fluxos 1, 2 e 3, "Ver pendências", instruções base) e teste de ponta a ponta.
