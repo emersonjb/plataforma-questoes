@@ -6,3 +6,5 @@ dados/
 *.db
 *.db-wal
 *.db-shm
+# backups gerados por `python -m app.cli backup`
+*.tar.gz
