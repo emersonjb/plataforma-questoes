@@ -722,6 +722,7 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
 - Fórmulas em LaTeX com `\(...\)` (inline) e `\[...\]` (bloco), preferidos a `$`, para evitar conflito com valores em R$.
 - No chat: registrar o texto do aluno exatamente como ele escreveu, sem corrigir, resumir nem completar; nunca registrar como do aluno algo que ele não disse.
 - Ao tratar uma conversa, ampliar as fichas (não reescrevê-las do zero), separando o geral do específico do edital.
+- Materiais: conteúdo curto vai no corpo da mensagem (o site renderiza Markdown e fórmulas); material para baixar, guardar ou imprimir vai em **PDF bem diagramado**, gerado na máquina do aluno (pt-BR, fórmulas renderizadas) e conferido antes do envio; `.md` só quando o cliente não puder gerar PDF. Nunca instalar programas na máquina do aluno sem perguntar.
 
 ### 10.6 Modelo de persona (`persona-modelo.md`)
 

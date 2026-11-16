@@ -59,14 +59,35 @@ primeira devolve.
 
 ## Materiais
 
-Só o professor envia arquivos; o aluno não envia. Cada material tem arquivo, nome e descrição.
+Só o professor envia arquivos; o aluno não envia. Cada material tem arquivo, nome e descrição. O aluno sempre
+**baixa** o material (o site nunca o abre no navegador), muitas vezes no celular.
 
-- Arquivo de texto que você mesmo escreveu (.md, .csv, .txt):
+### Que formato usar
+
+1. **Conteúdo curto** (uma explicação, um quadro, uma fórmula): escreva no corpo da mensagem. O site já mostra
+   Markdown, tabelas e fórmulas renderizados; não precisa de anexo.
+2. **Material para baixar, guardar ou imprimir** (resumo, mapa de estudo, lista de exercícios): **PDF bem
+   diagramado**, gerado nesta máquina.
+   - Ferramentas, conforme o que houver: `pandoc` com `--pdf-engine=xelatex` ou `lualatex` (fórmulas LaTeX
+     nativas); ou HTML + CSS (fórmulas em MathML, por exemplo com `pandoc --mathml`) impresso por um navegador
+     headless (`google-chrome --headless --print-to-pdf=<saida.pdf> <arquivo.html>`).
+   - Em pt-BR, com título, data, fonte legível, fórmulas renderizadas, tabelas que caibam na página e sumário
+     quando for longo. `nome_arquivo` terminando em `.pdf`.
+   - Arquivos de trabalho numa pasta temporária, nunca nas pastas do aluno.
+   - **Confira o PDF antes de enviar:** abra-o ou leia o texto extraído e verifique páginas, acentos e fórmulas.
+3. **Sem shell ou sem ferramenta de PDF:** envie `.md` com `conteudo_texto` e avise o aluno de que o arquivo é
+   texto.
+
+Nunca instale programas na máquina do aluno sem perguntar antes.
+
+### Como enviar
+
+- Arquivo em disco (o PDF), com shell no cliente: `preparar_material` **sem conteúdo** devolve `url_envio`.
+  Envie com `curl -F arquivo=@<caminho> <instancia><url_envio>` (`instancia` vem do `config.toml`). A URL vale
+  uma vez, por 15 minutos, e não precisa de token.
+- Texto que você mesmo escreveu (.md, .csv, .txt):
   `preparar_material(edital_id, nome, nome_arquivo, descricao_md, conteudo_texto=...)`.
-- Arquivo pequeno em outro formato, sem shell: `conteudo_base64`.
-- Arquivo em disco, com shell no cliente: `preparar_material` **sem conteúdo** devolve `url_envio`. Envie com
-  `curl -F arquivo=@<caminho> <instancia><url_envio>` (`instancia` vem do `config.toml`). A URL vale uma vez,
-  por 15 minutos, e não precisa de token.
+- Arquivo pequeno, sem shell: `conteudo_base64`.
 
 Anexe o `id` à resposta do turno, ou deixe o material só na área de materiais do edital.
 
