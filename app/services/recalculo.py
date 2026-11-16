@@ -36,6 +36,17 @@ def recalcular_questao(db: Session, questao: Questao) -> dict[str, int]:
     agendador = revisao.criar_agendador(db) if alunos else None
     for aluno_id in alunos:
         revisao.reconstruir_cartao(db, aluno_id, questao, agendador)
+
+    if questao.anulada:
+        # Lista de fixação em andamento cuja única pendência era esta questão: conclui agora (§6.13.3).
+        from app.services import listas
+
+        for sessao in db.scalars(
+            select(Sessao)
+            .join(SessaoQuestao, SessaoQuestao.sessao_id == Sessao.id)
+            .where(SessaoQuestao.questao_id == questao.id, Sessao.tipo == "fixacao", Sessao.status == "em_andamento")
+        ):
+            listas.apos_resposta(db, sessao)
     db.flush()
     return {"tentativas": len(tentativas), "simulados": len(simulados), "cartoes": len(alunos)}
 

@@ -42,6 +42,19 @@
 </div>
 {% endif %}
 
+{% if d.listas_de_fixacao %}
+<h2>Listas de fixação</h2>
+<div class="cartao">
+  <p class="pequeno fraco">Tarefas desta correção: resolva como uma sessão de estudo, com o gabarito a cada questão.</p>
+  <ul class="lista">
+    {% for x in d.listas_de_fixacao %}
+    <li class="linha entre"><a href="/listas/{{ x.id }}"><strong>{{ x.titulo }}</strong></a>
+      <span class="pequeno">{{ x.total_questoes }} questão(ões) · {{ {"a_fazer": "a fazer", "em_andamento": "em andamento", "concluida": "concluída", "interrompida": "interrompida", "arquivada": "arquivada"}.get(x.situacao, x.situacao) }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 {% if d.resumos_professor %}
 <h2>Resumos do professor</h2>
 {% for rp in d.resumos_professor %}

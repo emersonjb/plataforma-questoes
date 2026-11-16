@@ -9,7 +9,7 @@
 
 {% for s in sessoes_em_andamento %}
 <div class="alerta info linha entre">
-  <span>{{ {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado"}[s.tipo] }} em andamento · {{ titulos.get(s.edital_id, "") }}</span>
+  <span>{{ {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado", "fixacao": "Lista de fixação"}.get(s.tipo, "Sessão") }} em andamento · {{ titulos.get(s.edital_id, "") }}</span>
   <a class="botao" href="/sessoes/{{ s.id }}">Continuar</a>
 </div>
 {% endfor %}
@@ -20,6 +20,9 @@
   {% endfor %}
   {% if p.mensagens_novas_do_professor %}
   <div class="alerta ok linha entre"><span>{{ p.mensagens_novas_do_professor }} mensagem(ns) nova(s) do professor · {{ e.titulo }}</span><a class="botao" href="/editais/{{ e.id }}/conversa">Ler</a></div>
+  {% endif %}
+  {% if p.listas_a_fazer %}
+  <div class="alerta info linha entre"><span>{{ p.listas_a_fazer|length }} lista(s) de fixação a fazer{% if p.listas_a_fazer|selectattr("tarefa")|list %} (com tarefa){% endif %} · {{ e.titulo }}</span><a class="botao" href="/editais/{{ e.id }}/listas">Fazer</a></div>
   {% endif %}
   {% if p.perguntas_a_responder %}
   <div class="alerta info linha entre"><span>{{ p.perguntas_a_responder }} pergunta(s) aberta(s) a responder · {{ e.titulo }}</span><a class="botao" href="/revisoes">Responder</a></div>

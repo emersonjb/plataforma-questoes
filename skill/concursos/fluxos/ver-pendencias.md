@@ -2,7 +2,8 @@
 
 1. No servidor do aluno: `status`. Mostre, por edital: ciclo atual e quando fecha, ciclos aguardando correção,
    correções publicadas ainda não lidas, perguntas abertas a responder, revisões vencidas, recursos pendentes
-   e `mensagens_novas_do_professor` (respostas deixadas pelo site; o aluno lê na página da conversa).
+   `mensagens_novas_do_professor` (respostas deixadas pelo site; o aluno lê na página da conversa) e
+   `listas_a_fazer` (listas de fixação a resolver no site; `tarefa` indica as que vieram de uma correção).
 2. Mostre os `pedidos_pendentes` do aluno.
 3. Para cada professor configurado em `config.toml`, no servidor dele: `pendencias`.
    - **Pedidos de ajuda** feitos pela web a esse professor: pergunte ao aluno se deve aceitar e use

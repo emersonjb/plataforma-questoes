@@ -1,4 +1,4 @@
-# Fluxo 7 — Criar professor
+# Fluxo 8 — Criar professor
 
 1. Pergunte o **nome** do professor e, com base em `persona-modelo.md`, só os campos principais: tom, nível de
    detalhe, estilo de explicação e alguma instrução livre. Use os valores do modelo para o resto.

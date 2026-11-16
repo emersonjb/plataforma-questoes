@@ -30,6 +30,7 @@ from app.services import (
     editais,
     estatisticas,
     fichas,
+    listas,
     pedidos,
     permissoes,
     questoes,
@@ -145,6 +146,16 @@ def pendencias_do_aluno(db: Session, aluno: Conta) -> dict[str, Any]:
                 "fila_revisao": revisao.fila(db, aluno.id, edital),
                 "recursos_pendentes": len(recursos.listar(db, aluno, edital_id=edital.id, status="pendente")),
                 "conversa_aberta": {"id": aberta.id, "numero": aberta.numero} if aberta else None,
+                "listas_a_fazer": [
+                    {
+                        "id": x.id,
+                        "titulo": x.titulo,
+                        "tarefa": x.correcao_id is not None and listas.execucao_pendente(x).numero == 1,
+                        "total_questoes": len(x.itens),
+                        "respondidas": listas.placar(db, listas.execucao_pendente(x))["respondidas"],
+                    }
+                    for x in listas.a_fazer(db, aluno, edital)
+                ],
                 "mensagens_novas_do_professor": chat.novas_do_professor(db, edital),
             }
         )
@@ -183,12 +194,15 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
 
     grupos: dict[str, list[dict[str, Any]]] = {g: [] for g in GRUPOS}
     anuladas, discursivas = [], []
-    for t in _tentativas_do_ciclo(db, ciclo):
+    do_ciclo = _tentativas_do_ciclo(db, ciclo)
+    origem_lista = listas.origem_das_sessoes(db, {t.sessao_id for t in do_ciclo if t.sessao.tipo == "fixacao"})
+    for t in do_ciclo:
         q = t.questao
         textos.extend(questoes.textos_da_questao(q))
         item = {
             "tentativa_id": t.id,
             "sessao_tipo": t.sessao.tipo,
+            "lista": origem_lista.get(t.sessao_id),
             "respondida_em": t.respondida_em,
             "resposta": t.resposta,
             "duvidosa": t.duvidosa,
@@ -286,6 +300,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
         "respostas_abertas": respostas,
         "discursivas": discursivas,
         "recursos_pendentes": pendentes,
+        "listas_de_fixacao": listas.para_pacote(db, ciclo),
         "notas_anteriores": {**notas, "discursivas": discursivas_anteriores},
         "ficha_geral": fichas.ler_geral(db, professor, aluno_id),
         "ficha_edital": fichas.ler_edital(db, professor, edital.id),
@@ -531,6 +546,7 @@ def correcao_dict(db: Session, conta: Conta, c: Correcao, detalhada: bool = True
         for k in sorted(c.comentarios, key=lambda k: (k.ordem, k.id))
     ]
     d["resumos_professor"] = [resumos.resumo_professor_dict(db, conta, rp) for rp in c.resumos_professor]
+    d["listas_de_fixacao"] = [listas.lista_dict(db, conta, x) for x in listas.da_correcao(db, c)]
     d["avaliacoes"] = {
         "resumos": [
             {"id": r.id, "titulo": r.titulo, "nota": r.nota, "feedback_md": r.feedback_md}

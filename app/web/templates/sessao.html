@@ -3,7 +3,7 @@
 {% block titulo %}Sessão · Concursos{% endblock %}
 {% block conteudo %}
 <div class="linha entre">
-  <span class="pequeno fraco">{{ "Revisão de erros" if sessao.tipo == "erros" else "Sessão de estudo" }} · {{ sessao.edital.titulo }}</span>
+  <span class="pequeno fraco">{% if sessao.tipo == "fixacao" %}Lista de fixação{% if lista %}: <a href="/listas/{{ lista.id }}">{{ lista.titulo }}</a>{% endif %}{% elif sessao.tipo == "erros" %}Revisão de erros{% else %}Sessão de estudo{% endif %} · {{ sessao.edital.titulo }}</span>
   <span class="pequeno"><strong>{{ estado.respondidas }}</strong>/{{ estado.total }} · <span class="selo ok">{{ estado.acertos }}</span> <span class="selo erro">{{ estado.erros }}</span></span>
 </div>
 {% for a in sessao.avisos %}{% if loop.last and not tentativa and estado.respondidas == 0 %}<div class="alerta aviso">{{ a.mensagem }}</div>{% endif %}{% endfor %}
@@ -49,14 +49,22 @@
 
 {% else %}
 {# ---------------------------------------------------------------- resumo #}
+{% if sessao.tipo == "fixacao" %}
+<h1>{{ "Lista concluída" if sessao.status != "em_andamento" else "Lista em andamento" }}</h1>
+{% if lista and eh_aluno and sessao.status != "em_andamento" %}<p class="fraco">As questões que você errou voltam sozinhas pela fila de revisão. Para refazer a lista, peça ao professor.</p>{% endif %}
+{% else %}
 <h1>{{ "Sessão encerrada" if sessao.status != "em_andamento" else "Lote concluído" }}</h1>
+{% endif %}
 <div class="numeros">
   <div class="numero"><b>{{ estado.respondidas }}</b><span>respondidas</span></div>
   <div class="numero"><b>{{ estado.acertos }}</b><span>acertos</span></div>
   <div class="numero"><b>{{ estado.erros }}</b><span>erros</span></div>
   <div class="numero"><b>{{ (estado.acertos / estado.respondidas)|pct if estado.respondidas else "—" }}</b><span>aproveitamento</span></div>
+  {% if estado.anuladas %}<div class="numero"><b>{{ estado.anuladas }}</b><span>anuladas</span></div>{% endif %}
+  {% if estado.pendentes %}<div class="numero"><b>{{ estado.pendentes }}</b><span>discursivas aguardando correção</span></div>{% endif %}
 </div>
-{% if eh_aluno and sessao.status == "em_andamento" %}
+{% if lista %}<div class="acoes"><a class="botao secundario" href="/listas/{{ lista.id }}">Voltar à lista</a></div>{% endif %}
+{% if eh_aluno and sessao.status == "em_andamento" and sessao.tipo != "fixacao" %}
 <div class="acoes">
   <form method="post" action="/sessoes/{{ sessao.id }}/continuar" class="inline" style="flex:1">
     <input type="hidden" name="csrf" value="{{ csrf }}">

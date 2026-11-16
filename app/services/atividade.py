@@ -23,7 +23,7 @@ from app.db.models import (
     ResumoProfessor,
     Tentativa,
 )
-from app.services import assets, editais, permissoes, questoes
+from app.services import assets, editais, listas, permissoes, questoes
 from app.services.erros import Invalido
 
 LIMITE_PADRAO = 20
@@ -75,6 +75,7 @@ def recente(
         q = q.where(Tentativa.questao_id.in_(select(QuestaoNo.questao_id).where(QuestaoNo.no_id.in_(ids))))
     tentativas = list(db.scalars(q.order_by(Tentativa.respondida_em.desc(), Tentativa.id.desc()).limit(_limite(limite))))
     anteriores = _comentarios_anteriores(db, edital.id, list({t.questao_id for t in tentativas}))
+    origem_lista = listas.origem_das_sessoes(db, {t.sessao_id for t in tentativas if t.sessao.tipo == "fixacao"})
     textos: list[str | None] = []
     itens = []
     for t in tentativas:
@@ -84,6 +85,7 @@ def recente(
                 "tentativa_id": t.id,
                 "respondida_em": t.respondida_em,
                 "sessao_tipo": t.sessao.tipo,
+                "lista": origem_lista.get(t.sessao_id),
                 "resposta": t.resposta,
                 "resultado": t.resultado,
                 "duvidosa": t.duvidosa,

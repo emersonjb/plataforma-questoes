@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Listas de fixação · Concursos{% endblock %}
+{% block conteudo %}
+{% set rotulos = {"a_fazer": ("aviso", "a fazer"), "em_andamento": ("aviso", "em andamento"), "concluida": ("ok", "concluída"), "interrompida": ("", "interrompida"), "arquivada": ("", "arquivada")} %}
+<h1>Listas de fixação</h1>
+{% if edital %}<p class="fraco"><a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a></p>{% endif %}
+{% if conta.papel == "aluno" %}
+<p class="ajuda">Listas que o professor montou para fixar um tema. Resolva como uma sessão de estudo: o gabarito aparece a cada questão, e você pode sair e voltar quando quiser.</p>
+{% endif %}
+{% for e, itens in grupos %}
+{% if not edital %}<h2>{{ e.titulo }}</h2>{% endif %}
+{% if conta.papel == "professor" %}
+<div class="acoes" style="margin-bottom:.6rem">
+  <a class="botao secundario" href="/editais/{{ e.id }}/questoes">Nova lista (marcar questões no banco)</a>
+</div>
+{% endif %}
+<div class="cartao">
+  {% if itens %}
+  <ul class="lista">
+    {% for x in itens %}
+    {% set ultima = x.execucoes[-1] if x.execucoes else none %}
+    <li class="linha entre">
+      <div>
+        <a href="/listas/{{ x.id }}"><strong>{{ x.titulo }}</strong></a>
+        {% if x.tarefa %}<span class="selo">tarefa{% if x.correcao %} · ciclo {{ x.correcao.ciclo_numero }}{% endif %}</span>{% endif %}
+        <span class="selo {{ rotulos[x.situacao][0] }}">{{ rotulos[x.situacao][1] }}</span>
+        {% if conta.papel == "professor" and not x.visivel_ao_aluno %}<span class="selo aviso">aparece com a publicação</span>{% endif %}
+        <br><span class="pequeno fraco">{{ x.total_questoes }} questão(ões)
+          {% if ultima and ultima.placar.respondidas %} · {{ ultima.placar.respondidas }}/{{ ultima.placar.total }} respondidas · {{ ultima.placar.acertos }} acerto(s){% endif %}
+          {% if x.execucoes|length > 1 %} · execução {{ ultima.numero }}{% endif %}</span>
+      </div>
+      {% if conta.papel == "aluno" and x.situacao in ("a_fazer", "em_andamento") %}
+      <form method="post" action="/listas/{{ x.id }}/iniciar" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="botao" type="submit">{{ "Continuar" if x.situacao == "em_andamento" else "Começar" }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="fraco">{% if conta.papel == "aluno" %}Nenhuma lista ainda. O professor cria listas quando percebe um tema a fixar.{% else %}Nenhuma lista neste edital.{% endif %}</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="fraco">Nenhum edital.</p>
+{% endfor %}
+{% endblock %}

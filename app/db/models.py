@@ -567,3 +567,66 @@ class LeituraChat(Base):
     edital_id: Mapped[int] = mapped_column(ForeignKey("edital.id"), primary_key=True)
     conta_id: Mapped[int] = mapped_column(ForeignKey("conta.id"), primary_key=True)
     ultimo_numero_lido: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# --------------------------------------------------------------------------- listas de fixação (SPEC §6.13)
+# Só tabelas novas: a feature não altera nenhuma tabela existente (`sessao.tipo` ganha o valor `fixacao`).
+
+
+class ListaFixacao(Base):
+    __tablename__ = "lista_fixacao"
+    id: Mapped[int] = _pk()
+    criado_em: Mapped[datetime] = _criado()
+    edital_id: Mapped[int] = _fk("edital.id", index=True)
+    professor_id: Mapped[int] = _fk("conta.id")
+    titulo: Mapped[str] = mapped_column(String(255))
+    descricao_md: Mapped[str] = mapped_column(Text, default="")
+    correcao_id: Mapped[int | None] = mapped_column(ForeignKey("correcao.id"), index=True)  # nulo: lista livre
+    arquivada: Mapped[bool] = mapped_column(Boolean, default=False)
+    arquivada_em: Mapped[datetime | None]
+    atualizado_em: Mapped[datetime] = mapped_column(UTCDateTime, default=agora, onupdate=agora)
+
+    edital: Mapped[Edital] = relationship()
+    correcao: Mapped[Correcao | None] = relationship()
+    itens: Mapped[list[ListaFixacaoQuestao]] = relationship(
+        back_populates="lista", cascade="all, delete-orphan", order_by="ListaFixacaoQuestao.ordem"
+    )
+    execucoes: Mapped[list[ExecucaoLista]] = relationship(
+        back_populates="lista", cascade="all, delete-orphan", order_by="ExecucaoLista.numero"
+    )
+
+
+class ListaFixacaoQuestao(Base):
+    __tablename__ = "lista_fixacao_questao"
+    lista_id: Mapped[int] = mapped_column(ForeignKey("lista_fixacao.id"), primary_key=True)
+    questao_id: Mapped[int] = mapped_column(ForeignKey("questao.id"), primary_key=True, index=True)
+    ordem: Mapped[int]
+
+    lista: Mapped[ListaFixacao] = relationship(back_populates="itens")
+    questao: Mapped[Questao] = relationship()
+
+
+class ExecucaoLista(Base):
+    __tablename__ = "execucao_lista"
+    __table_args__ = (
+        UniqueConstraint("lista_id", "numero", name="uq_execucao_lista_numero"),
+        # No máximo uma execução pendente por lista.
+        Index(
+            "uq_execucao_lista_pendente",
+            "lista_id",
+            unique=True,
+            sqlite_where=text("status IN ('disponivel', 'em_andamento')"),
+        ),
+    )
+    id: Mapped[int] = _pk()
+    criado_em: Mapped[datetime] = _criado()
+    lista_id: Mapped[int] = _fk("lista_fixacao.id", index=True)
+    numero: Mapped[int]
+    status: Mapped[str] = mapped_column(String(16), default="disponivel")  # disponivel | em_andamento | concluida | interrompida
+    liberada_por: Mapped[int] = _fk("conta.id")
+    sessao_id: Mapped[int | None] = mapped_column(ForeignKey("sessao.id"), index=True)
+    iniciada_em: Mapped[datetime | None]
+    concluida_em: Mapped[datetime | None]
+
+    lista: Mapped[ListaFixacao] = relationship(back_populates="execucoes")
+    sessao: Mapped[Sessao | None] = relationship()

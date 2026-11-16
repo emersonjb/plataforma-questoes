@@ -1,4 +1,4 @@
-# Fluxo 4 — Incluir novo edital
+# Fluxo 5 — Incluir novo edital
 
 1. **Receba** o edital (arquivo ou texto). Pergunte se há provas anteriores, temas a excluir, se o aluno quer
    que você gere questões e qual o intervalo do ciclo de correção (em dias; padrão 7).

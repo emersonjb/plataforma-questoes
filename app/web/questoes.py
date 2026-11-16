@@ -10,7 +10,7 @@ from markupsafe import escape
 
 from app.config import get_settings
 from app.markdown import renderizar_bloco
-from app.services import assets, editais, permissoes, questoes
+from app.services import assets, editais, listas, permissoes, questoes
 from app.services.erros import ErroDominio, Invalido
 from app.web.comum import Csrf, Db, Leitor, ProfessorWeb, erro_de_formulario, novo_router, redirecionar, render
 from app.web.editais import _nos_planos
@@ -74,13 +74,28 @@ def listar(
     tipo: str = "",
     texto: str = "",
     cursor: str | None = None,
+    correcao_id: str = "",
+    lista_id: str = "",
 ):
     ctx = _base(db, conta, edital_id)
     itens, proximo = questoes.listar(
         db, conta, edital_id, no_id=int(no_id) if no_id else None, tipo=tipo or None, texto=texto, cursor=cursor, limite=20
     )
+    editaveis = []
+    if ctx["vinculado"]:  # listas que ainda aceitam questões novas (o aluno não começou)
+        editaveis = [x for x in listas.listar(db, conta, edital_id, incluir_arquivadas=False) if not listas.comecada(x)]
     return render(
-        request, "questoes.html", questoes=itens, proximo=proximo, no_id=int(no_id) if no_id else None, tipo=tipo, texto=texto, **ctx
+        request,
+        "questoes.html",
+        questoes=itens,
+        proximo=proximo,
+        no_id=int(no_id) if no_id else None,
+        tipo=tipo,
+        texto=texto,
+        listas_editaveis=editaveis,
+        correcao_id=int(correcao_id) if correcao_id.isdigit() else None,
+        lista_id=int(lista_id) if lista_id.isdigit() else None,
+        **ctx,
     )
 
 

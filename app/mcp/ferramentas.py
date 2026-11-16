@@ -19,6 +19,7 @@ from app.services import (
     editais,
     estatisticas,
     fichas,
+    listas,
     materiais,
     pedidos,
     permissoes,
@@ -120,7 +121,8 @@ def _edital_detalhe(db: Session, conta: Conta, edital) -> dict[str, Any]:
 @ferramenta(
     "status",
     ALUNO,
-    "Pendências do aluno, seus editais e professores vinculados; por edital, a conversa aberta e as mensagens novas do professor.",
+    "Pendências do aluno, seus editais e professores vinculados; por edital, a conversa aberta, as mensagens novas do "
+    "professor e as listas de fixação a fazer.",
     leitura=True,
 )
 def _status(db, conta, a):
@@ -784,6 +786,92 @@ def _excluir_material(db, conta, a):
 )
 def _atividade_recente(db, conta, a):
     return atividade.recente(db, conta, a["edital_id"], a.get("questao_id"), a.get("no_id"), a.get("limite"))
+
+
+# =========================================================================== listas de fixação (§6.13)
+
+
+def _lista_com_avisos(db, conta, lista):
+    return {"lista": listas.lista_dict(db, conta, lista), "avisos": listas.avisos(db, lista)}
+
+
+@ferramenta(
+    "criar_lista_fixacao",
+    PROF,
+    "Cria uma lista de fixação para o aluno do edital: questões do banco do edital, na ordem em que ele vai "
+    "resolvê-las (como numa sessão aberta, com gabarito imediato). Sem `correcao_id`, é livre e aparece na hora; "
+    "com `correcao_id` de uma correção em elaboração, é tarefa dela e aparece com a publicação. As questões ficam "
+    "reservadas (fora das sessões comuns e simulados) até a lista ser concluída. Devolve `avisos` sobre questões "
+    "respondidas recentemente, na fila de revisão ou já em outra lista: não bloqueiam, mas pese-os.",
+    _obj(
+        {
+            "edital_id": INT,
+            "titulo": STR,
+            "descricao_md": MD,
+            "questoes": _lista(INT, "Ids das questões, na ordem da lista (1 a 200)"),
+            "correcao_id": INT,
+        },
+        ["edital_id", "titulo", "questoes"],
+    ),
+)
+def _criar_lista(db, conta, a):
+    lista = listas.criar(db, conta, a["edital_id"], a["titulo"], a.get("descricao_md"), a["questoes"], a.get("correcao_id"))
+    return _lista_com_avisos(db, conta, lista)
+
+
+@ferramenta(
+    "editar_lista_fixacao",
+    PROF,
+    "Edita uma lista: título e descrição sempre; `questoes` substitui a lista inteira, só antes de o aluno começar; "
+    "`arquivada` tira a lista das pendências do aluno (uma execução pendente é interrompida) ou a devolve.",
+    _obj({"lista_id": INT, "titulo": STR, "descricao_md": MD, "questoes": _lista(INT), "arquivada": BOOL}, ["lista_id"]),
+)
+def _editar_lista(db, conta, a):
+    lista = listas.editar(
+        db, conta, a["lista_id"], titulo=a.get("titulo"), descricao_md=a.get("descricao_md"),
+        questoes_ids=a.get("questoes"), arquivada=a.get("arquivada"),
+    )  # fmt: skip
+    return _lista_com_avisos(db, conta, lista)
+
+
+@ferramenta(
+    "excluir_lista_fixacao",
+    PROF,
+    "Exclui uma lista que o aluno ainda não começou (tarefa, só com a correção em elaboração). Depois disso, arquive.",
+    _obj({"lista_id": INT}, ["lista_id"]),
+)
+def _excluir_lista(db, conta, a):
+    listas.excluir(db, conta, a["lista_id"])
+    return {"id": a["lista_id"], "excluida": True}
+
+
+@ferramenta(
+    "reabrir_lista_fixacao",
+    PROF,
+    "Libera a lista de novo para o aluno (nova execução, que não é tarefa). Só reabra quando a lista não estiver "
+    "fresca na memória dele (em regra, 3 semanas ou mais desde a conclusão): a resposta traz há quantos dias foi.",
+    _obj({"lista_id": INT}, ["lista_id"]),
+)
+def _reabrir_lista(db, conta, a):
+    execucao, dias = listas.reabrir(db, conta, a["lista_id"])
+    return {"execucao": listas.execucao_dict(db, execucao), "dias_desde_a_conclusao_anterior": dias}
+
+
+@ferramenta(
+    "listar_listas_fixacao",
+    PROF,
+    "Listas de fixação do edital: situação, tarefa ou livre, execuções e placar. Com `lista_id`, só aquela lista, "
+    "com as questões (e gabarito) e os avisos.",
+    _obj({"edital_id": INT, "lista_id": INT}, ["edital_id"]),
+    leitura=True,
+)
+def _listar_listas(db, conta, a):
+    if a.get("lista_id"):
+        lista = listas.obter(db, conta, a["lista_id"])
+        if lista.edital_id != a["edital_id"]:
+            raise Invalido("A lista não pertence a este edital")
+        return listas.lista_dict(db, conta, lista, detalhada=True)
+    return {"itens": [listas.lista_dict(db, conta, x) for x in listas.listar(db, conta, a["edital_id"])]}
 
 
 def do_papel(papel: str) -> list[Ferramenta]:

@@ -7,7 +7,7 @@ from fastapi import Form, Request
 from fastapi.responses import HTMLResponse
 from markupsafe import escape
 
-from app.services import editais, permissoes, recursos, revisao, sessoes, simulado
+from app.services import editais, listas, permissoes, recursos, revisao, sessoes, simulado
 from app.services.erros import Conflito, ErroDominio, Invalido
 from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, novo_router, redirecionar, render
 from app.web.editais import _nos_planos
@@ -125,6 +125,7 @@ def sessao_pagina(request: Request, db: Db, conta: Leitor, sessao_id: int, q: st
         recurso=recurso,
         eh_aluno=eh_aluno,
         pendentes=estado["total"] - estado["respondidas"],
+        lista=listas.lista_da_sessao(db, sessao),
     )
 
 

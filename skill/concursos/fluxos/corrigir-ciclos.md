@@ -37,6 +37,12 @@ dos ciclos anteriores pendentes do mesmo edital.
 5. `avaliar` (em lote): todos os `resumos_do_aluno`, `respostas_abertas` e `discursivas` do pacote.
 6. Para cada item de `recursos_pendentes`: `responder_recurso`.
 7. `adicionar_resumo_professor` com perguntas abertas sobre os pontos fracos do ciclo (um ou dois resumos).
+   Se um ponto fraco pedir **prática**, gere questões (fluxo 3) e crie uma lista de fixação como **tarefa desta
+   correção**: `criar_lista_fixacao(edital_id, titulo, descricao_md, questoes, correcao_id)`. Ela aparece para o
+   aluno com a publicação, como as perguntas abertas. Para retirá-la antes de publicar, `excluir_lista_fixacao`.
+   No pacote, `listas_de_fixacao` mostra as listas concluídas no ciclo (com placar), as tarefas ainda pendentes
+   e as em andamento; as tentativas feitas numa lista trazem `lista`. Comente-as como as demais e, na mensagem
+   geral, lembre a tarefa pendente se houver.
 8. Reescreva as fichas: `escrever_ficha_edital` e `escrever_ficha_geral`, com as versões lidas no pacote.
 9. `publicar_correcao(correcao_id, mensagem_geral_md)`. A mensagem geral abre a correção: um parágrafo no tom
    da persona, com o balanço do ciclo e o que priorizar no próximo.

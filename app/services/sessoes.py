@@ -263,6 +263,8 @@ def continuar(
     sessao = _do_aluno(db, aluno, sessao_id)
     if sessao.tipo == "simulado":
         raise Invalido("Simulados não podem ser continuados")
+    if sessao.tipo == "fixacao":
+        raise Invalido("Listas de fixação têm questões definidas pelo professor: não recebem lote novo")
     if sessao.status != "em_andamento":
         raise Conflito("A sessão já foi encerrada", "sessao_encerrada")
     if sessao.tipo == "aberta":
@@ -330,6 +332,10 @@ def responder(
     db.add(tentativa)
     db.flush()
     revisao.reconstruir_cartao(db, aluno.id, questao)
+    if sessao.tipo == "fixacao":
+        from app.services import listas
+
+        listas.apos_resposta(db, sessao)  # conclui a execução quando a última questão é respondida
     return tentativa
 
 
@@ -337,6 +343,8 @@ def encerrar(db: Session, aluno: Conta, sessao_id: int) -> Sessao:
     sessao = _do_aluno(db, aluno, sessao_id)
     if sessao.tipo == "simulado":
         raise Invalido("Use o envio final do simulado")
+    if sessao.tipo == "fixacao":
+        raise Invalido("A lista termina sozinha quando todas as questões forem respondidas; você pode sair e voltar quando quiser")
     if sessao.status == "em_andamento":
         sessao.status, sessao.encerrada_em = "encerrada", agora()
         db.flush()
@@ -394,6 +402,8 @@ def sessao_dict(db: Session, sessao: Sessao, detalhada: bool = True) -> dict[str
         "respondidas": len(tentativas),
         "acertos": sum(1 for t in tentativas.values() if t.resultado == "acerto"),
         "erros": sum(1 for t in tentativas.values() if t.resultado in ("erro", "branco")),
+        "anuladas": sum(1 for t in tentativas.values() if t.resultado == "anulada"),
+        "pendentes": sum(1 for t in tentativas.values() if t.resultado == "pendente"),
     }
     if detalhada:
         itens = []

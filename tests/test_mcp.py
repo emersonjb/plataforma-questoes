@@ -75,9 +75,11 @@ def test_ferramentas_e_prompts_dependem_do_papel(mcp_cliente, nova_conta):
             "escrever_ficha_edital", "estatisticas_aluno", "buscar_questoes", "importar_questoes", "criar_questoes",
             "editar_questao", "alterar_gabarito", "anular_questao", "enviar_imagem", "criar_texto_base", "editar_arvore",
             "ler_conversa", "registrar_resposta", "encerrar_conversa", "marcar_conversa_tratada", "preparar_material",
-            "listar_materiais", "editar_material", "excluir_material", "atividade_recente"} <= fp  # fmt: skip
+            "listar_materiais", "editar_material", "excluir_material", "atividade_recente", "criar_lista_fixacao",
+            "editar_lista_fixacao", "excluir_lista_fixacao", "reabrir_lista_fixacao", "listar_listas_fixacao"} <= fp  # fmt: skip
     assert not {"criar_edital", "status", "cadastrar_professor", "registrar_mensagem"} & fp
-    assert not {"pacote_correcao", "criar_questoes", "registrar_resposta", "marcar_conversa_tratada", "preparar_material"} & fa
+    assert not {"pacote_correcao", "criar_questoes", "registrar_resposta", "marcar_conversa_tratada", "preparar_material",
+                "criar_lista_fixacao", "reabrir_lista_fixacao"} & fa
     assert {p["name"] for p in aluno.rpc("prompts/list")["prompts"]} == {"menu", "corrigir", "conversar", "novo_edital", "gerar_questoes", "editar_persona"}
     assert {p["name"] for p in prof.rpc("prompts/list")["prompts"]} == {"corrigir_ciclo"}
     texto = prof.rpc("prompts/get", {"name": "corrigir_ciclo"})["messages"][0]["content"]["text"]
@@ -239,3 +241,37 @@ def test_conversar_agora_com_os_dois_servidores(mcp_cliente, db, nova_conta):
     assert "_erro" in aluno.chamar("marcar_conversa_tratada", conversa_id=conversa_id)  # ferramenta só do professor
     st = aluno.chamar("status")["editais"][0]
     assert st["conversa_aberta"] is None and st["mensagens_novas_do_professor"] == 0  # respostas via agente não contam
+
+
+def test_lista_de_fixacao_via_mcp(mcp_cliente, db, nova_conta):
+    """Professor cria lacuna → questões → lista; o aluno resolve; o professor vê o resultado e só reabre depois."""
+    tempo.congelar(T0)
+    c = fabrica.cenario(db, nova_conta)
+    eid = c["edital"].id
+    aluno, prof = Mcp(mcp_cliente, c["token_aluno"]), Mcp(mcp_cliente, c["token_prof"])
+    criadas = prof.chamar("criar_questoes", edital_id=eid, questoes=[fabrica.ce(c["nos"]["2"], f"Fixação {i}") for i in range(3)])["criadas"]
+    ids = [q["id"] for q in criadas]
+
+    r = prof.chamar("criar_lista_fixacao", edital_id=eid, titulo="Atos vinculados", descricao_md="Depois da conversa.", questoes=ids)
+    lid = r["lista"]["id"]
+    assert r["avisos"] == [] and not r["lista"]["tarefa"]
+    assert "_erro" in prof.chamar("criar_lista_fixacao", edital_id=eid, titulo="X", questoes=[999999])
+    st = aluno.chamar("status")["editais"][0]
+    assert [x["id"] for x in st["listas_a_fazer"]] == [lid]
+
+    h = {"Authorization": f"Bearer {c['token_aluno']}"}
+    s = mcp_cliente.post(f"/api/v1/listas/{lid}/iniciar", headers=h).json()
+    for q in ids:
+        mcp_cliente.post(f"/api/v1/sessoes/{s['id']}/respostas", json={"questao_id": q, "resposta": "E"}, headers=h)
+    detalhe = prof.chamar("listar_listas_fixacao", edital_id=eid, lista_id=lid)
+    assert detalhe["situacao"] == "concluida" and detalhe["execucoes"][0]["placar"]["erros"] == 3
+    assert {m["tipo"] for a in detalhe["avisos"] for m in a["motivos"]} >= {"respondida_recentemente"}
+    assert prof.chamar("atividade_recente", edital_id=eid)["tentativas"][0]["lista"]["id"] == lid
+    assert aluno.chamar("status")["editais"][0]["listas_a_fazer"] == []
+
+    tempo.congelar(T0 + timedelta(days=21))
+    reaberta = prof.chamar("reabrir_lista_fixacao", lista_id=lid)
+    assert reaberta["execucao"]["numero"] == 2 and reaberta["dias_desde_a_conclusao_anterior"] == 21
+    assert "lista_comecada" in prof.chamar("editar_lista_fixacao", lista_id=lid, questoes=ids[:1])["_erro"]
+    assert prof.chamar("editar_lista_fixacao", lista_id=lid, arquivada=True)["lista"]["situacao"] == "arquivada"
+    assert "lista_comecada" in prof.chamar("excluir_lista_fixacao", lista_id=lid)["_erro"]

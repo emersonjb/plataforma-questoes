@@ -1,4 +1,4 @@
-# Fluxo 6 — Escolher ou trocar o professor de um edital
+# Fluxo 7 — Escolher ou trocar o professor de um edital
 
 1. No servidor do aluno: `status` → escolha o edital. Mostre o professor atual, se houver.
 2. Liste os professores de `config.toml`. O aluno escolhe um, ou cria outro (fluxo 8).

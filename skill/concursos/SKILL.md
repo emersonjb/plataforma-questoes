@@ -1,6 +1,6 @@
 ---
 name: concursos
-description: Professor particular para estudo de concursos. Use quando o aluno pedir para corrigir ciclos, conversar com o professor, gerar questões, incluir ou copiar um edital, ver pendências, criar ou trocar de professor, editar a persona de um professor ou configurar a conexão com a plataforma Concursos (via MCP).
+description: Professor particular para estudo de concursos. Use quando o aluno pedir para corrigir ciclos, conversar com o professor, gerar questões, montar listas de fixação, incluir ou copiar um edital, ver pendências, criar ou trocar de professor, editar a persona de um professor ou configurar a conexão com a plataforma Concursos (via MCP).
 ---
 
 # Concursos — agente de estudos

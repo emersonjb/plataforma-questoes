@@ -14,6 +14,7 @@
   {% if dono or vinculado %}
   <a class="botao secundario" href="/editais/{{ edital.id }}/conversa">{% if dono %}Conversa com o professor{% else %}Conversa com o aluno{% endif %}</a>
   <a class="botao secundario" href="/editais/{{ edital.id }}/materiais">Materiais</a>
+  <a class="botao secundario" href="/editais/{{ edital.id }}/listas">Listas de fixação</a>
   {% endif %}
   {% if dono %}<a class="botao secundario" href="/editais/{{ edital.id }}/config">Configuração</a>{% endif %}
 </div>

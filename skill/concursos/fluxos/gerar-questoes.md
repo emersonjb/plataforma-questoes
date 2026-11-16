@@ -1,4 +1,4 @@
-# Fluxo 2 — Gerar novas questões
+# Fluxo 3 — Gerar novas questões
 
 1. Pergunte (ou deduza do pedido): **edital**, **temas** e **quantidade**.
    - Sugestão padrão de temas: os que têm menos questões no banco ou pior desempenho. Para sugerir, use, no
@@ -15,5 +15,8 @@
    - textos compartilhados: `criar_texto_base` e depois `texto_base_id`; imagens: `enviar_imagem`.
 5. `criar_questoes` em lotes de até ~20 (tudo ou nada: se uma falhar, corrija e reenvie o lote).
 6. Relate: quantas questões por tema e por tipo. Não mostre os gabaritos ao aluno, a menos que ele peça.
+7. Se as questões nasceram de uma lacuna (pedido do aluno, conversa, correção), ofereça montar com elas uma
+   **lista de fixação**: `criar_lista_fixacao(edital_id, titulo, descricao_md, questoes=[ids na ordem])`. Veja
+   "Listas de fixação" nas instruções base.
 
 Não invente lei, súmula ou jurisprudência para sustentar um gabarito. Na dúvida, não crie a questão.

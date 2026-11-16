@@ -129,6 +129,32 @@
   </form>
 </details>
 
+<h2 id="listas">Listas de fixação</h2>
+{% set lf = p.listas_de_fixacao %}
+{% if lf.concluidas_no_ciclo or lf.tarefas_pendentes or lf.em_andamento %}
+<div class="cartao">
+  <ul class="lista">
+    {% for x in lf.concluidas_no_ciclo %}<li><a href="/listas/{{ x.lista_id }}">{{ x.titulo }}</a> · concluída no ciclo{% if x.tarefa %} (tarefa){% endif %} · {{ x.placar.acertos }}/{{ x.placar.total }} acertos</li>{% endfor %}
+    {% for x in lf.tarefas_pendentes %}<li><a href="/listas/{{ x.lista_id }}">{{ x.titulo }}</a> · <span class="selo aviso">tarefa pendente</span> (correção do ciclo {{ x.correcao_ciclo_numero }}) · {{ x.placar.respondidas }}/{{ x.placar.total }} respondidas</li>{% endfor %}
+    {% for x in lf.em_andamento %}{% if not x.tarefa %}<li><a href="/listas/{{ x.lista_id }}">{{ x.titulo }}</a> · em andamento · {{ x.placar.respondidas }}/{{ x.placar.total }} respondidas</li>{% endif %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
+<div class="cartao">
+  <p class="pequeno fraco">Tarefas desta correção: aparecem para o aluno quando ela for publicada, como as perguntas abertas.</p>
+  {% for x in (cor.listas_de_fixacao if cor else []) %}
+  <div class="linha entre">
+    <span><a href="/listas/{{ x.id }}">{{ x.titulo }}</a> · {{ x.total_questoes }} questão(ões)</span>
+    <form method="post" action="/listas/{{ x.id }}/excluir" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/ciclos/{{ ciclo.id }}/corrigir#listas">
+      <button class="botao perigo" type="submit">Retirar</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% if cor %}<div class="acoes"><a class="botao secundario" href="/editais/{{ edital.id }}/questoes?correcao_id={{ cor.id }}">Criar lista como tarefa desta correção</a></div>
+  {% else %}<p class="fraco">Inicie a correção para criar tarefas.</p>{% endif %}
+</div>
+
 <h2>Publicar</h2>
 <form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/publicar" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">

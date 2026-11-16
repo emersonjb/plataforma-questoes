@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import opcoes_nos, rotulo_tipo %}
+{% from "_macros.html" import opcoes_nos, rotulo_tipo, campo_md %}
 {% block titulo %}Questões · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
 <p class="pequeno"><a href="/editais/{{ edital.id }}">← {{ edital.titulo }}</a></p>
@@ -23,13 +23,38 @@
       </select></div>
     <div><label for="texto">Texto do enunciado</label><input type="search" id="texto" name="texto" value="{{ texto }}"></div>
   </div>
+  {% if correcao_id %}<input type="hidden" name="correcao_id" value="{{ correcao_id }}">{% endif %}
+  {% if lista_id %}<input type="hidden" name="lista_id" value="{{ lista_id }}">{% endif %}
   <div class="acoes"><button class="botao secundario" type="submit">Filtrar</button></div>
 </form>
+{% if vinculado %}
+<form method="post" action="/editais/{{ edital.id }}/listas/nova" id="form-lista">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="voltar" value="{{ request.url.path }}?{{ request.url.query }}">
+<details class="cartao" {% if correcao_id or lista_id %}open{% endif %}>
+  <summary>Lista de fixação com as questões marcadas</summary>
+  {% if correcao_id %}<div class="alerta info">A lista será <strong>tarefa da correção em elaboração</strong> e aparecerá para o aluno quando ela for publicada.</div>{% endif %}
+  <p class="ajuda">Marque as questões abaixo. Elas entram na ordem em que aparecem aqui; a ordem pode ser ajustada depois, na página da lista. Questões respondidas recentemente geram avisos, mas podem entrar.</p>
+  <label class="opcao"><input type="radio" name="acao" value="criar" {% if not lista_id %}checked{% endif %}> Criar uma lista nova</label>
+  <label for="lista_titulo">Título</label>
+  <input type="text" id="lista_titulo" name="titulo">
+  {{ campo_md("descricao_md", "Descrição (objetivo da lista)", "", 3, id="lista_descricao") }}
+  {% if correcao_id %}<input type="hidden" name="correcao_id" value="{{ correcao_id }}">{% endif %}
+  {% if listas_editaveis %}
+  <label class="opcao"><input type="radio" name="acao" value="adicionar" {% if lista_id %}checked{% endif %}> Acrescentar a uma lista que o aluno ainda não começou</label>
+  <select name="lista_id" aria-label="Lista">
+    {% for x in listas_editaveis %}<option value="{{ x.id }}" {% if x.id == lista_id %}selected{% endif %}>{{ x.titulo }} ({{ x.itens|length }} questões)</option>{% endfor %}
+  </select>
+  {% endif %}
+  <div class="acoes"><button class="botao" type="submit">Salvar lista com as marcadas</button></div>
+</details>
+{% endif %}
 <div class="cartao">
   {% if questoes %}
   <ul class="lista">
     {% for q in questoes %}
     <li>
+      {% if vinculado %}<input type="checkbox" name="questoes" value="{{ q.id }}" aria-label="Marcar a questão {{ q.id }}" {% if q.anulada %}disabled{% endif %}>{% endif %}
       <a href="/questoes/{{ q.id }}"><strong>#{{ q.id }}</strong></a>
       <span class="selo">{{ rotulo_tipo(q.tipo) }}</span>
       {% if q.anulada %}<span class="selo erro">anulada</span>{% endif %}
@@ -41,5 +66,6 @@
   </ul>
   {% else %}<p class="fraco">Nenhuma questão encontrada.</p>{% endif %}
 </div>
-{% if proximo %}<a class="botao secundario" href="?no_id={{ no_id or '' }}&tipo={{ tipo }}&texto={{ texto|urlencode }}&cursor={{ proximo }}">Próxima página</a>{% endif %}
+{% if vinculado %}</form>{% endif %}
+{% if proximo %}<a class="botao secundario" href="?no_id={{ no_id or '' }}&tipo={{ tipo }}&texto={{ texto|urlencode }}&cursor={{ proximo }}{% if correcao_id %}&correcao_id={{ correcao_id }}{% endif %}{% if lista_id %}&lista_id={{ lista_id }}{% endif %}">Próxima página</a>{% endif %}
 {% endblock %}

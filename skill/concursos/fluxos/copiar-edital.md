@@ -1,4 +1,4 @@
-# Fluxo 5 — Copiar um edital existente
+# Fluxo 6 — Copiar um edital existente
 
 1. No servidor do aluno: `listar_editais(busca=...)`. Mostre os candidatos (título, banca, órgão, dono).
 2. `ver_edital` do escolhido, para o aluno conferir temas e regras.

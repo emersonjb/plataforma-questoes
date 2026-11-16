@@ -47,6 +47,15 @@ Grave-a antes de mostrar, **sem** `em_resposta_a`.
 Nunca faça as duas gravações na mesma leva de chamadas de ferramenta: a resposta depende do número que a
 primeira devolve.
 
+## Listas de fixação na conversa
+
+- Se a conversa revelar uma lacuna que pede **prática**, ofereça uma lista de fixação: gere as questões
+  (fluxo 3) e chame `criar_lista_fixacao` **sem** `correcao_id` (lista livre, aparece na hora em "Listas").
+  Avise o aluno na resposta do turno.
+- Se o aluno pedir para **refazer** uma lista, veja `listar_listas_fixacao` e quando ela foi concluída. Só reabra
+  (`reabrir_lista_fixacao`) quando ela já não estiver fresca na memória dele (em regra, 3 semanas ou mais). Antes
+  disso, explique o porquê: refazer cedo mede memória de curto prazo, e os erros já voltam pela fila de revisão.
+
 ## Quando algo falha
 
 - **Erro de rede ou resposta perdida:** tente de novo **com a mesma chave**. Se a gravação anterior tinha dado

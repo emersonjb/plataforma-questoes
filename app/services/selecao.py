@@ -5,10 +5,20 @@ import random
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import CartaoRevisao, Edital, NoEdital, Questao, QuestaoNo, Tentativa
+from app.db.models import (
+    CartaoRevisao,
+    Edital,
+    ExecucaoLista,
+    ListaFixacao,
+    ListaFixacaoQuestao,
+    NoEdital,
+    Questao,
+    QuestaoNo,
+    Tentativa,
+)
 from app.services import editais
 from app.tempo import como_utc
 
@@ -28,6 +38,21 @@ class Selecao:
         return [q for q, _ in self.itens]
 
 
+def reservadas_por_listas(edital_id: int) -> Select:
+    """Questões de listas de fixação não arquivadas com execução pendente (SPEC §6.13.5, regra 0 de §6.3.1).
+    Inclui tarefas ainda não publicadas: o aluno deve encontrar as questões pela primeira vez na lista."""
+    return (
+        select(ListaFixacaoQuestao.questao_id)
+        .join(ListaFixacao, ListaFixacao.id == ListaFixacaoQuestao.lista_id)
+        .join(ExecucaoLista, ExecucaoLista.lista_id == ListaFixacao.id)
+        .where(
+            ListaFixacao.edital_id == edital_id,
+            ListaFixacao.arquivada.is_(False),
+            ExecucaoLista.status.in_(("disponivel", "em_andamento")),
+        )
+    )
+
+
 def candidatas(
     db: Session,
     edital: Edital,
@@ -40,10 +65,15 @@ def candidatas(
     """Ids das questões elegíveis: do edital, não anuladas, dos tipos permitidos e classificadas em
     algum tema não `excluido` dentro da seleção (`nos` inclui as subárvores; None = todo o edital,
     caso em que questões sem classificação também entram). `excluir_subarvores` recorta partes da
-    seleção (usado pelas unidades residuais do simulado)."""
+    seleção (usado pelas unidades residuais do simulado). Questões reservadas por listas de fixação
+    pendentes nunca entram (regra 0)."""
     todos = todos_os_nos if todos_os_nos is not None else editais.nos_do_edital(db, edital.id)
     fora = editais.ids_efetivamente_excluidos(todos)
-    q = select(Questao.id).where(Questao.edital_id == edital.id, Questao.anulada.is_(False))
+    q = select(Questao.id).where(
+        Questao.edital_id == edital.id,
+        Questao.anulada.is_(False),
+        Questao.id.not_in(reservadas_por_listas(edital.id)),
+    )
     if tipos:
         q = q.where(Questao.tipo.in_(tipos))
     if nos is None:

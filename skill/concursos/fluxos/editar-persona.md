@@ -1,4 +1,4 @@
-# Fluxo 8 — Editar persona de um professor
+# Fluxo 9 — Editar persona de um professor
 
 1. Liste os professores de `config.toml` e pergunte qual editar.
 2. Leia o arquivo de persona e mostre os campos atuais.
