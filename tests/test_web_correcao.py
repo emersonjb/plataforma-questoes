@@ -123,6 +123,9 @@ def test_rest_de_correcao_e_fichas(cliente, db, nova_conta):
     ciclo_id = pend["editais"][0]["ciclos_aguardando_correcao"][0]["id"]
     assert cliente.get(f"/api/v1/ciclos/{ciclo_id}/pacote", headers=ta).status_code == 403
     pacote = cliente.get(f"/api/v1/ciclos/{ciclo_id}/pacote", headers=tp).json()
+    assert pacote["acertos_convictos_completos"] is False
+    url_completo = f"/api/v1/ciclos/{ciclo_id}/pacote?acertos_convictos_completos=true"
+    assert cliente.get(url_completo, headers=tp).json()["acertos_convictos_completos"] is True
     assert pacote["contagem"]["discursivas"] == 1 and len(pacote["resumos_do_aluno"]) == 1
     cor = cliente.post(f"/api/v1/ciclos/{ciclo_id}/correcao", json={}, headers=tp).json()
     assert cor["status"] == "em_elaboracao" and cor["faltando_avaliar"]["resumos"] == [resumo_id]

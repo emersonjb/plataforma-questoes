@@ -13,8 +13,8 @@ from app.services.erros import Invalido, NaoEncontrado
 from app.services.paginacao import paginar
 
 ORIGENS = ("prova_anterior", "professor")
-_CAMPOS_ORIGEM = ("origem_banca", "origem_orgao", "origem_cargo", "origem_ano", "origem_referencia")
-_CAMPOS_CONTEUDO = ("enunciado_md", "texto_base_id", "alternativas", "padrao_resposta_md", "origem", *_CAMPOS_ORIGEM)
+CAMPOS_ORIGEM = ("origem_banca", "origem_orgao", "origem_cargo", "origem_ano", "origem_referencia")
+_CAMPOS_CONTEUDO = ("enunciado_md", "texto_base_id", "alternativas", "padrao_resposta_md", "origem", *CAMPOS_ORIGEM)
 
 
 # --------------------------------------------------------------------------- serialização
@@ -44,7 +44,7 @@ def questao_dict(q: Questao, com_gabarito: bool = True, db: Session | None = Non
         "alternativas": q.alternativas,
         "anulada": q.anulada,
         "origem": q.origem,
-        **{c: getattr(q, c) for c in _CAMPOS_ORIGEM},
+        **{c: getattr(q, c) for c in CAMPOS_ORIGEM},
         "autor_professor_id": q.autor_professor_id,
         "copiada_de_questao_id": q.copiada_de_questao_id,
         "nos": [{"id": n.id, "codigo": n.codigo, "titulo": n.titulo} for n in q.nos],
@@ -172,7 +172,7 @@ def _normalizar_nova(db: Session, edital: Edital, dados: dict[str, Any]) -> tupl
     campos["padrao_resposta_md"] = _texto(dados.get("padrao_resposta_md"), "padrao_resposta_md", obrigatorio=False)
     campos["texto_base_id"] = _texto_base_valido(db, edital, dados.get("texto_base_id"))
     campos["origem"] = dados.get("origem")
-    for c in _CAMPOS_ORIGEM:
+    for c in CAMPOS_ORIGEM:
         campos[c] = dados.get(c)
     _validar_origem(campos)
     return campos, _nos_validos(db, edital, dados.get("nos"))
@@ -305,9 +305,9 @@ def editar(db: Session, professor: Conta, questao_id: int, mudancas: dict[str, A
         novos["padrao_resposta_md"] = _texto(mudancas["padrao_resposta_md"], "padrao_resposta_md", obrigatorio=False)
     if "texto_base_id" in mudancas:
         novos["texto_base_id"] = _texto_base_valido(db, q.edital, mudancas["texto_base_id"])
-    if "origem" in mudancas or any(c in mudancas for c in _CAMPOS_ORIGEM):
+    if "origem" in mudancas or any(c in mudancas for c in CAMPOS_ORIGEM):
         origem = {"origem": mudancas.get("origem", q.origem)}
-        for c in _CAMPOS_ORIGEM:
+        for c in CAMPOS_ORIGEM:
             origem[c] = mudancas.get(c, getattr(q, c))
         _validar_origem(origem)
         novos.update(origem)
@@ -497,7 +497,7 @@ def copiar_questao(
         padrao_resposta_md=origem.padrao_resposta_md,
         anulada=origem.anulada if manter_anulada else False,
         origem=origem.origem,
-        **{c: getattr(origem, c) for c in _CAMPOS_ORIGEM},
+        **{c: getattr(origem, c) for c in CAMPOS_ORIGEM},
         autor_professor_id=origem.autor_professor_id,
         copiada_de_questao_id=origem.id,
     )

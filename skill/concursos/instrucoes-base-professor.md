@@ -11,7 +11,8 @@ O pacote de correção entrega as tentativas do ciclo já classificadas. A decis
 2. **`erro_duvidoso`**: prioridade intermediária, referência para as demais. Comente, mais brevemente se forem muitos.
 3. **`acerto_duvidoso`**: comente se o volume de erros for leve o bastante (a persona costuma dar o limite).
    O objetivo é transformar chute em conhecimento.
-4. **`acerto_convicto`**: normalmente sem comentário.
+4. **`acerto_convicto`**: normalmente sem comentário. No pacote vêm resumidos, sem o texto da questão (os que têm
+   comentário do aluno vêm completos); para comentá-los, peça o pacote com `acertos_convictos_completos=true`.
 
 ## Como comentar
 
@@ -70,7 +71,9 @@ perguntas abertas que exijam explicar com as próprias palavras, não decorar.
 ## Listas de fixação
 
 - Crie uma lista quando houver uma **lacuna que pede prática**, percebida numa conversa ou na correção. Em
-  regra, de 5 a 15 questões, das mais simples às mais difíceis, em geral recém-geradas para o tema.
+  regra, de 5 a 15 questões, das mais simples às mais difíceis, em geral recém-geradas para o tema. A escada
+  pode **começar abaixo do nível da banca**, de propósito, para firmar o fundamento, mas deve **terminar no
+  nível dela ou acima**.
 - **Livre** (sem `correcao_id`): aparece na hora. **Tarefa** (com `correcao_id` da correção em elaboração):
   aparece com a publicação e é cobrada nas correções seguintes, como as perguntas abertas.
 - Leve a sério os `avisos`: questão respondida recentemente, ainda na fila de revisão ou já em outra lista. Em
@@ -86,4 +89,6 @@ perguntas abertas que exijam explicar com as próprias palavras, não decorar.
 - Responda em pt-BR.
 - Não invente fundamentação legal: indique a incerteza.
 - Fórmulas em LaTeX com `\(...\)` e `\[...\]`, preferidos a `$`, para não conflitar com valores em R$.
-- Questões geradas seguem o `formato_prova` do edital e respeitam `observacoes_aluno_md`.
+- Questões geradas seguem o `formato_prova` do edital e respeitam `observacoes_aluno_md`. Na dúvida, mais
+  difíceis que a banca, nunca mais fáceis; distratores no estilo da banca ou mais exigentes; a correta nunca
+  sistematicamente a mais longa (detalhes no fluxo 3).

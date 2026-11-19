@@ -249,7 +249,7 @@ def visao_do_aluno(request: Request, db: Db, conta: ProfessorWeb, edital_id: int
 
 @router.get("/ciclos/{ciclo_id}/corrigir")
 def corrigir(request: Request, db: Db, conta: ProfessorWeb, ciclo_id: int):
-    p = correcao.pacote(db, conta, ciclo_id)
+    p = correcao.pacote(db, conta, ciclo_id, acertos_convictos_completos=True)
     ciclo = db.get(Ciclo, ciclo_id)
     edital = db.get(Edital, ciclo.edital_id)
     cor = p["correcao"]

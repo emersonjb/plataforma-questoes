@@ -29,6 +29,8 @@ dos ciclos anteriores pendentes do mesmo edital.
 
 1. `pendencias` → confirme o `ciclo_id`. `pacote_correcao(ciclo_id)`.
    Leia a persona do professor, `instrucoes-base-professor.md` e as duas fichas que vêm no pacote.
+   Os `acerto_convicto` sem comentário do aluno vêm resumidos (sem o texto da questão). Só se a persona ou o
+   ciclo pedirem comentários neles, chame de novo com `acertos_convictos_completos=true`.
 2. `iniciar_correcao(ciclo_id)`. Se já existia uma em elaboração, ela é retomada: veja em
    `comentarios`, `avaliacoes` e `faltando_avaliar` o que já foi feito e continue dali.
 3. Decida o escopo pelas prioridades das instruções base e pela persona

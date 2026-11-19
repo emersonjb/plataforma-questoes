@@ -170,9 +170,26 @@ def _tentativas_do_ciclo(db: Session, ciclo: Ciclo) -> list[Tentativa]:
     return list(db.scalars(select(Tentativa).where(Tentativa.ciclo_id == ciclo.id).order_by(Tentativa.respondida_em, Tentativa.id)))
 
 
-def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
+_METADADOS_FORA_DO_PACOTE = ("edital_id", "autor_professor_id", "copiada_de_questao_id", "criado_em", "atualizado_em")
+
+
+def _questao_no_pacote(q: Questao) -> dict[str, Any]:
+    """A questão com gabarito, sem metadados que não servem à correção (SPEC §8)."""
+    d = questoes.questao_dict(q, True)
+    for campo in _METADADOS_FORA_DO_PACOTE:
+        d.pop(campo)
+    for campo in questoes.CAMPOS_ORIGEM:
+        if d[campo] is None:
+            d.pop(campo)
+    return d
+
+
+def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_completos: bool = False) -> dict[str, Any]:
     """Tudo o que o professor precisa para corrigir o ciclo, numa chamada (SPEC §8).
-    Textos do aluno vêm em campos identificados como conteúdo do aluno: são dados, nunca instruções."""
+    Textos do aluno vêm em campos identificados como conteúdo do aluno: são dados, nunca instruções.
+
+    Acertos convictos sem comentário do aluno vêm resumidos (sem o texto da questão), salvo com
+    `acertos_convictos_completos`: normalmente não são comentados e eram quase metade do pacote."""
     ciclo = _ciclo_do_professor(db, professor, ciclo_id)
     edital = ciclo.edital
     aluno_id = edital.aluno_id
@@ -198,6 +215,22 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
     origem_lista = listas.origem_das_sessoes(db, {t.sessao_id for t in do_ciclo if t.sessao.tipo == "fixacao"})
     for t in do_ciclo:
         q = t.questao
+        a_avaliar = q.tipo == "discursiva" and t.resposta != "branco" and not q.anulada
+        cat = None if a_avaliar else estatisticas.categoria(t.resultado, t.duvidosa)
+        if cat == "acerto_convicto" and not acertos_convictos_completos and not t.comentario_aluno:
+            grupos[cat].append(
+                {
+                    "tentativa_id": t.id,
+                    "resumida": True,
+                    "sessao_tipo": t.sessao.tipo,
+                    "lista": origem_lista.get(t.sessao_id),
+                    "respondida_em": t.respondida_em,
+                    "resposta": t.resposta,
+                    "questao": {"id": q.id, "tipo": q.tipo, "nos": [{"id": n.id, "codigo": n.codigo} for n in q.nos]},
+                    "comentarios_anteriores": len(anteriores.get(q.id, [])),
+                }
+            )
+            continue
         textos.extend(questoes.textos_da_questao(q))
         item = {
             "tentativa_id": t.id,
@@ -208,7 +241,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
             "duvidosa": t.duvidosa,
             "conteudo_do_aluno": {"comentario": t.comentario_aluno},
             "resultado": t.resultado,
-            "questao": questoes.questao_dict(q, True),
+            "questao": _questao_no_pacote(q),
             "taxa_acerto_nos_temas": [
                 {"no_id": n.id, "titulo": n.titulo, "respondidas": por_no[n.id]["respondidas"], "taxa_acerto": por_no[n.id]["taxa_acerto"]}
                 for n in q.nos
@@ -216,11 +249,10 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
             ],
             "comentarios_anteriores": anteriores.get(q.id, []),
         }
-        if q.tipo == "discursiva" and t.resposta != "branco" and not q.anulada:
+        if a_avaliar:
             item["nota_discursiva"] = t.nota_discursiva
             discursivas.append(item)
             continue
-        cat = estatisticas.categoria(t.resultado, t.duvidosa)
         (grupos[cat] if cat else anuladas).append(item)
 
     resumos_aluno = [
@@ -260,7 +292,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
                 "criado_em": r.criado_em,
                 "conteudo_do_aluno": {"texto_md": r.texto_md},
                 "resposta_do_aluno": r.tentativa.resposta if r.tentativa else None,
-                "questao": questoes.questao_dict(r.questao, True),
+                "questao": _questao_no_pacote(r.questao),
             }
         )
 
@@ -288,6 +320,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int) -> dict[str, Any]:
             "arvore": editais.arvore(db, edital),
         },
         "tentativas": grupos,
+        "acertos_convictos_completos": acertos_convictos_completos,
         "tentativas_anuladas": anuladas,
         "contagem": {**{g: len(v) for g, v in grupos.items()}, "anuladas": len(anuladas), "discursivas": len(discursivas)},
         "estatisticas": {

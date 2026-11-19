@@ -193,6 +193,36 @@ def test_fluxo_completo_de_correcao(db, c):
     assert p2["ficha_geral"]["versao"] == 1
 
 
+def test_pacote_resume_acertos_convictos(db, c):
+    q1, q2, q3, _, _ = c["qs"]
+    s = sessoes.criar_aberta(db, c["aluno"], c["edital"].id, quantidade=50)
+    sessoes.responder(db, c["aluno"], s.id, q1.id, "C")  # acerto convicto sem comentário
+    sessoes.responder(db, c["aluno"], s.id, q2.id, "C", comentario="pela regra do art. 37")  # com comentário
+    sessoes.responder(db, c["aluno"], s.id, q3.id, "E")  # erro convicto
+    db.commit()
+    tempo.congelar(T0 + timedelta(days=8))
+    ciclos.ciclo_atual(db, c["edital"])
+    ciclo1 = db.query(Ciclo).filter_by(edital_id=c["edital"].id, numero=1).one()
+
+    p = correcao.pacote(db, c["professor"], ciclo1.id)
+    assert p["acertos_convictos_completos"] is False and p["contagem"]["acerto_convicto"] == 2
+    resumida, completa = sorted(p["tentativas"]["acerto_convicto"], key=lambda t: "resumida" not in t)
+    assert resumida["resumida"] is True and resumida["questao"]["id"] == q1.id and resumida["resposta"] == "C"
+    assert resumida["questao"]["nos"] == [{"id": n.id, "codigo": n.codigo} for n in q1.nos]
+    assert "enunciado_md" not in resumida["questao"] and resumida["comentarios_anteriores"] == 0
+    assert "resumida" not in completa and completa["questao"]["enunciado_md"] == q2.enunciado_md  # o aluno comentou
+    assert completa["conteudo_do_aluno"]["comentario"] == "pela regra do art. 37"
+
+    erro = p["tentativas"]["erro_convicto"][0]["questao"]
+    assert erro["gabarito"] == q3.gabarito and erro["nos"] and erro["origem"]
+    assert not {"criado_em", "atualizado_em", "edital_id", "autor_professor_id", "copiada_de_questao_id"} & erro.keys()
+    assert all(erro[k] is not None for k in erro if k.startswith("origem_"))
+
+    tudo = correcao.pacote(db, c["professor"], ciclo1.id, acertos_convictos_completos=True)
+    assert tudo["acertos_convictos_completos"] is True
+    assert all("resumida" not in t and t["questao"]["enunciado_md"] for t in tudo["tentativas"]["acerto_convicto"])
+
+
 def test_ordem_de_publicacao_e_heranca_na_troca_de_professor(db, c, nova_conta):
     q1, q2 = c["qs"][0], c["qs"][1]
     _estudar(db, c, {q1.id: ("E", False)})

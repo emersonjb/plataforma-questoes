@@ -78,8 +78,9 @@ def listar_ciclos(edital_id: int, conta: ContaAtual, db: Db) -> dict:
 
 
 @router.get("/ciclos/{ciclo_id}/pacote", tags=["Ciclos e correção"], summary="Tudo o que o professor precisa para corrigir o ciclo")
-def pacote(ciclo_id: int, professor: Professor, db: Db) -> dict:
-    return correcao.pacote(db, professor, ciclo_id)
+def pacote(ciclo_id: int, professor: Professor, db: Db, acertos_convictos_completos: bool = False) -> dict:
+    """Acertos convictos sem comentário do aluno vêm resumidos, salvo com `acertos_convictos_completos=true`."""
+    return correcao.pacote(db, professor, ciclo_id, acertos_convictos_completos)
 
 
 class CorrecaoIn(BaseModel):
