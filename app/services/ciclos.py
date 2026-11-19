@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import exists, select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.db.models import Ciclo, Edital, Questao, Recurso, RespostaAberta, ResumoAluno, Tentativa
@@ -38,6 +39,29 @@ def _teve_atividade(db: Session, ciclo: Ciclo) -> bool:
     )
 
 
+def _garantir(db: Session, edital: Edital, numero: int, inicio: datetime, fuso) -> Ciclo:
+    """Cria o ciclo `numero` se ele ainda não existir e o devolve.
+
+    Duas requisições simultâneas podem materializar o mesmo ciclo (ex.: `status` do aluno e `pendencias`
+    do professor logo depois da virada). Um INSERT comum faria a segunda falhar na restrição única
+    (edital_id, numero); com ON CONFLICT DO NOTHING ela aguarda a trava de escrita e reaproveita o ciclo
+    que a primeira criou.
+    """
+    db.flush()
+    db.execute(
+        sqlite_insert(Ciclo.__table__)
+        .values(
+            edital_id=edital.id,
+            numero=numero,
+            inicio=inicio,
+            fim=meia_noite_apos(inicio, edital.ciclo_intervalo_dias, fuso),
+            status="aberto",
+        )
+        .on_conflict_do_nothing(index_elements=["edital_id", "numero"])
+    )
+    return db.scalars(select(Ciclo).where(Ciclo.edital_id == edital.id, Ciclo.numero == numero)).one()
+
+
 def materializar(db: Session, edital: Edital, momento: datetime | None = None) -> Ciclo:
     """Cria os ciclos que faltam até `momento`, fecha os terminados e devolve o ciclo aberto.
 
@@ -52,29 +76,11 @@ def materializar(db: Session, edital: Edital, momento: datetime | None = None) -
     fuso = config_global.fuso(db)
     ultimo = db.scalar(select(Ciclo).where(Ciclo.edital_id == edital.id).order_by(Ciclo.numero.desc()).limit(1))
     if ultimo is None:
-        inicio = edital.criado_em
-        ultimo = Ciclo(
-            edital_id=edital.id,
-            numero=1,
-            inicio=inicio,
-            fim=meia_noite_apos(inicio, edital.ciclo_intervalo_dias, fuso),
-            status="aberto",
-        )
-        db.add(ultimo)
-        db.flush()
+        ultimo = _garantir(db, edital, 1, edital.criado_em, fuso)
     while ultimo.fim <= momento:
         if ultimo.status == "aberto":
             ultimo.status = "aguardando_correcao" if _teve_atividade(db, ultimo) else "sem_atividade"
-        proximo = Ciclo(
-            edital_id=edital.id,
-            numero=ultimo.numero + 1,
-            inicio=ultimo.fim,
-            fim=meia_noite_apos(ultimo.fim, edital.ciclo_intervalo_dias, fuso),
-            status="aberto",
-        )
-        db.add(proximo)
-        db.flush()
-        ultimo = proximo
+        ultimo = _garantir(db, edital, ultimo.numero + 1, ultimo.fim, fuso)
     return ultimo
 
 

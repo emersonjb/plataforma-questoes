@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app import tempo
-from app.db.models import CartaoRevisao, Ciclo, Tentativa
+from app.db import sessao as db_sessao
+from app.db.models import CartaoRevisao, Ciclo, Edital, Tentativa
 from app.services import ciclos, correcao, editais, fichas, recursos, resumos, sessoes
 from app.services.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from tests import fabrica
@@ -62,6 +63,33 @@ def test_materializacao_de_ciclos_e_mudanca_de_intervalo(db, c):
     ]
     assert todos[1].inicio == c1.fim and todos[1].fim - todos[1].inicio == timedelta(days=3)  # novo intervalo
     assert atual.id == todos[3].id and atual.inicio <= tempo.agora() < atual.fim
+
+
+def test_materializacao_simultanea_nao_quebra(db, c, monkeypatch):
+    """Duas requisições materializando o mesmo ciclo ao mesmo tempo (ex.: `status` do aluno e `pendencias`
+    do professor logo após a virada): a que chega depois reaproveita o ciclo criado pela primeira."""
+    edital_id = c["edital"].id
+    ciclos.ciclo_atual(db, c["edital"])
+    db.commit()
+    tempo.congelar(datetime(2026, 3, 10, 12, tzinfo=UTC))  # o ciclo 1 terminou
+
+    original = ciclos._teve_atividade
+    disparou = []
+
+    def outra_requisicao_no_meio(sessao, ciclo):
+        # Esta requisição já leu o ciclo 1 como o último; outra cria o ciclo 2 e grava antes dela.
+        if not disparou:
+            disparou.append(True)
+            with db_sessao.transacao() as outra:
+                assert ciclos.ciclo_atual(outra, outra.get(Edital, edital_id)).numero == 2
+        return original(sessao, ciclo)
+
+    monkeypatch.setattr(ciclos, "_teve_atividade", outra_requisicao_no_meio)
+    with db_sessao.transacao() as esta:
+        atual = ciclos.ciclo_atual(esta, esta.get(Edital, edital_id))
+        assert atual.numero == 2
+    assert disparou
+    assert [(x.numero, x.status) for x in db.query(Ciclo).order_by(Ciclo.numero)] == [(1, "sem_atividade"), (2, "aberto")]
 
 
 def test_fluxo_completo_de_correcao(db, c):
