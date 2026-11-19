@@ -60,6 +60,11 @@ No máximo 2 por conversa. Ao tratar a conversa, anote o material na ficha do ed
 - Se a conversa revelar uma lacuna que pede **prática**, ofereça uma lista de fixação: gere as questões
   (fluxo 3) e chame `criar_lista_fixacao` **sem** `correcao_id` (lista livre, aparece na hora em "Listas").
   Avise o aluno na resposta do turno.
+- **Questões irmãs:** se o aluno disser que decorou questões, ou se você perceber nos dados consultados
+  (`atividade_recente`, `estatisticas_aluno`, fichas) acertos suspeitos de resposta decorada, monte uma lista de
+  irmãs livre, sem esperar pedido (veja "Questões irmãs" nas instruções base; as irmãs, pelo fluxo 3). No
+  máximo uma por conversa. Avise o aluno do objetivo, sem indicar as originais. Ao tratar a conversa, anote na
+  ficha do edital o vínculo entre originais e irmãs.
 - Se o aluno pedir para **refazer** uma lista, veja `listar_listas_fixacao` e quando ela foi concluída. Só reabra
   (`reabrir_lista_fixacao`) quando ela já não estiver fresca na memória dele (em regra, 3 semanas ou mais). Antes
   disso, explique o porquê: refazer cedo mede memória de curto prazo, e os erros já voltam pela fila de revisão.
@@ -131,4 +136,4 @@ Quando a conversa parecer concluída, ou o aluno se despedir, pergunte se ele qu
 
 ## Ao final
 
-Relate em uma linha: número da conversa, se foi encerrada e tratada, e os materiais enviados.
+Relate em uma linha: número da conversa, se foi encerrada e tratada, os materiais enviados e as listas criadas.

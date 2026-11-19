@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.7 · 19/11/2026
+Versão 0.8 · 19/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -55,6 +55,7 @@ Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 | **Material** | Arquivo enviado pelo professor ao aluno num edital, com nome e descrição; anexado a uma mensagem ou posto direto na área de materiais. |
 | **Lista de fixação** | Lista ordenada de questões do banco do edital que o professor monta para o aluno fixar um tema. *Livre* (disponível na hora) ou *tarefa* de uma correção (análoga às perguntas abertas). |
 | **Execução** | Cada vez que uma lista de fixação fica disponível para o aluno resolver. A primeira nasce com a lista; as seguintes, só quando o professor a reabre. |
+| **Questão irmã** | Questão nova que cobra o mesmo conceito de uma questão já vista muitas vezes pelo aluno, com outra aparência, para testar se ele aprendeu o conceito ou decorou a resposta. Vai para uma lista de fixação própria (§10.5). |
 | **Pedido de ajuda** | Solicitação do aluno a um professor para um edital. Ao ser aceito, vincula o professor ao edital. |
 | **Convite** | Código gerado pelo administrador que permite cadastro quando o cadastro aberto está desativado. |
 
@@ -491,6 +492,7 @@ Durante a conversa, o professor consulta os dados do aluno **naquele edital** (e
 - Lista ordenada de questões do banco do edital que o professor vinculado monta para o aluno, normalmente para fixar um tema em que percebeu uma lacuna, numa conversa ou na correção de um ciclo. As questões são as mesmas de qualquer sessão; muitas vezes o professor acabou de criá-las.
 - Tem título, descrição (Markdown, opcional: o objetivo da lista) e de 1 a 200 questões, sem repetição. Questões anuladas não entram. A escolha é explícita: questões de temas `excluido` podem entrar.
 - Privada entre o aluno dono e o professor vinculado (§4.4). Não é copiada com o edital. Na troca de professor, o novo herda as listas.
+- Uma lista de **questões irmãs** (§10.5) é uma lista de fixação comum: só o propósito e o tamanho mudam, por instrução da skill. O sistema não as distingue.
 
 #### 6.13.2 Livre ou tarefa
 
@@ -740,12 +742,12 @@ O **aceite de pedido de ajuda** é feito pelo agente com o token do professor:
 **Corrigir ciclo** (para cada ciclo pendente, em ordem cronológica):
 1. `pacote_correcao`; ler persona + instruções base + fichas.
 2. `iniciar_correcao` (ou retomar uma em elaboração).
-3. Decidir o escopo segundo §6.9 e a persona.
+3. Decidir o escopo segundo §6.9 e a persona. Procurar temas no zero (material de referência) e acertos suspeitos de resposta decorada (questões irmãs), pelos sinais de §10.5.
 4. Comentar tentativas (erro repetido → mais didático).
 5. Avaliar resumos, respostas abertas e discursivas (0–100 + feedback).
 6. Responder recursos pendentes (alterar gabarito/anular quando deferido).
-7. Escrever resumos do professor + perguntas abertas sobre os pontos fracos. Se a lacuna pedir prática, gerar questões e criar uma lista de fixação como tarefa da correção (`criar_lista_fixacao` com `correcao_id`).
-8. Reescrever as fichas.
+7. Escrever resumos do professor + perguntas abertas sobre os pontos fracos. Se a lacuna pedir prática, gerar questões e criar uma lista de fixação como tarefa da correção (`criar_lista_fixacao` com `correcao_id`). Se houver acertos suspeitos de resposta decorada, gerar as questões irmãs e criar com elas outra tarefa, a lista de irmãs (§10.5).
+8. Reescrever as fichas (na do edital, também o vínculo entre originais e irmãs).
 9. `publicar_correcao`.
 
 Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
@@ -766,7 +768,7 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
    4. só então mostrar ao aluno exatamente o texto registrado.
 
    Cada registro leva uma `chave_idempotencia` nova (ex.: `<data-hora do início>-<turno>-aluno` e `…-prof`). Numa falha, tentar de novo com a mesma chave. Se o erro for `fora_de_ordem`, reler com `ler_conversa`, mostrar ao aluno o que chegou e refazer a resposta. Se a plataforma não responder, avisar o aluno e pausar a conversa: nunca seguir conversando sem registrar.
-   Se a conversa revelar uma lacuna que pede prática, o professor pode gerar questões e criar uma lista de fixação livre, avisando o aluno. Reabrir uma lista, só a pedido do aluno e quando ela não estiver fresca (§10.5).
+   Se a conversa revelar uma lacuna que pede prática, o professor pode gerar questões e criar uma lista de fixação livre, avisando o aluno. Do mesmo modo, uma lista de irmãs livre, quando o aluno disser que decorou questões ou o professor perceber os sinais de §10.5 nos dados que consultou. Reabrir uma lista, só a pedido do aluno e quando ela não estiver fresca (§10.5).
 5. Ao final, perguntar se o aluno quer encerrar a conversa. Se sim, `encerrar_conversa` no **servidor do aluno** (fica registrado que o aluno encerrou); o professor nunca encerra por conta própria. Em seguida, oferecer *Tratar conversa encerrada* na hora, aproveitando o contexto; se o aluno recusar, ela fica para o fluxo 1.
 
 **Gerar novas questões:**
@@ -775,6 +777,7 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
 - distratores: imitar o modo como a banca constrói as alternativas erradas, ou ser mais exigentes, nunca mais fáceis; cada um plausível para quem estudou pela metade;
 - sem pistas na forma: a correta nunca sistematicamente a mais longa (no lote, mais longa só na proporção do acaso), nem a única com ressalvas ou eco do enunciado; o mesmo para itens certo/errado;
 - conferir o lote antes de enviar (comprimentos, distratores, dificuldade, gabarito);
+- questões irmãs: o mesmo conceito da original com outra aparência (outro caso concreto, outra redação, outra letra no gabarito; no certo/errado, o item invertido; um distrator da original pode virar a correta). Nunca paráfrase, que também se responde de memória. No nível da banca, sem escada;
 - ao final, oferecer uma lista de fixação com as questões recém-criadas.
 
 **Incluir novo edital:**
@@ -816,6 +819,15 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
   - criar quando houver uma lacuna que pede prática (em regra, de 5 a 15 questões, das mais simples às mais difíceis: pode começar abaixo do nível da banca, mas termina nele ou acima), preferindo questões que o aluno ainda não viu;
   - levar a sério os avisos de questão respondida recentemente;
   - reabrir só quando a lista não estiver fresca na memória do aluno (em regra, pelo menos 3 semanas depois da conclusão) e explicar isso ao aluno se ele pedir antes.
+- Questões irmãs (contra a resposta decorada): questões muito repetidas correm o risco de ser respondidas de memória. Para as que merecem, o professor gera irmãs (§10.4) e monta com elas uma lista de fixação própria, separada das listas comuns.
+  - Candidatas: acertos em questões que o aluno já viu várias vezes. No pacote, `sessao_tipo` `erros` ou `comentarios_anteriores` marcam questões já erradas; `atividade_recente(questao_id)` dá o histórico e a questão completa.
+  - Sinais (um forte ou dois juntos bastam): acerto em questão já errada e vista 3 vezes ou mais; acerta a repetida, mas vai mal nas inéditas do mesmo tema (o sinal mais forte); comentário do aluno que revela lembrança ("lembrei que era C", "já vi essa"); resposta fácil de guardar sem entender (resultado de conta, letra, prazo).
+  - Ficam de fora: questões vistas uma ou duas vezes; temas em que o aluno também acerta as inéditas; originais já testadas com acerto nas irmãs há pouco tempo (a ficha do edital registra).
+  - Tamanho: intensiva, até 20 questões, de 2 a 4 irmãs por original. Se as candidatas renderem menos de 5 irmãs, anotá-las na ficha do edital e juntar com as seguintes. No máximo uma lista de irmãs por correção ou conversa.
+  - Na correção, é tarefa dela; na conversa, livre, quando o aluno disser que decorou questões ou o professor perceber os sinais nos dados que consultou.
+  - Título `Questões irmãs — <tema>` (ou `Irmãs — ciclo N`, se misturar temas); a descrição explica o objetivo (ver se o aluno aprendeu o conceito, e não a questão), sem indicar as originais.
+  - Registro: na ficha do edital, cada original com suas irmãs (ex.: `Q123 → Q301, Q302 (ciclo 8)`), pois o sistema não guarda o vínculo. Na correção seguinte, irmã errada quer dizer conceito não aprendido: comentário franco e o tema volta aos pontos fracos; irmãs certas tiram a original de suspeita por um tempo.
+  - A original não é reapresentada fora da fila de revisão.
 
 ### 10.6 Modelo de persona (`persona-modelo.md`)
 
@@ -986,6 +998,14 @@ Decisões da v0.7 (pacote de correção enxuto e geração de questões, 19/11/2
 - Materialização de ciclos tolera requisições simultâneas (a segunda reaproveita o ciclo criado pela primeira).
 - Geração de questões: na dúvida, mais difíceis que a banca, nunca mais fáceis; distratores no estilo da banca ou mais exigentes; a alternativa correta nunca sistematicamente a mais longa, com conferência do lote antes do envio (§10.4). A escada de uma lista de fixação pode começar mais fácil que a banca, mas termina no nível dela ou acima.
 
+Decisões da v0.8 (questões irmãs, 19/11/2026):
+
+- Questões repetidas muitas vezes correm o risco de ser respondidas de memória. Para testar isso, o professor gera questões irmãs (mesmo conceito, outra aparência) das que julgar suspeitas, e não de todas, e monta com elas uma lista de fixação própria (§10.5).
+- Só skill, sem mudança no sistema: a lista de irmãs é uma lista de fixação comum, e o vínculo entre original e irmãs fica na ficha do edital.
+- Intensiva: até 20 questões, de 2 a 4 irmãs por original; com menos de 5 irmãs, as candidatas ficam anotadas para a próxima. No máximo uma por correção (tarefa) ou conversa (livre).
+- Na conversa, a lista de irmãs pode nascer por iniciativa do professor, e não só a pedido do aluno.
+- Limitação aceita por enquanto: o pacote não traz o número de tentativas anteriores. Uma questão com cartão que voltou numa sessão aberta, pela cota de revisão, e nunca foi comentada não aparece marcada. Se fizer falta, acrescentar essa contagem ao pacote.
+
 ---
 
 ## 15. Pendências
@@ -1021,3 +1041,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     3. REST e MCP.
     4. Web: aluno (listas, sessão de lista, placar, avisos) e professor (criação a partir do banco e do editor de correção, página da lista). Revisar todos os pontos que enumeram tipos de sessão (templates, rótulos, filtros, contagens), que hoje só conhecem `aberta`, `erros` e `simulado`.
     5. Skill (fluxos 1, 2 e 3, "Ver pendências", instruções base) e teste de ponta a ponta.
+12. **Questões irmãs** (§10.5): só skill (instruções base, fluxos 1, 2 e 3), sem mudança no sistema.

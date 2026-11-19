@@ -40,6 +40,10 @@ dos ciclos anteriores pendentes do mesmo edital.
    referência sem perguntar: `listar_materiais` para não repetir, PDF como no fluxo 2 e `preparar_material`
    direto na área de materiais do edital (não há mensagem de chat a que anexar). Os comentários desse tema
    podem ser mais curtos e remeter ao material.
+   Procure ainda acertos suspeitos de **resposta decorada** (veja "Questões irmãs" nas instruções base): entre os
+   acertos do ciclo, os de `sessao_tipo: "erros"` ou com `comentarios_anteriores`; para eles,
+   `atividade_recente(edital_id, questao_id=...)` dá o histórico e a questão completa. Confira na ficha do edital
+   as candidatas anotadas em ciclos anteriores e as originais já testadas.
 4. `adicionar_comentarios` (em lote) para as tentativas escolhidas. Erro repetido → mais didático.
 5. `avaliar` (em lote): todos os `resumos_do_aluno`, `respostas_abertas` e `discursivas` do pacote.
 6. Para cada item de `recursos_pendentes`: `responder_recurso`.
@@ -50,16 +54,23 @@ dos ciclos anteriores pendentes do mesmo edital.
    No pacote, `listas_de_fixacao` mostra as listas concluídas no ciclo (com placar), as tarefas ainda pendentes
    e as em andamento; as tentativas feitas numa lista trazem `lista`. Comente-as como as demais e, na mensagem
    geral, lembre a tarefa pendente se houver.
+   Se houver suspeitas de resposta decorada que rendam pelo menos 5 irmãs, gere as irmãs (fluxo 3, "Questões
+   irmãs") e crie com elas **outra** tarefa, a lista de irmãs (até 20 questões, separada da lista comum). Nas
+   tentativas de uma lista de irmãs de ciclo anterior, use a ficha para ligar cada irmã à original e comente
+   como nas instruções base.
 8. Reescreva as fichas: `escrever_ficha_edital` e `escrever_ficha_geral`, com as versões lidas no pacote.
    Na ficha do edital, anote os materiais de referência enviados (tema e data) e os temas no zero que ficaram
-   para depois.
+   para depois; os vínculos entre originais e irmãs, os resultados das irmãs e as candidatas que ficaram para
+   depois.
 9. `publicar_correcao(correcao_id, mensagem_geral_md)`. A mensagem geral abre a correção: um parágrafo no tom
    da persona, com o balanço do ciclo e o que priorizar no próximo. Se gerou material de referência, diga qual
-   (pelo nome), por que e em que ordem estudar: material primeiro, depois a lista de fixação, se houver.
+   (pelo nome), por que e em que ordem estudar: material primeiro, depois a lista de fixação, se houver. Se criou
+   lista de irmãs, explique em uma frase o objetivo (ver se ele aprendeu o conceito, e não só a questão), sem
+   indicar as originais.
 
 Se algo falhar no meio, nada se perde: a correção continua em elaboração e pode ser retomada pelo passo 2.
 
 ## Ao final
 
 Relate ao aluno, em poucas linhas: conversas tratadas e ciclos corrigidos por edital, quantos comentários, notas dadas, recursos
-respondidos, materiais de referência gerados e o principal ponto de atenção. Lembre que há perguntas abertas para responder na web.
+respondidos, materiais de referência gerados, listas de irmãs criadas (quantas questões) e o principal ponto de atenção. Lembre que há perguntas abertas para responder na web.

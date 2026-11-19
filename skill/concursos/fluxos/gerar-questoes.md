@@ -23,7 +23,8 @@
 8. Relate: quantas questões por tema e por tipo. Não mostre os gabaritos ao aluno, a menos que ele peça.
 9. Se as questões nasceram de uma lacuna (pedido do aluno, conversa, correção), ofereça montar com elas uma
    **lista de fixação**: `criar_lista_fixacao(edital_id, titulo, descricao_md, questoes=[ids na ordem])`. Veja
-   "Listas de fixação" nas instruções base.
+   "Listas de fixação" nas instruções base. Irmãs vão numa lista de irmãs própria (veja "Questões irmãs" nas
+   instruções base).
 
 Não invente lei, súmula ou jurisprudência para sustentar um gabarito. Na dúvida, não crie a questão.
 
@@ -73,6 +74,26 @@ detalhes para ficar exata, enquanto as erradas ficam curtas. Evite ativamente:
 - **Certo/errado:** o mesmo vale para itens. Itens certos não podem ser sistematicamente mais longos ou mais
   ressalvados que os errados, nem os errados os únicos com termos absolutos.
 
+### Questões irmãs: o mesmo conceito, outra aparência
+
+Quando as questões forem irmãs de uma original suspeita de resposta decorada (veja "Questões irmãs" nas
+instruções base), leia a original completa (`atividade_recente(edital_id, questao_id=...)`) e identifique **o
+conceito que ela cobra**. A irmã cobra esse mesmo conceito, mas não pode ser respondida por quem só lembra da
+original:
+
+- **Outra situação:** outro caso concreto, outros personagens, outros valores (numa conta, outro resultado).
+- **Outra redação:** enunciado e alternativas escritos do zero, sem reaproveitar frases da original.
+- **Outra letra no gabarito**, diferente da original.
+- **No certo/errado, inverta:** se o item original era certo, faça uma versão errada por um detalhe, e
+  vice-versa; ou cobre o mesmo ponto pelo lado oposto (a regra no lugar da exceção).
+- **Distrator vira correta:** quando couber, um distrator da original vira a resposta certa num caso em que ele
+  se aplica.
+- Duas irmãs da mesma original devem diferir também entre si (ângulos diferentes do conceito).
+
+**Paráfrase não é irmã:** trocar palavras mantendo caso, estrutura e gabarito ainda se responde de memória.
+Irmãs ficam **no nível da banca ou acima, sem escada**: o objetivo é testar, não ensinar. `nos`: os mesmos
+temas da original.
+
 ## Conferência
 
 Antes de cada `criar_questoes`, revise o lote inteiro:
@@ -85,3 +106,5 @@ Antes de cada `criar_questoes`, revise o lote inteiro:
 3. **Dificuldade:** compare com as questões reais lidas no passo 4. Se o lote ficou mais fácil, endureça-o
    (numa escada de fixação, confira que os últimos degraus chegam ao nível da banca).
 4. **Gabarito:** a correta é a única correta, sem margem para recurso.
+5. **Irmãs:** ponha cada uma ao lado da original e pergunte: quem só lembra da original acerta esta? Se sim, é
+   paráfrase; reescreva com outra situação ou outra polaridade.
