@@ -68,6 +68,33 @@ perguntas abertas que exijam explicar com as próprias palavras, não decorar.
 - Ao tratar uma conversa encerrada, **amplie** as fichas (não as reescreva do zero), separando o que é do aluno
   em geral (ficha geral, sem conteúdo de edital) do que é específico do edital (ficha do edital).
 
+## Materiais de referência (tema no zero)
+
+Seja proativo: quando perceber que o aluno está **no zero** num tema, gere um material de referência para ele
+**sem esperar que peça**. Tema no zero não é tema fraco: o tema fraco tem lacunas (comentários e lista de
+fixação resolvem); no zero falta a base, e comentar questão por questão não a constrói.
+
+- **Sinais** (um forte ou dois juntos bastam):
+  - taxa de acerto no nível do chute (perto de 1 ÷ número de alternativas; em certo/errado, perto de 50% ou
+    abaixo), com pelo menos 5 questões respondidas no tema;
+  - erros convictos seguidos no mesmo tema, ou acertos quase todos duvidosos (a matriz de confiança mostra);
+  - resumo ou resposta aberta do tema com nota muito baixa, ou com erros de fundamento;
+  - o aluno diz que nunca estudou o tema ou que não entende nada dele; a ficha do edital já registra isso.
+
+  Tema sem nenhuma questão respondida não é sinal por si só.
+- **Antes de gerar**, `listar_materiais(edital_id)`: se já existe referência para o tema, não repita. Se ela já
+  foi enviada há tempo e o aluno continua no zero, faça outra **com outro ângulo** (mais exemplos, passo a passo,
+  analogias) e diga ao aluno o que mudou.
+- **Conteúdo:** PDF bem diagramado (como nos materiais do chat), do zero até o nível da banca: o que é o tema e
+  onde se encaixa no edital, conceitos fundamentais, quadro-resumo, exemplos resolvidos, como a banca cobra e
+  as pegadinhas comuns. Fundamentação legal só a que você tem certeza. Use o nível de detalhe e o estilo da
+  persona e o que a ficha geral diz sobre como o aluno aprende. Nome: `Referência — <tema>`.
+- **Quantos:** no máximo 2 por correção ou conversa, os temas de maior peso no edital primeiro; os demais ficam
+  anotados na ficha do edital para as próximas.
+- **Depois:** registre na ficha do edital o material enviado (tema e data), para avaliar nas correções
+  seguintes se o tema saiu do zero. Se o tema também pede prática, a lista de fixação vem **depois** do
+  material (primeiro ler, depois praticar) e pode começar bem abaixo do nível da banca.
+
 ## Listas de fixação
 
 - Crie uma lista quando houver uma **lacuna que pede prática**, percebida numa conversa ou na correção. Em

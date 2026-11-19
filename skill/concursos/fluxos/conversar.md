@@ -47,6 +47,14 @@ Grave-a antes de mostrar, **sem** `em_resposta_a`.
 Nunca faça as duas gravações na mesma leva de chamadas de ferramenta: a resposta depende do número que a
 primeira devolve.
 
+## Tema no zero na conversa
+
+Se a conversa ou os dados (`estatisticas_aluno`, `atividade_recente`, fichas) mostrarem que o aluno está **no
+zero** num tema (sinais nas instruções base), gere o material de referência **sem esperar que ele peça**:
+`listar_materiais` para não repetir, PDF como em "Materiais" abaixo, e anexe-o à resposta do turno, explicando
+em poucas linhas por que o mandou e como usar. Se ele estiver no meio de outro assunto, termine o assunto antes.
+No máximo 2 por conversa. Ao tratar a conversa, anote o material na ficha do edital.
+
 ## Listas de fixação na conversa
 
 - Se a conversa revelar uma lacuna que pede **prática**, ofereça uma lista de fixação: gere as questões

@@ -35,6 +35,11 @@ dos ciclos anteriores pendentes do mesmo edital.
    `comentarios`, `avaliacoes` e `faltando_avaliar` o que já foi feito e continue dali.
 3. Decida o escopo pelas prioridades das instruções base e pela persona
    (ex.: "comentar acertos duvidosos só se houver até 5 erros").
+   Veja também se algum tema está **no zero** (sinais nas instruções base: `taxa_acerto_nos_temas`, matriz de
+   confiança em `estatisticas_aluno`, notas dos resumos, fichas). Para cada um (no máximo 2), gere o material de
+   referência sem perguntar: `listar_materiais` para não repetir, PDF como no fluxo 2 e `preparar_material`
+   direto na área de materiais do edital (não há mensagem de chat a que anexar). Os comentários desse tema
+   podem ser mais curtos e remeter ao material.
 4. `adicionar_comentarios` (em lote) para as tentativas escolhidas. Erro repetido → mais didático.
 5. `avaliar` (em lote): todos os `resumos_do_aluno`, `respostas_abertas` e `discursivas` do pacote.
 6. Para cada item de `recursos_pendentes`: `responder_recurso`.
@@ -46,12 +51,15 @@ dos ciclos anteriores pendentes do mesmo edital.
    e as em andamento; as tentativas feitas numa lista trazem `lista`. Comente-as como as demais e, na mensagem
    geral, lembre a tarefa pendente se houver.
 8. Reescreva as fichas: `escrever_ficha_edital` e `escrever_ficha_geral`, com as versões lidas no pacote.
+   Na ficha do edital, anote os materiais de referência enviados (tema e data) e os temas no zero que ficaram
+   para depois.
 9. `publicar_correcao(correcao_id, mensagem_geral_md)`. A mensagem geral abre a correção: um parágrafo no tom
-   da persona, com o balanço do ciclo e o que priorizar no próximo.
+   da persona, com o balanço do ciclo e o que priorizar no próximo. Se gerou material de referência, diga qual
+   (pelo nome), por que e em que ordem estudar: material primeiro, depois a lista de fixação, se houver.
 
 Se algo falhar no meio, nada se perde: a correção continua em elaboração e pode ser retomada pelo passo 2.
 
 ## Ao final
 
 Relate ao aluno, em poucas linhas: conversas tratadas e ciclos corrigidos por edital, quantos comentários, notas dadas, recursos
-respondidos e o principal ponto de atenção. Lembre que há perguntas abertas para responder na web.
+respondidos, materiais de referência gerados e o principal ponto de atenção. Lembre que há perguntas abertas para responder na web.
