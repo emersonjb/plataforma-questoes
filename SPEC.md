@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.9.1 · 20/11/2026
+Versão 0.10 · 20/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -407,14 +407,37 @@ Para cada questão o pacote também traz: comentários anteriores do professor s
 
 ### 6.11 Estatísticas (conjunto inicial)
 
-Por edital, com filtro de período:
-- taxa de acerto por nó (agregando a subárvore), em árvore navegável;
+Por edital, com filtro de período (§6.11.1):
+- taxa de acerto por nó (agregando a subárvore), em árvore navegável, com a opção de dividir a barra pela confiança (§6.11.2);
 - evolução por ciclo;
-- matriz de confiança (erro convicto / erro duvidoso / acerto duvidoso / acerto convicto) por nó;
+- matriz de confiança (erro convicto / erro duvidoso / acerto duvidoso / acerto convicto) por nó, ordenável por qualquer coluna (§6.11.3);
 - volume de questões por dia;
 - fila FSRS (vencidas hoje, próximos 7 dias);
 - histórico de simulados (nota, por nó, vs. nota de corte);
 - notas de resumos e de perguntas abertas ao longo do tempo.
+
+O período vale para todas as seções, menos a fila FSRS, que é sempre a de hoje. "Questões por dia" mostra os últimos 30 dias do período escolhido.
+
+#### 6.11.1 Período
+
+- Opções: **Tudo**, **7 dias**, **30 dias**, **90 dias**, **Personalizado** e **um ciclo**.
+- **Personalizado**: datas "De" e "Até", a data final incluída, no fuso `fuso_horario`. Qualquer uma pode ficar vazia (sem limite daquele lado); datas invertidas são trocadas.
+- **Ciclo**: um ciclo por vez, escolhido numa lista do mais recente para o mais antigo, incluindo o ciclo em andamento (rótulo "Ciclo 12 · 01/11–14/11"). Vale o intervalo do ciclo, `[início, fim)`, o mesmo critério de datas das demais opções. Vários ciclos seguidos se consultam pelo personalizado.
+- Na web, os campos de data só aparecem com "Personalizado" escolhido; sem JavaScript ficam sempre visíveis.
+
+#### 6.11.2 Barra dividida pela confiança
+
+- A opção "Separar por confiança", na seção da taxa de acerto por tema, troca a barra de cada nó (e a do total) por uma barra única dividida nas quatro categorias da matriz, proporcionais às respondidas. Da esquerda para a direita: acerto convicto, acerto duvidoso, erro duvidoso, erro convicto. Assim, a parte de acertos termina no mesmo ponto da barra simples, e o erro convicto fica na ponta direita.
+- Cada categoria tem sua cor (acertos em verde e erros em vermelho; as duvidosas em tom mais claro). Uma legenda acompanha a seção, e cada barra traz as quatro contagens como dica (`title`).
+- Desligada (padrão), a barra continua a de hoje.
+
+#### 6.11.3 Ordenação da matriz de confiança
+
+- Clicar no cabeçalho de uma coluna ordena os temas **dentro de cada nível**: a hierarquia e o recuo continuam, e a linha Total fica fixa no topo.
+- Colunas numéricas: o primeiro clique ordena do maior para o menor, o segundo inverte. "Tema": ordem do edital (padrão), e o segundo clique inverte. Empates seguem a ordem do edital.
+- Na web, a ordenação é feita no servidor: o cabeçalho é um link e a página volta posicionada na matriz.
+
+Período, "Separar por confiança" e ordenação ficam na URL, de modo que um não desfaz o outro.
 
 ### 6.12 Chat com o professor
 
@@ -565,7 +588,7 @@ Organização comum a todas as páginas:
 - **Resumos**: enviar e listar, com nota e feedback.
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
-- **Estatísticas**. Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
+- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), barra dividida pela confiança e matriz de confiança ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
@@ -1021,6 +1044,14 @@ Decisões da v0.9 (revisão de design, 20/11/2026):
 - No celular, o menu continua no ☰ (sem barra de abas no rodapé), agora com grupos rotulados.
 - v0.9.1: o CSS e o JS vão com a versão na URL (`?v=`), para o navegador não ficar com os antigos depois de uma atualização. O menu abre por um único botão ("Mais" no desktop, ☰ no celular), com o nome da conta como título do grupo Conta/Sair.
 
+Decisões da v0.10 (estatísticas, 20/11/2026):
+
+- Período personalizado (datas "De" e "Até", a final incluída, no fuso da instância) e escolha de um ciclo, além de Tudo e 7/30/90 dias. Um ciclo por vez; vários ciclos, pelo personalizado. O ciclo vale pelo seu intervalo de datas, como as demais opções (§6.11.1).
+- "Separar por confiança" na taxa de acerto por tema: uma barra única dividida nas quatro categorias da matriz, e não duas barras (convictas e duvidosas) (§6.11.2).
+- Matriz de confiança ordenável por qualquer coluna, dentro de cada nível da árvore, sem virar lista plana (§6.11.3).
+- Período, opção e ordenação ficam na URL; ordenação feita no servidor, funcionando sem JavaScript.
+- Sem mudança de banco nem de API: a REST já aceita `inicio` e `fim`. Continuam como estão: a ferramenta MCP `estatisticas_aluno`, sem filtro de período; a evolução por ciclo, sem divisão por confiança; e "Questões por dia", limitado aos últimos 30 dias do período.
+
 ---
 
 ## 15. Pendências
@@ -1058,3 +1089,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     5. Skill (fluxos 1, 2 e 3, "Ver pendências", instruções base) e teste de ponta a ponta.
 12. **Questões irmãs** (§10.5): só skill (instruções base, fluxos 1, 2 e 3), sem mudança no sistema.
 13. **Revisão de design** (§7): navegação agrupada e barra no topo em telas largas, cabeçalhos, abas do edital, "Para hoje" no início, sessão (progresso, alternativas, faixa de resultado), correção (sumário, vozes, botão "Meu comentário"), modo escuro. Só templates, CSS e JS.
+14. **Estatísticas** (§6.11.1–§6.11.3): período personalizado e por ciclo, barra dividida pela confiança e matriz ordenável. Serviço (resolução do período e ordenação dos nós), rota e template, com testes (limites do período no fuso, data final incluída, datas invertidas, ciclo em andamento, ordenação por nível com empates). Sem migração; desenvolvido em worktree separado.
