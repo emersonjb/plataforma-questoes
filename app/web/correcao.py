@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import Form, Request
 from sqlalchemy import select
@@ -10,7 +11,6 @@ from sqlalchemy import select
 from app.db.models import Ciclo, Edital, Questao, RespostaAberta, Tentativa
 from app.services import ciclos, correcao, editais, estatisticas, fichas, permissoes, recursos, resumos
 from app.services.erros import ErroDominio, Invalido
-from app.tempo import agora
 from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, erro_de_formulario, novo_router, redirecionar, render
 from app.web.editais import _nos_planos
 
@@ -202,15 +202,61 @@ def estatisticas_escolha(request: Request, db: Db, conta: Leitor):
 
 
 @router.get("/editais/{edital_id}/estatisticas")
-def estatisticas_pagina(request: Request, db: Db, conta: Leitor, edital_id: int, dias: str = ""):
-    inicio = agora() - timedelta(days=int(dias)) if dias.isdigit() and int(dias) > 0 else None
-    dados = estatisticas.do_edital(db, conta, edital_id, inicio)
+def estatisticas_pagina(
+    request: Request,
+    db: Db,
+    conta: Leitor,
+    edital_id: int,
+    periodo: str = "",
+    de: str = "",
+    ate: str = "",
+    confianca: str = "",
+    ordem: str = "tema",
+    sentido: str = "",
+    dias: str = "",  # nome antigo do filtro de período (links salvos)
+):
     edital = editais.obter(db, conta, edital_id)
+    permissoes.exigir_dono_ou_professor(conta, edital)
+    lista_ciclos = list(reversed(ciclos.listar(db, edital)))
+    filtro = estatisticas.resolver_periodo(db, edital, periodo or dias, de, ate)
+    dados = estatisticas.do_edital(db, conta, edital_id, filtro["inicio"], filtro["fim"])
     maior_volume = max((d["questoes"] for d in dados["volume_por_dia"]), default=1)
     ids = [r["id"] for r in dados["notas"]["respostas_abertas"]]
     respostas = {r.id: r for r in db.scalars(select(RespostaAberta).where(RespostaAberta.id.in_(ids or [0])))}
+
+    # matriz de confiança: numéricas começam do maior para o menor; "tema", na ordem do edital
+    ordem = ordem if ordem in estatisticas.COLUNAS_MATRIZ else "tema"
+    padrao = "asc" if ordem == "tema" else "desc"
+    sentido = sentido if sentido in ("asc", "desc") else padrao
+    matriz = estatisticas.ordenar_nos(dados["desempenho"]["nos"], ordem, decrescente=sentido == "desc")
+    mantidos = {"periodo": filtro["periodo"], "confianca": "1" if confianca else ""}
+    if filtro["periodo"] == "personalizado":
+        mantidos |= {"de": filtro["de"].isoformat() if filtro["de"] else "", "ate": filtro["ate"].isoformat() if filtro["ate"] else ""}
+    mantidos = {k: v for k, v in mantidos.items() if v}
+
+    def link_ordem(coluna: str) -> str:
+        """Primeiro clique: sentido padrão da coluna; clicar de novo na coluna atual inverte."""
+        padrao_col = "asc" if coluna == "tema" else "desc"
+        novo = ("desc" if sentido == "asc" else "asc") if coluna == ordem else padrao_col
+        params = {**mantidos, **({} if (coluna, novo) == ("tema", "asc") else {"ordem": coluna, "sentido": novo})}
+        return ("?" + urlencode(params) if params else "?") + "#matriz"
+
     return render(
-        request, "estatisticas.html", edital=edital, e=dados, dias=dias, maior_volume=maior_volume, respostas_abertas=respostas
+        request,
+        "estatisticas.html",
+        edital=edital,
+        e=dados,
+        filtro=filtro,
+        ciclos_do_edital=lista_ciclos,
+        confianca=bool(confianca),
+        ordem=ordem,
+        sentido=sentido,
+        matriz=matriz,
+        link_ordem=link_ordem,
+        mantidos=mantidos,
+        um_segundo=timedelta(seconds=1),
+        maior_volume=maior_volume,
+        respostas_abertas=respostas,
     )
 
 

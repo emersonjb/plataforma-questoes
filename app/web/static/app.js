@@ -74,3 +74,22 @@ document.addEventListener("click", function (ev) {
     ativa.parentNode.scrollLeft = ativa.offsetLeft - 16;
   }
 })();
+
+// Estatísticas: o período muda ao escolher; "Personalizado…" só mostra as datas (sem JS, ficam sempre visíveis).
+(function () {
+  var form = document.querySelector("form[data-periodo]");
+  if (!form) return;
+  var select = form.querySelector("select[name=periodo]");
+  var datas = form.querySelector("[data-personalizado]");
+  function mostrar() {
+    var ligado = select.value === "personalizado";
+    datas.hidden = !ligado;
+    datas.querySelectorAll("input").forEach(function (i) { i.disabled = !ligado; });
+  }
+  mostrar();
+  select.addEventListener("change", function () {
+    mostrar();
+    if (select.value === "personalizado") form.querySelector("input[name=de]").focus();
+    else form.submit();
+  });
+})();

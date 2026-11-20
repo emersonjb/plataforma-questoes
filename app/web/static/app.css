@@ -452,6 +452,25 @@ div.alternativa { cursor: default; }
 .barra.baixa > span { background: var(--erro); }
 .barra.media > span { background: var(--aviso); }
 .barra.volume > span { background: var(--primaria); }
+/* Estatísticas: barra dividida pela confiança (§6.11.2). */
+.barra.confianca { display: flex; }
+.barra.confianca > span { border-radius: 0; flex: none; }
+.barra.confianca > .acerto-convicto, .amostra.acerto-convicto { background: var(--ok); }
+.barra.confianca > .acerto-duvidoso, .amostra.acerto-duvidoso { background: color-mix(in srgb, var(--ok) 45%, var(--superficie)); }
+.barra.confianca > .erro-duvidoso, .amostra.erro-duvidoso { background: color-mix(in srgb, var(--erro) 45%, var(--superficie)); }
+.barra.confianca > .erro-convicto, .amostra.erro-convicto { background: var(--erro); }
+.opcoes-desempenho { margin: calc(-1 * var(--e2)) 0 var(--e2); }
+.legenda-confianca { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e2) var(--e4); margin: 0; padding: 0; color: var(--texto-fraco); }
+.legenda-confianca li { display: inline-flex; align-items: center; gap: .35rem; }
+.legenda-confianca .amostra { width: .9rem; height: .55rem; border-radius: 2px; display: inline-block; }
+.opcao-inline { display: inline-flex; align-items: center; gap: var(--e2); min-height: var(--toque); margin: 0; font-weight: normal; }
+.datas-periodo[hidden] { display: none; }
+.campo-data { display: inline-flex; align-items: center; gap: var(--e2); }
+.filtro-inline input[type=date] { width: auto; }
+.periodo-efetivo { margin: calc(-1 * var(--e3)) 0 var(--e4); }
+th.ordenavel a { color: inherit; text-decoration: none; display: inline-block; padding: .35rem 0; }
+th.ordenavel a:hover { text-decoration: underline; }
+th.ordenavel[aria-sort] { color: var(--texto); }
 .numeros { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--e3); margin-bottom: var(--e4); }
 @media (min-width: 40rem) { .numeros { grid-template-columns: repeat(4, 1fr); } }
 .numero { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: .85rem 1rem; box-shadow: var(--sombra); }

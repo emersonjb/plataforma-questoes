@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -22,7 +22,7 @@ from app.db.models import (
     Tentativa,
 )
 from app.services import config_global, editais, permissoes, revisao, simulado
-from app.tempo import data_local
+from app.tempo import agora, data_local, inicio_do_dia
 
 CATEGORIAS = ("erro_convicto", "erro_duvidoso", "acerto_duvidoso", "acerto_convicto")
 
@@ -34,6 +34,58 @@ def categoria(resultado: str, duvidosa: bool) -> str | None:
     if resultado == "acerto":
         return "acerto_duvidoso" if duvidosa else "acerto_convicto"
     return None
+
+
+COLUNAS_MATRIZ = ("tema", *CATEGORIAS)
+PERIODOS_EM_DIAS = (7, 30, 90)
+
+
+def _data(texto: str | None) -> date | None:
+    try:
+        return date.fromisoformat(texto) if texto else None
+    except ValueError:
+        return None
+
+
+def resolver_periodo(db: Session, edital: Edital, periodo: str = "", de: str = "", ate: str = "") -> dict[str, Any]:
+    """Filtro de período da página (§6.11.1) → {"periodo", "inicio", "fim", "de", "ate", "ciclo"}.
+
+    `periodo`: "" (tudo), "7"/"30"/"90" (dias até agora), "personalizado" (datas `de` e `ate`,
+    ISO, a final incluída, no fuso global; datas invertidas são trocadas) ou "ciclo:<número>"
+    (o intervalo [início, fim) do ciclo). Valor desconhecido ou ciclo inexistente vale "tudo"."""
+    tudo = {"periodo": "", "inicio": None, "fim": None, "de": None, "ate": None, "ciclo": None}
+    if periodo.isdigit() and int(periodo) in PERIODOS_EM_DIAS:
+        return {**tudo, "periodo": periodo, "inicio": agora() - timedelta(days=int(periodo))}
+    if periodo == "personalizado":
+        d_de, d_ate = _data(de), _data(ate)
+        if d_de and d_ate and d_de > d_ate:
+            d_de, d_ate = d_ate, d_de
+        fuso = config_global.fuso(db)
+        return {
+            **tudo,
+            "periodo": periodo,
+            "de": d_de,
+            "ate": d_ate,
+            "inicio": inicio_do_dia(d_de, fuso) if d_de else None,
+            "fim": inicio_do_dia(d_ate + timedelta(days=1), fuso) if d_ate else None,
+        }
+    if periodo.startswith("ciclo:") and periodo[6:].isdigit():
+        ciclo = db.scalar(select(Ciclo).where(Ciclo.edital_id == edital.id, Ciclo.numero == int(periodo[6:])))
+        if ciclo is not None:
+            return {**tudo, "periodo": periodo, "inicio": ciclo.inicio, "fim": ciclo.fim, "ciclo": ciclo}
+    return tudo
+
+
+def ordenar_nos(nos: list[dict[str, Any]], coluna: str = "tema", decrescente: bool = False) -> list[dict[str, Any]]:
+    """Cópia da árvore de desempenho com os irmãos de cada nível ordenados por `coluna` (§6.11.3).
+    "tema" é a ordem do edital; empates mantêm a ordem do edital."""
+    if coluna not in COLUNAS_MATRIZ:
+        coluna = "tema"
+    if coluna == "tema":
+        ordenados = list(reversed(nos)) if decrescente else list(nos)
+    else:
+        ordenados = sorted(nos, key=lambda n: n[coluna], reverse=decrescente)  # `sorted` é estável, inclusive com reverse
+    return [{**n, "filhos": ordenar_nos(n["filhos"], coluna, decrescente)} for n in ordenados]
 
 
 def _vazio() -> dict[str, Any]:
