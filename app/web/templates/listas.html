@@ -1,16 +1,16 @@
 {% extends "base.html" %}
+{% from "_macros.html" import cabecalho_edital %}
 {% block titulo %}Listas de fixação · Concursos{% endblock %}
 {% block conteudo %}
 {% set rotulos = {"a_fazer": ("aviso", "a fazer"), "em_andamento": ("aviso", "em andamento"), "concluida": ("ok", "concluída"), "interrompida": ("", "interrompida"), "arquivada": ("", "arquivada")} %}
-<h1>Listas de fixação</h1>
-{% if edital %}<p class="fraco"><a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a></p>{% endif %}
+{% if edital %}{{ cabecalho_edital(edital, conta, "listas", "Listas de fixação") }}{% else %}<div class="cabecalho"><h1>Listas de fixação</h1></div>{% endif %}
 {% if conta.papel == "aluno" %}
-<p class="ajuda">Listas que o professor montou para fixar um tema. Resolva como uma sessão de estudo: o gabarito aparece a cada questão, e você pode sair e voltar quando quiser.</p>
+<p class="ajuda espaco-abaixo">Listas que o professor montou para fixar um tema. Resolva como uma sessão de estudo: o gabarito aparece a cada questão, e você pode sair e voltar quando quiser.</p>
 {% endif %}
 {% for e, itens in grupos %}
 {% if not edital %}<h2>{{ e.titulo }}</h2>{% endif %}
 {% if conta.papel == "professor" %}
-<div class="acoes" style="margin-bottom:.6rem">
+<div class="acoes espaco-abaixo">
   <a class="botao secundario" href="/editais/{{ e.id }}/questoes">Nova lista (marcar questões no banco)</a>
 </div>
 {% endif %}

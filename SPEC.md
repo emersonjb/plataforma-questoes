@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.8 · 19/11/2026
+Versão 0.9 · 20/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -550,13 +550,20 @@ Jinja2 + HTMX, **mobile-first**:
 
 Desktop é a mesma interface com mais largura.
 
+Organização comum a todas as páginas:
+- **Navegação**: no celular, o menu ☰ com grupos rotulados (Praticar, Acompanhar, Organizar, Conta). Em telas largas, os itens principais de cada papel ficam visíveis no topo e o resto em "Mais".
+- **Cabeçalho de página**: "← voltar" (quando houver), título e subtítulo.
+- **Abas do edital**: as páginas de um edital (visão geral, questões, conversa, materiais, listas, estatísticas, configuração; para o professor, também a visão do aluno) compartilham uma barra de abas, mostrando só o que a conta pode abrir.
+- **Hierarquia de botões**: primário (a ação da tela), secundário e discreto (ações miúdas, como "Pré-visualizar").
+- **Vozes**: o que o aluno escreveu (comentários, respostas, recursos) e o que o professor escreveu têm cada um seu estilo, iguais em todas as telas.
+
 ### Aluno
 
-- **Início**: pendências (correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, revisões vencidas, ciclo atual e quando fecha, mensagens novas do professor), atalhos "Estudar", "Revisar erros", "Simulado".
+- **Início**: cartão "Para hoje" com as pendências (sessões em andamento, correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, mensagens novas do professor), atalhos "Estudar", "Revisar erros", "Simulado", e os editais (revisões vencidas, ciclo atual e quando fecha).
 - **Editais**: meus editais; explorar editais da instância; criar (formulário manual simples) e copiar; árvore; configuração (intervalo de ciclo, % de revisão em sessão, regras de simulado); professor atual e pedido de ajuda.
 - **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado).
 - **Resumos**: enviar e listar, com nota e feedback.
-- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas).
+- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
 - **Estatísticas**.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
@@ -1006,6 +1013,13 @@ Decisões da v0.8 (questões irmãs, 19/11/2026):
 - Na conversa, a lista de irmãs pode nascer por iniciativa do professor, e não só a pedido do aluno.
 - Limitação aceita por enquanto: o pacote não traz o número de tentativas anteriores. Uma questão com cartão que voltou numa sessão aberta, pela cota de revisão, e nunca foi comentada não aparece marcada. Se fizer falta, acrescentar essa contagem ao pacote.
 
+
+Decisões da v0.9 (revisão de design, 20/11/2026):
+
+- Rodada só de estética e organização (§7), com uma mudança funcional: o botão "Meu comentário" na correção publicada. O comentário do aluno já era guardado na tentativa, mas só aparecia para o professor.
+- Sem mudança de rota, regra ou banco. Fontes do sistema, sem fontes nem bibliotecas externas (rede local).
+- No celular, o menu continua no ☰ (sem barra de abas no rodapé), agora com grupos rotulados.
+
 ---
 
 ## 15. Pendências
@@ -1042,3 +1056,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     4. Web: aluno (listas, sessão de lista, placar, avisos) e professor (criação a partir do banco e do editor de correção, página da lista). Revisar todos os pontos que enumeram tipos de sessão (templates, rótulos, filtros, contagens), que hoje só conhecem `aberta`, `erros` e `simulado`.
     5. Skill (fluxos 1, 2 e 3, "Ver pendências", instruções base) e teste de ponta a ponta.
 12. **Questões irmãs** (§10.5): só skill (instruções base, fluxos 1, 2 e 3), sem mudança no sistema.
+13. **Revisão de design** (§7): navegação agrupada e barra no topo em telas largas, cabeçalhos, abas do edital, "Para hoje" no início, sessão (progresso, alternativas, faixa de resultado), correção (sumário, vozes, botão "Meu comentário"), modo escuro. Só templates, CSS e JS.

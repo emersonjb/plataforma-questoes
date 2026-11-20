@@ -54,3 +54,23 @@
     if (campo) campo.value = Math.round((Date.now() - inicio) / 1000);
   });
 })();
+
+// Botões que mostram e escondem um painel (ex.: "Meu comentário" na correção).
+document.addEventListener("click", function (ev) {
+  var botao = ev.target.closest("[data-alternar]");
+  if (!botao) return;
+  var painel = document.getElementById(botao.getAttribute("data-alternar"));
+  if (!painel) return;
+  var abrir = painel.hidden;
+  painel.hidden = !abrir;
+  botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+  if (abrir && window.renderizarFormulas) window.renderizarFormulas(painel);
+});
+
+// No celular, as abas do edital rolam na horizontal: mostra a aba atual.
+(function () {
+  var ativa = document.querySelector(".abas [aria-current]");
+  if (ativa && ativa.parentNode.scrollWidth > ativa.parentNode.clientWidth) {
+    ativa.parentNode.scrollLeft = ativa.offsetLeft - 16;
+  }
+})();

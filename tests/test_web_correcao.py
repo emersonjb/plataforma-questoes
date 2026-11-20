@@ -88,6 +88,10 @@ def test_fluxo_web_completo_de_ciclo_e_correcao(cliente, db, nova_conta):
     assert "Correção do ciclo 1 publicada" in r.text and "2 pergunta(s) aberta(s)" in r.text
     r = aluno_web.get(f"/revisoes/{cor.id}")
     assert "<strong>art. 37</strong>" in r.text and "nota 80" in r.text and "Princípios da Administração" in r.text
+    # o comentário que o aluno escreveu ao responder fica atrás do botão "Meu comentário"
+    assert f'data-alternar="mc{objetiva.id}"' in r.text and "Meu comentário" in r.text
+    assert re.search(rf'id="mc{objetiva.id}" hidden>.*?Você escreveu.*?não sei', r.text, re.S)
+    assert "Comentário do aluno" in prof_web.get(f"/revisoes/{cor.id}").text
     assert "Correção do ciclo 1 publicada" not in aluno_web.get("/").text  # marcada como lida
     pergunta = db.query(PerguntaAberta).order_by(PerguntaAberta.id).first()
     r = _post(aluno_web, f"/perguntas/{pergunta.id}/responder", {"conteudo_md": "Só agir conforme a lei.", "voltar": f"/revisoes/{cor.id}"})

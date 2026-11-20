@@ -18,7 +18,7 @@
 {% elif not editais %}{{ seletor_edital(editais, edital, "/revisar") }}{% endif %}
 {% if edital %}
 {% set fila = filas[edital.id] %}
-<div class="numeros" style="margin-bottom:1rem">
+<div class="numeros">
   <div class="numero"><b>{{ fila.vencidas }}</b><span>vencidas agora</span></div>
   <div class="numero"><b>{{ fila.proximos_7_dias }}</b><span>próximos 7 dias</span></div>
   <div class="numero"><b>{{ fila.total }}</b><span>na fila</span></div>

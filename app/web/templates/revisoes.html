@@ -15,7 +15,7 @@
     <li class="linha entre">
       <div><a href="/revisoes/{{ c.id }}"><strong>Ciclo {{ c.ciclo.numero }}</strong></a> · {{ titulos[c.id] }}<br>
         <span class="pequeno fraco">{{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · publicada em {{ c.publicada_em|dt }} por {{ c.professor.nome_exibicao }}</span></div>
-      {% if not c.lida_em %}<span class="selo aviso">nova</span>{% endif %}
+      {% if not c.lida_em %}<span class="selo novo">nova</span>{% endif %}
     </li>
     {% endfor %}
   </ul>

@@ -2,11 +2,11 @@
 {% block titulo %}Explorar editais · Concursos{% endblock %}
 {% block conteudo %}
 <h1>Explorar editais</h1>
-<form method="get" class="linha">
-  <input type="search" name="busca" value="{{ busca }}" placeholder="Título, órgão, cargo ou banca" style="flex:1; min-width: 12rem">
+<form method="get" class="filtro-inline">
+  <input type="search" name="busca" value="{{ busca }}" placeholder="Título, órgão, cargo ou banca" aria-label="Buscar editais">
   <button class="botao" type="submit">Buscar</button>
 </form>
-<div class="cartao" style="margin-top:1rem">
+<div class="cartao">
   {% if editais %}
   <ul class="lista">
     {% for e in editais %}
@@ -18,5 +18,5 @@
   </ul>
   {% else %}<p class="fraco">Nenhum edital encontrado.</p>{% endif %}
 </div>
-{% if proximo %}<a class="botao secundario" href="?busca={{ busca|urlencode }}&cursor={{ proximo }}">Mais resultados</a>{% endif %}
+{% if proximo %}<a class="botao secundario bloco" href="?busca={{ busca|urlencode }}&cursor={{ proximo }}">Mais resultados</a>{% endif %}
 {% endblock %}

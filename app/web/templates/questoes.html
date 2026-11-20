@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% from "_macros.html" import opcoes_nos, rotulo_tipo, campo_md %}
+{% from "_macros.html" import opcoes_nos, rotulo_tipo, campo_md, cabecalho_edital %}
 {% block titulo %}Questões · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="/editais/{{ edital.id }}">← {{ edital.titulo }}</a></p>
-<h1>Banco de questões</h1>
+{{ cabecalho_edital(edital, conta, "questoes", "Banco de questões") }}
 {% if vinculado %}
-<div class="acoes" style="margin:0 0 1rem">
+<div class="acoes espaco-abaixo">
   <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=multipla_escolha{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova múltipla escolha</a>
   <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=certo_errado{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova certo/errado</a>
   <a class="botao" href="/editais/{{ edital.id }}/questoes/nova?tipo=discursiva{% if no_id %}&no_id={{ no_id }}{% endif %}">Nova discursiva</a>
-  <a class="botao secundario" href="/editais/{{ edital.id }}/textos-base">Textos-base</a>
-  <a class="botao secundario" href="/editais/{{ edital.id }}/importar">Importar de outros editais</a>
+  <a class="botao discreto" href="/editais/{{ edital.id }}/textos-base">Textos-base</a>
+  <a class="botao discreto" href="/editais/{{ edital.id }}/importar">Importar de outros editais</a>
 </div>
 {% endif %}
 <form method="get" class="cartao">
@@ -67,5 +66,5 @@
   {% else %}<p class="fraco">Nenhuma questão encontrada.</p>{% endif %}
 </div>
 {% if vinculado %}</form>{% endif %}
-{% if proximo %}<a class="botao secundario" href="?no_id={{ no_id or '' }}&tipo={{ tipo }}&texto={{ texto|urlencode }}&cursor={{ proximo }}{% if correcao_id %}&correcao_id={{ correcao_id }}{% endif %}{% if lista_id %}&lista_id={{ lista_id }}{% endif %}">Próxima página</a>{% endif %}
+{% if proximo %}<a class="botao secundario bloco" href="?no_id={{ no_id or '' }}&tipo={{ tipo }}&texto={{ texto|urlencode }}&cursor={{ proximo }}{% if correcao_id %}&correcao_id={{ correcao_id }}{% endif %}{% if lista_id %}&lista_id={{ lista_id }}{% endif %}">Próxima página</a>{% endif %}
 {% endblock %}

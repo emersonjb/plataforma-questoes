@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo_md, opcoes_nos %}
+{% from "_macros.html" import campo_md, opcoes_nos, cabecalho, voz %}
 {% macro questao_pacote(q) %}
 {% if q.texto_base %}<div class="texto-base">{{ q.texto_base.conteudo_md|md }}</div>{% endif %}
 {{ q.enunciado_md|md }}
@@ -20,10 +20,16 @@
 {% endmacro %}
 {% block titulo %}Corrigir ciclo {{ ciclo.numero }} · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno" id="topo"><a href="/editais/{{ edital.id }}/aluno">← {{ edital.aluno.nome_exibicao }} · {{ edital.titulo }}</a></p>
-<h1>Correção do ciclo {{ ciclo.numero }}</h1>
-<p class="fraco">{{ ciclo.inicio|data }} a {{ ciclo.fim|data }} ·
-  {{ p.contagem.erro_convicto }} erros convictos · {{ p.contagem.erro_duvidoso }} erros duvidosos · {{ p.contagem.acerto_duvidoso }} acertos duvidosos · {{ p.contagem.acerto_convicto }} acertos convictos</p>
+<div id="topo"></div>
+{% call cabecalho("Correção do ciclo %d" % ciclo.numero, "/editais/%d/aluno" % edital.id, edital.aluno.nome_exibicao ~ " · " ~ edital.titulo) %}
+  {{ ciclo.inicio|data }} a {{ ciclo.fim|data }}
+{% endcall %}
+<div class="numeros">
+  <div class="numero erro"><b>{{ p.contagem.erro_convicto }}</b><span>erros convictos</span></div>
+  <div class="numero"><b>{{ p.contagem.erro_duvidoso }}</b><span>erros duvidosos</span></div>
+  <div class="numero"><b>{{ p.contagem.acerto_duvidoso }}</b><span>acertos duvidosos</span></div>
+  <div class="numero ok"><b>{{ p.contagem.acerto_convicto }}</b><span>acertos convictos</span></div>
+</div>
 {% if p.ciclos_anteriores_pendentes %}<div class="alerta aviso">Há ciclos anteriores pendentes ({{ p.ciclos_anteriores_pendentes|join(", ") }}): publique-os antes deste.</div>{% endif %}
 {% if cor and cor.status == "publicada" %}<div class="alerta ok">Esta correção já foi publicada. <a href="/revisoes/{{ cor.id }}">Ver</a></div>
 {% elif not cor %}
@@ -46,14 +52,14 @@
 <h2>{{ rotulo }} ({{ p.tentativas[chave]|length }})</h2>
 {% for t in p.tentativas[chave] %}
 <details class="cartao" id="t{{ t.tentativa_id }}" {% if chave.startswith("erro") or t.tentativa_id in comentados %}open{% endif %}>
-  <summary>#{{ t.questao.id }} <span class="pequeno">{{ t.questao.enunciado_md|previa(70) }}</span>
+  <summary><span class="fraco">#{{ t.questao.id }}</span> <span class="pequeno">{{ t.questao.enunciado_md|previa(70) }}</span>
     {% if t.tentativa_id in comentados %}<span class="selo ok">comentada</span>{% endif %}
     {% if t.comentarios_anteriores %}<span class="selo aviso">erro repetido</span>{% endif %}</summary>
   {{ questao_pacote(t.questao) }}
   <p>Resposta do aluno: <strong>{{ t.resposta }}</strong>{% if t.duvidosa %} <span class="selo aviso">duvidosa</span>{% endif %}
     {% for n in t.taxa_acerto_nos_temas %}<span class="selo" title="Taxa histórica no tema">{{ n.titulo }}: {{ n.taxa_acerto|pct }}</span> {% endfor %}</p>
-  {% if t.conteudo_do_aluno.comentario %}<p class="pequeno fraco">Comentário do aluno: {{ t.conteudo_do_aluno.comentario }}</p>{% endif %}
-  {% for a in t.comentarios_anteriores %}<div class="alerta info"><span class="pequeno fraco">Seu comentário no ciclo {{ a.ciclo_numero }}:</span>{{ a.texto_md|md }}</div>{% endfor %}
+  {% if t.conteudo_do_aluno.comentario %}{% call voz("voce", "Comentário do aluno") %}<p class="texto-aluno">{{ t.conteudo_do_aluno.comentario }}</p>{% endcall %}{% endif %}
+  {% for a in t.comentarios_anteriores %}{% call voz("professor", "Seu comentário no ciclo %d" % a.ciclo_numero) %}<div class="md">{{ a.texto_md|md }}</div>{% endcall %}{% endfor %}
   <form method="post" action="/ciclos/{{ ciclo.id }}/corrigir/comentario">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="tentativa_id" value="{{ t.tentativa_id }}">
@@ -70,7 +76,7 @@
 {% for t in p.discursivas %}
 <div class="cartao" id="discursiva{{ t.tentativa_id }}">
   {{ questao_pacote(t.questao) }}
-  <p class="pequeno fraco">Resposta do aluno:</p><div class="cartao">{{ t.resposta|md }}</div>
+  <p class="voz-rotulo fraco">Resposta do aluno</p><div class="cartao">{{ t.resposta|md }}</div>
   {{ form_avaliacao("discursiva", t.tentativa_id, notas_disc.get(t.tentativa_id) or {"nota": t.nota_discursiva}) }}
 </div>
 {% endfor %}
@@ -93,7 +99,7 @@
 <div class="cartao" id="resposta_aberta{{ r.id }}">
   <p class="pequeno fraco">Sobre o resumo “{{ r.resumo_de_origem.titulo }}”</p>
   {{ r.pergunta.enunciado_md|md }}
-  <p class="pequeno fraco">Resposta do aluno:</p><div class="cartao">{{ r.conteudo_do_aluno.conteudo_md|md }}</div>
+  <p class="voz-rotulo fraco">Resposta do aluno</p><div class="cartao">{{ r.conteudo_do_aluno.conteudo_md|md }}</div>
   {{ form_avaliacao("resposta_aberta", r.id, notas_resposta.get(r.id) or {"nota": r.nota}) }}
 </div>
 {% endfor %}

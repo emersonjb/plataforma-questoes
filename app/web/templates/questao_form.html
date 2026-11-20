@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo_md, rotulo_tipo %}
+{% from "_macros.html" import campo_md, rotulo_tipo, cabecalho %}
 {% block titulo %}{{ "Editar questão" if q else "Nova questão" }} · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="{{ '/questoes/%d' % q.id if q else '/editais/%d/questoes' % edital.id }}">← Voltar</a></p>
-<h1>{{ "Editar questão #%d" % q.id if q else "Nova questão" }} <span class="selo">{{ rotulo_tipo(tipo) }}</span></h1>
+{% call cabecalho("Editar questão #%d" % q.id if q else "Nova questão", '/questoes/%d' % q.id if q else '/editais/%d/questoes' % edital.id) %}<span class="selo">{{ rotulo_tipo(tipo) }}</span> · {{ edital.titulo }}{% endcall %}
 
 <details class="cartao">
   <summary>Enviar imagem</summary>

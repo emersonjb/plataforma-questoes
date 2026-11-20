@@ -1,10 +1,8 @@
 {% extends "base.html" %}
-{% from "_macros.html" import opcoes_nos, rotulo_tipo %}
+{% from "_macros.html" import opcoes_nos, rotulo_tipo, cabecalho %}
 {% block titulo %}Importar questões · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="/editais/{{ edital.id }}/questoes">← Banco de questões</a></p>
-<h1>Importar de outros editais</h1>
-<p class="fraco">As questões escolhidas são copiadas para este edital; as cópias ficam independentes das originais.</p>
+{% call cabecalho("Importar de outros editais", "/editais/%d/questoes" % edital.id, "Banco de questões") %}As questões escolhidas são copiadas para este edital; as cópias ficam independentes das originais.{% endcall %}
 <form method="get" class="cartao">
   <div class="grade duas">
     <div><label for="texto">Texto</label><input type="search" id="texto" name="texto" value="{{ texto }}"></div>
@@ -30,6 +28,6 @@
   <select id="no_id" name="no_id" required>{{ opcoes_nos(nos_planos) }}</select>
   <div class="acoes"><button class="botao" type="submit">Importar selecionadas</button></div>
 </form>
-{% if proximo %}<a class="botao secundario" href="?texto={{ texto|urlencode }}&banca={{ banca|urlencode }}&ano={{ ano }}&origem_edital={{ origem_edital }}&cursor={{ proximo }}">Mais resultados</a>{% endif %}
+{% if proximo %}<a class="botao secundario bloco" href="?texto={{ texto|urlencode }}&banca={{ banca|urlencode }}&ano={{ ano }}&origem_edital={{ origem_edital }}&cursor={{ proximo }}">Mais resultados</a>{% endif %}
 {% elif buscou %}<p class="fraco">Nenhuma questão encontrada.</p>{% endif %}
 {% endblock %}

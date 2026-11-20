@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block titulo %}Concursos{% endblock %}</title>
   <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="/static/app.css">
@@ -11,18 +12,25 @@
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
 <header class="topo">
   <div class="topo-linha">
-    <a class="marca" href="/">Concursos</a>
+    <a class="marca" href="/"><span class="marca-simbolo" aria-hidden="true">C</span>Concursos</a>
     {% if conta %}
+    <nav class="nav-principal" aria-label="Principal">
+      {% for grupo, itens in menu %}{% for rotulo, url, principal in itens %}{% if principal %}
+      <a href="{{ url }}" {% if item_ativo(request.url.path, url) %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+      {% endif %}{% endfor %}{% endfor %}
+    </nav>
     <details class="menu">
-      <summary aria-label="Menu">☰ <span class="pequeno">{{ conta.nome_exibicao }}</span></summary>
-      <nav>
-        {% for rotulo, url in menu %}
-          {% if rotulo == "-" %}<hr>{% else %}
-          <a href="{{ url }}" {% if request.url.path == url %}aria-current="page"{% endif %}>{{ rotulo }}</a>
-          {% endif %}
+      <summary aria-label="Menu"><span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></span><span class="menu-mais" aria-hidden="true">Mais</span> <span class="menu-nome">{{ conta.nome_exibicao }}</span></summary>
+      <nav aria-label="Menu completo">
+        {% for grupo, itens in menu %}
+        <div class="menu-grupo{% if itens|rejectattr(2)|list|length == 0 %} so-principais{% endif %}">
+          {% if grupo %}<p class="menu-titulo">{{ grupo }}</p>{% endif %}
+          {% for rotulo, url, principal in itens %}
+          <a href="{{ url }}" class="{% if principal %}principal{% endif %}" {% if item_ativo(request.url.path, url) %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+          {% endfor %}
+        </div>
         {% endfor %}
-        <hr>
-        <form method="post" action="/sair">
+        <form method="post" action="/sair" class="menu-grupo">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <button type="submit">Sair</button>
         </form>

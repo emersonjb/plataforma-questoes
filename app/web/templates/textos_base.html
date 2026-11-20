@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo_md %}
+{% from "_macros.html" import campo_md, cabecalho %}
 {% block titulo %}Textos-base · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="/editais/{{ edital.id }}/questoes">← Banco de questões</a></p>
-<h1>Textos-base</h1>
+{{ cabecalho("Textos-base", "/editais/%d/questoes" % edital.id, "Banco de questões") }}
 {% for tb in textos %}
 <div class="cartao">
   <h3>#{{ tb.id }} {{ tb.titulo }}</h3>
   {{ tb.conteudo_md|md }}
   {% if vinculado %}
-  <details>
-    <summary class="pequeno">Editar</summary>
+  <details class="recolhivel">
+    <summary>Editar</summary>
     <form method="post" action="/textos-base/{{ tb.id }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label for="t{{ tb.id }}">Título</label>

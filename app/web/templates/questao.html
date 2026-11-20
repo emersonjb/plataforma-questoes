@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, rotulo_tipo %}
+{% from "_macros.html" import questao_corpo, rotulo_tipo, cabecalho %}
 {% block titulo %}Questão #{{ q.id }} · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="/editais/{{ edital.id }}/questoes">← Banco de questões</a></p>
-<h1>Questão #{{ q.id }} <span class="selo">{{ rotulo_tipo(q.tipo) }}</span></h1>
+{% call cabecalho("Questão #%d" % q.id, "/editais/%d/questoes" % edital.id, "Banco de questões") %}<span class="selo">{{ rotulo_tipo(q.tipo) }}</span> · {{ edital.titulo }}{% endcall %}
 <div class="cartao">
   {{ questao_corpo(q) }}
   {% if q.tipo == "multipla_escolha" %}
   <div class="alternativas">
     {% for a in q.alternativas %}
     <div class="alternativa {% if ver_gabarito and a.letra == q.gabarito %}correta{% endif %}">
-      <span class="letra">{{ a.letra }})</span> {{ a.texto_md|md }}
+      <span class="letra">{{ a.letra }}</span><span class="texto">{{ a.texto_md|md }}</span>
     </div>
     {% endfor %}
   </div>

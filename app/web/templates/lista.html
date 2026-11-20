@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo_md, rotulo_tipo %}
+{% from "_macros.html" import campo_md, rotulo_tipo, cabecalho %}
 {% block titulo %}{{ d.titulo }} · Listas de fixação{% endblock %}
 {% block conteudo %}
 {% set rotulos = {"a_fazer": ("aviso", "a fazer"), "em_andamento": ("aviso", "em andamento"), "concluida": ("ok", "concluída"), "interrompida": ("", "interrompida"), "arquivada": ("", "arquivada"), "disponivel": ("aviso", "disponível")} %}
-<p class="pequeno"><a href="/editais/{{ lista.edital_id }}/listas">← Listas · {{ lista.edital.titulo }}</a></p>
-<h1>{{ d.titulo }}</h1>
+{% call cabecalho(d.titulo, "/editais/%d/listas" % lista.edital_id, "Listas · " ~ lista.edital.titulo) %}
 <p>
   <span class="selo {{ rotulos[d.situacao][0] }}">{{ rotulos[d.situacao][1] }}</span>
   {% if d.tarefa %}<span class="selo">tarefa da correção do ciclo {{ d.correcao.ciclo_numero }}</span>{% else %}<span class="selo">livre</span>{% endif %}
   {% if professor and not d.visivel_ao_aluno %}<span class="selo aviso">aparece para o aluno com a publicação da correção</span>{% endif %}
   <span class="pequeno fraco">{{ d.total_questoes }} questão(ões) · criada em {{ d.criado_em|dt }}</span>
 </p>
+{% endcall %}
 {% if d.descricao_md %}<div class="cartao">{{ d.descricao_md|md }}</div>{% endif %}
 
 {% if not professor %}
@@ -70,7 +70,7 @@
         {% endif %}
       </div>
       <div>{{ q.enunciado_md|previa(200) }}</div>
-      {% for m in avisos.get(q.id, []) %}<div class="alerta aviso pequeno" style="margin:.3rem 0 0">{{ m.mensagem }}</div>{% endfor %}
+      {% for m in avisos.get(q.id, []) %}<div class="alerta aviso pequeno">{{ m.mensagem }}</div>{% endfor %}
     </li>
     {% endfor %}
   </ol>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo %}
+{% from "_macros.html" import questao_corpo, voz %}
 {% block titulo %}Recursos · Concursos{% endblock %}
 {% block conteudo %}
 <h1>Recursos</h1>
@@ -8,17 +8,15 @@
 <div class="cartao">
   <p><span class="selo {{ {'pendente': 'aviso', 'indeferido': 'erro'}.get(r.status, 'ok') }}">{{ r.status|replace("_", " ") }}</span>
     <a href="/questoes/{{ q.id }}">Questão #{{ q.id }}</a> · <span class="pequeno fraco">{{ q.edital.titulo }} · {{ r.criado_em|dt }}</span></p>
-  <details>
-    <summary class="pequeno">Ver questão</summary>
+  <details class="recolhivel">
+    <summary>Ver questão</summary>
     {{ questao_corpo(q) }}
     {% if q.alternativas %}<ul>{% for a in q.alternativas %}<li><strong>{{ a.letra }})</strong> {{ a.texto_md }}</li>{% endfor %}</ul>{% endif %}
     {% if conta.papel == "professor" or r.tentativa %}<p class="pequeno">Gabarito atual: <strong>{{ q.gabarito or "—" }}</strong>{% if r.tentativa %} · resposta do aluno: <strong>{{ r.tentativa.resposta|truncate(40) }}</strong>{% endif %}</p>{% endif %}
   </details>
-  <p class="pequeno fraco">Texto do aluno:</p>
-  {{ r.texto_md|md }}
+  {% call voz("voce", "Texto do aluno" if conta.papel == "professor" else "Seu recurso") %}<div class="md">{{ r.texto_md|md }}</div>{% endcall %}
   {% if r.resposta_md %}
-  <p class="pequeno fraco">Resposta do professor ({{ r.respondido_em|dt }}):</p>
-  {{ r.resposta_md|md }}
+  {% call voz("professor", "Resposta do professor · " ~ (r.respondido_em|dt)) %}<div class="md">{{ r.resposta_md|md }}</div>{% endcall %}
   {% elif conta.papel == "professor" %}
   <form method="post" action="/recursos/{{ r.id }}/responder">
     <input type="hidden" name="csrf" value="{{ csrf }}">

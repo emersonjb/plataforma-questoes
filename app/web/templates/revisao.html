@@ -1,69 +1,119 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, campo_md %}
+{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, campo_md, cabecalho, voz, botao_alternar %}
 {% block titulo %}Correção do ciclo {{ c.ciclo.numero }} · Concursos{% endblock %}
+{% macro comentario_do_aluno(t, painel_id) %}
+{# O comentário que o aluno escreveu ao responder: escondido atrás de um botão. #}
+{% if t and t.comentario_aluno %}
+<div class="painel" id="{{ painel_id }}" hidden>
+  {% call voz("voce", "Você escreveu" if eh_aluno else "O aluno escreveu") %}<p class="texto-aluno">{{ t.comentario_aluno }}</p>{% endcall %}
+</div>
+{% endif %}
+{% endmacro %}
+{% macro botoes_questao(t, id_comentario, id_questao) %}
+<div class="acoes">
+  {% if t.comentario_aluno %}{{ botao_alternar(id_comentario, "Meu comentário" if eh_aluno else "Comentário do aluno", "comentario", "voce") }}{% endif %}
+  {{ botao_alternar(id_questao, "Ver questão", "questao") }}
+</div>
+{% endmacro %}
 {% block conteudo %}
-<p class="pequeno"><a href="{{ '/revisoes' if eh_aluno else '/editais/%d/aluno' % edital.id }}">← Voltar</a></p>
-<h1>Correção do ciclo {{ c.ciclo.numero }}</h1>
-<p class="fraco">{{ edital.titulo }} · {{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · {{ c.professor.nome_exibicao }}
-  {% if c.status != "publicada" %}<span class="selo aviso">em elaboração</span>{% endif %}</p>
-{% if d.mensagem_geral_md %}<div class="cartao">{{ d.mensagem_geral_md|md }}</div>{% endif %}
+{% call cabecalho("Correção do ciclo %d" % c.ciclo.numero, '/revisoes' if eh_aluno else '/editais/%d/aluno' % edital.id, "Revisões" if eh_aluno else "Visão do aluno") %}
+  {{ edital.titulo }} · {{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · {{ c.professor.nome_exibicao }}
+  {% if c.status != "publicada" %}<span class="selo aviso">em elaboração</span>{% endif %}
+{% endcall %}
+
+{% set n_notas = d.avaliacoes.resumos|length + d.avaliacoes.discursivas|length %}
+{% set perguntas = d.resumos_professor|map(attribute="perguntas")|sum(start=[]) %}
+{% set a_responder = perguntas|rejectattr("resposta")|list|length if eh_aluno else 0 %}
+{% if d.comentarios or n_notas or d.listas_de_fixacao or d.resumos_professor %}
+<ul class="sumario" aria-label="Nesta correção">
+  {% if d.comentarios %}<li><a href="#comentarios"><b>{{ d.comentarios|length }}</b> comentário(s)</a></li>{% endif %}
+  {% if n_notas %}<li><a href="#notas"><b>{{ n_notas }}</b> nota(s)</a></li>{% endif %}
+  {% if d.listas_de_fixacao %}<li><a href="#listas"><b>{{ d.listas_de_fixacao|length }}</b> lista(s) de fixação</a></li>{% endif %}
+  {% if d.resumos_professor %}<li><a href="#resumos" {% if a_responder %}class="destaque"{% endif %}><b>{{ d.resumos_professor|length }}</b> resumo(s){% if a_responder %} · {{ a_responder }} pergunta(s) a responder{% endif %}</a></li>{% endif %}
+</ul>
+{% endif %}
+
+{% if d.mensagem_geral_md %}
+<div class="cartao mensagem-geral">
+  <p class="voz-rotulo fraco">Mensagem de {{ c.professor.nome_exibicao }}</p>
+  {{ d.mensagem_geral_md|md }}
+</div>
+{% endif %}
 
 {% if d.comentarios %}
-<h2>Comentários por questão</h2>
+<h2 id="comentarios">Comentários por questão</h2>
 {% for k in d.comentarios %}
 {% set t = tentativas.get(k.tentativa_id) %}
-<div class="cartao">
+<article class="cartao comentario-cartao">
   {% if t %}
-  <details>
-    <summary>{{ selo_resultado(t.resultado) }} {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %} <span class="pequeno">{{ t.questao.enunciado_md|previa(80) }}</span></summary>
-    {{ questao_corpo(t.questao) }}
-    {{ gabarito_comentado(t.questao, t) }}
-  </details>
+  <div class="cab">
+    {{ selo_resultado(t.resultado) }}
+    {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+    {% if t.questao.nos %}<span class="temas-selo">{{ t.questao.nos|map(attribute="titulo")|join(" · ") }}</span>{% endif %}
+  </div>
+  <p class="previa">{{ t.questao.enunciado_md|previa(140) }}</p>
+  {{ botoes_questao(t, "mc%d" % k.tentativa_id, "q%d" % k.tentativa_id) }}
+  {{ comentario_do_aluno(t, "mc%d" % k.tentativa_id) }}
+  <div class="painel" id="q{{ k.tentativa_id }}" hidden>
+    <div class="cartao">{{ questao_corpo(t.questao) }}{{ gabarito_comentado(t.questao, t) }}</div>
+  </div>
   {% endif %}
-  {{ k.texto_md|md }}
-</div>
+  {% call voz("professor", c.professor.nome_exibicao) %}<div class="md">{{ k.texto_md|md }}</div>{% endcall %}
+</article>
 {% endfor %}
 {% endif %}
 
-{% if d.avaliacoes.resumos or d.avaliacoes.discursivas %}
-<h2>Notas</h2>
+{% if n_notas %}
+<h2 id="notas">Notas</h2>
 <div class="cartao">
   <ul class="lista">
     {% for a in d.avaliacoes.resumos %}
-    <li><a href="/resumos/{{ a.id }}"><strong>Resumo: {{ a.titulo }}</strong></a> <span class="selo ok">nota {{ a.nota }}</span>{% if a.feedback_md %}{{ a.feedback_md|md }}{% endif %}</li>
+    <li>
+      <div class="linha entre"><a href="/resumos/{{ a.id }}"><strong>Resumo: {{ a.titulo }}</strong></a> <span class="selo ok">nota {{ a.nota }}</span></div>
+      {% if a.feedback_md %}{% call voz("professor", c.professor.nome_exibicao) %}<div class="md">{{ a.feedback_md|md }}</div>{% endcall %}{% endif %}
+    </li>
     {% endfor %}
     {% for a in d.avaliacoes.discursivas %}
     {% set t = discursivas.get(a.tentativa_id) %}
-    <li><strong>Discursiva</strong> <span class="selo ok">nota {{ a.nota }}</span>
-      {% if t %}<details><summary class="pequeno">{{ t.questao.enunciado_md|previa(80) }}</summary>{{ questao_corpo(t.questao) }}{{ gabarito_comentado(t.questao, t) }}</details>{% endif %}
-      {% if a.feedback_md %}{{ a.feedback_md|md }}{% endif %}</li>
+    <li class="comentario-cartao">
+      <div class="linha entre"><strong>Discursiva</strong> <span class="selo ok">nota {{ a.nota }}</span></div>
+      {% if t %}
+      <p class="previa pequeno">{{ t.questao.enunciado_md|previa(140) }}</p>
+      {{ botoes_questao(t, "md%d" % a.tentativa_id, "qd%d" % a.tentativa_id) }}
+      {{ comentario_do_aluno(t, "md%d" % a.tentativa_id) }}
+      <div class="painel" id="qd{{ a.tentativa_id }}" hidden>
+        <div class="cartao">{{ questao_corpo(t.questao) }}{{ gabarito_comentado(t.questao, t) }}</div>
+      </div>
+      {% endif %}
+      {% if a.feedback_md %}{% call voz("professor", c.professor.nome_exibicao) %}<div class="md">{{ a.feedback_md|md }}</div>{% endcall %}{% endif %}
+    </li>
     {% endfor %}
   </ul>
 </div>
 {% endif %}
 
 {% if d.listas_de_fixacao %}
-<h2>Listas de fixação</h2>
+<h2 id="listas">Listas de fixação</h2>
 <div class="cartao">
-  <p class="pequeno fraco">Tarefas desta correção: resolva como uma sessão de estudo, com o gabarito a cada questão.</p>
-  <ul class="lista">
+  <p class="ajuda">Tarefas desta correção: resolva como uma sessão de estudo, com o gabarito a cada questão.</p>
+  <ul class="lista espaco-acima">
     {% for x in d.listas_de_fixacao %}
     <li class="linha entre"><a href="/listas/{{ x.id }}"><strong>{{ x.titulo }}</strong></a>
-      <span class="pequeno">{{ x.total_questoes }} questão(ões) · {{ {"a_fazer": "a fazer", "em_andamento": "em andamento", "concluida": "concluída", "interrompida": "interrompida", "arquivada": "arquivada"}.get(x.situacao, x.situacao) }}</span></li>
+      <span class="pequeno fraco">{{ x.total_questoes }} questão(ões) · {{ {"a_fazer": "a fazer", "em_andamento": "em andamento", "concluida": "concluída", "interrompida": "interrompida", "arquivada": "arquivada"}.get(x.situacao, x.situacao) }}</span></li>
     {% endfor %}
   </ul>
 </div>
 {% endif %}
 
 {% if d.resumos_professor %}
-<h2>Resumos do professor</h2>
+<h2 id="resumos">Resumos do professor</h2>
 {% for rp in d.resumos_professor %}
 <div class="cartao">
   <h3>{{ rp.titulo }}{% if rp.no_titulo %} <span class="pequeno fraco">· {{ rp.no_titulo }}</span>{% endif %}</h3>
-  {{ rp.conteudo_md|md }}
+  <div class="md">{{ rp.conteudo_md|md }}</div>
   {% for p in rp.perguntas %}
-  <div id="p{{ p.id }}" style="margin-top:1rem">
-    <strong>Pergunta {{ loop.index }}</strong>
+  <div id="p{{ p.id }}" class="pergunta-aberta">
+    <p class="voz-rotulo fraco">Pergunta {{ loop.index }}</p>
     {{ p.enunciado_md|md }}
     {% if p.resposta and p.resposta.nota is not none %}<div class="alerta ok"><strong>Nota {{ p.resposta.nota }}</strong>{% if p.resposta.feedback_md %}{{ p.resposta.feedback_md|md }}{% endif %}</div>{% endif %}
     {% if eh_aluno and (not p.resposta or p.resposta.editavel) %}
@@ -71,11 +121,11 @@
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="voltar" value="/revisoes/{{ c.id }}#p{{ p.id }}">
       {{ campo_md("conteudo_md", "Sua resposta", p.resposta.conteudo_md if p.resposta else "", 4, true, id="resposta_%d" % p.id) }}
-      <div class="acoes"><button class="botao secundario" type="submit">{{ "Atualizar resposta" if p.resposta else "Responder" }}</button></div>
+      <div class="acoes"><button class="botao" type="submit">{{ "Atualizar resposta" if p.resposta else "Responder" }}</button></div>
       {% if p.resposta %}<p class="ajuda">Você pode editar até o fim do ciclo atual.</p>{% endif %}
     </form>
     {% elif p.resposta %}
-    <div class="cartao"><span class="pequeno fraco">Resposta do aluno:</span>{{ p.resposta.conteudo_md|md }}</div>
+    {% call voz("voce", "Resposta do aluno" if not eh_aluno else "Sua resposta") %}<div class="md">{{ p.resposta.conteudo_md|md }}</div>{% endcall %}
     {% endif %}
   </div>
   {% endfor %}

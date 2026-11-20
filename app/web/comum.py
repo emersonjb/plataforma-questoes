@@ -27,45 +27,35 @@ from app.tempo import como_utc
 RAIZ = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(RAIZ / "templates"))
 
-# Itens de menu por papel (rótulo, URL); "-" é um separador.
-MENUS: dict[str, list[tuple[str, str]]] = {
+# Menu por papel: grupos (título ou None, itens). Cada item é (rótulo, URL, principal);
+# os principais também aparecem na barra do topo em telas largas.
+Menu = list[tuple[str | None, list[tuple[str, str, bool]]]]
+MENUS: dict[str, Menu] = {
     "aluno": [
-        ("Início", "/"),
-        ("Estudar", "/estudar"),
-        ("Revisar erros", "/revisar"),
-        ("Simulados", "/simulados"),
-        ("Listas", "/listas"),
-        ("-", ""),
-        ("Revisões", "/revisoes"),
-        ("Resumos", "/resumos"),
-        ("Conversas", "/conversas"),
-        ("Estatísticas", "/estatisticas"),
-        ("Fichas", "/fichas"),
-        ("-", ""),
-        ("Editais", "/editais"),
-        ("Recursos", "/recursos"),
-        ("-", ""),
-        ("Conta", "/conta"),
+        (None, [("Início", "/", True)]),
+        ("Praticar", [("Estudar", "/estudar", True), ("Revisar erros", "/revisar", True), ("Simulados", "/simulados", True), ("Listas", "/listas", False)]),
+        ("Acompanhar", [("Revisões", "/revisoes", True), ("Resumos", "/resumos", False), ("Conversas", "/conversas", False), ("Estatísticas", "/estatisticas", False), ("Fichas", "/fichas", False)]),
+        ("Organizar", [("Editais", "/editais", False), ("Recursos", "/recursos", False)]),
+        (None, [("Conta", "/conta", False)]),
     ],
     "professor": [
-        ("Início", "/"),
-        ("Pedidos de ajuda", "/pedidos"),
-        ("Conversas", "/conversas"),
-        ("Listas", "/listas"),
-        ("Editais", "/editais"),
-        ("Recursos", "/recursos"),
-        ("-", ""),
-        ("Conta", "/conta"),
+        (None, [("Início", "/", True)]),
+        ("Acompanhar", [("Pedidos de ajuda", "/pedidos", True), ("Conversas", "/conversas", True), ("Recursos", "/recursos", True)]),
+        ("Organizar", [("Editais", "/editais", True), ("Listas", "/listas", False)]),
+        (None, [("Conta", "/conta", False)]),
     ],
     "admin": [
-        ("Início", "/"),
-        ("Contas", "/admin/contas"),
-        ("Convites", "/admin/convites"),
-        ("Parâmetros", "/admin/config"),
-        ("-", ""),
-        ("Conta", "/conta"),
+        (None, [("Início", "/", True)]),
+        ("Administração", [("Contas", "/admin/contas", True), ("Convites", "/admin/convites", True), ("Parâmetros", "/admin/config", True)]),
+        (None, [("Conta", "/conta", False)]),
     ],
 }
+
+
+def item_ativo(caminho: str, url: str) -> bool:
+    """O item de menu da seção atual: a própria página ou uma página dentro dela."""
+    return caminho == url or (url != "/" and caminho.startswith(url + "/"))
+
 
 COOKIE_SESSAO = "sessao"
 COOKIE_CSRF = "csrf"
@@ -193,6 +183,7 @@ def _filtro_tamanho(valor: int | None) -> str:
 
 
 templates.env.filters["md"] = renderizar_bloco
+templates.env.globals["item_ativo"] = item_ativo
 templates.env.filters["previa"] = previa
 templates.env.globals["origem_questao"] = descricao_origem
 templates.env.filters["dt"] = _filtro_dt

@@ -23,19 +23,19 @@
         </span>
       </div>
       {% for c in e.ciclos_aguardando_correcao %}
-      <div class="linha entre" style="margin-top:.4rem">
+      <div class="linha entre espaco-acima">
         <span class="pequeno">Ciclo {{ c.numero }} · {{ c.inicio|data }} a {{ c.fim|data }}{% if c.correcao_em_elaboracao_id %} · <span class="selo">em elaboração</span>{% endif %}</span>
         <a class="botao secundario" href="/ciclos/{{ c.id }}/corrigir">{{ "Continuar" if c.correcao_em_elaboracao_id else "Corrigir" }}</a>
       </div>
       {% endfor %}
       {% for cv in e.conversas_a_tratar %}
-      <div class="linha entre" style="margin-top:.4rem">
+      <div class="linha entre espaco-acima">
         <span class="pequeno">Conversa {{ cv.numero }} encerrada em {{ cv.encerrada_em|dt }}{% if cv.encerrada_por %} por {{ cv.encerrada_por.nome_exibicao }}{% endif %}</span>
         <a class="botao secundario" href="/editais/{{ e.edital.id }}/conversa?conversa_id={{ cv.id }}">Tratar</a>
       </div>
       {% endfor %}
       {% if e.mensagens_sem_resposta %}
-      <div class="linha entre" style="margin-top:.4rem">
+      <div class="linha entre espaco-acima">
         <span class="pequeno">{{ e.mensagens_sem_resposta }} mensagem(ns) do aluno sem resposta</span>
         <a class="botao secundario" href="/editais/{{ e.edital.id }}/conversa">Ver conversa</a>
       </div>

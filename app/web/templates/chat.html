@@ -1,14 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo_md %}
+{% from "_macros.html" import campo_md, cabecalho_edital %}
 {% block titulo %}Conversa · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
-<h1>{% if dono %}Conversa com o professor{% else %}Conversa com {{ edital.aluno.nome_exibicao }}{% endif %}</h1>
-<p class="fraco">
-  <a href="/editais/{{ edital.id }}">{{ edital.titulo }}</a>
-  {% if dono %} · {% if edital.professor %}{{ edital.professor.nome_exibicao }}{% else %}sem professor: suas mensagens ficam para o próximo{% endif %}{% endif %}
-  · <a href="/editais/{{ edital.id }}/materiais">Materiais</a>
-  {% if vinculado %} · <a href="/editais/{{ edital.id }}/aluno">Visão do aluno</a>{% endif %}
-</p>
+{% call cabecalho_edital(edital, conta, "conversa", "Conversa com o professor" if dono else "Conversa com %s" % edital.aluno.nome_exibicao) %}
+  {% if dono %}{% if edital.professor %}{{ edital.professor.nome_exibicao }}{% else %}Sem professor: suas mensagens ficam para o próximo.{% endif %}{% endif %}
+{% endcall %}
 {% if edital.arquivado %}<div class="alerta aviso">Edital arquivado: a conversa está somente para leitura.</div>{% endif %}
 
 <section class="cartao">
@@ -29,7 +25,7 @@
   <input type="hidden" name="chave" value="{{ chave }}">
   {{ campo_md("conteudo_md", "Mensagem", rascunho, 4, true) }}
   {% if vinculado %}
-  <details>
+  <details class="recolhivel">
     <summary>Anexar material</summary>
     <label for="arquivo">Arquivo</label>
     <input type="file" id="arquivo" name="arquivo">

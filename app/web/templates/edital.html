@@ -1,23 +1,13 @@
 {% extends "base.html" %}
-{% from "_macros.html" import arvore_lista, opcoes_nos %}
+{% from "_macros.html" import arvore_lista, opcoes_nos, cabecalho_edital %}
 {% block titulo %}{{ edital.titulo }} · Concursos{% endblock %}
 {% block conteudo %}
-<h1>{{ edital.titulo }} {% if edital.arquivado %}<span class="selo aviso">arquivado</span>{% endif %}</h1>
-<p class="fraco">
+{% call cabecalho_edital(edital, conta, "geral") %}
   {{ [edital.banca, edital.orgao, edital.cargo, edital.ano]|select|join(" · ") }}
   {% if not dono %}<br>Edital de {{ edital.aluno.nome_exibicao }}{% endif %}
   {% if edital.copiado_de_edital_id %}<br>Copiado do <a href="/editais/{{ edital.copiado_de_edital_id }}">edital #{{ edital.copiado_de_edital_id }}</a>{% endif %}
-</p>
-
-<div class="acoes" style="margin-bottom:1rem">
-  <a class="botao secundario" href="/editais/{{ edital.id }}/questoes">Banco de questões</a>
-  {% if dono or vinculado %}
-  <a class="botao secundario" href="/editais/{{ edital.id }}/conversa">{% if dono %}Conversa com o professor{% else %}Conversa com o aluno{% endif %}</a>
-  <a class="botao secundario" href="/editais/{{ edital.id }}/materiais">Materiais</a>
-  <a class="botao secundario" href="/editais/{{ edital.id }}/listas">Listas de fixação</a>
-  {% endif %}
-  {% if dono %}<a class="botao secundario" href="/editais/{{ edital.id }}/config">Configuração</a>{% endif %}
-</div>
+{% endcall %}
+{% if dono %}<div class="acoes espaco-abaixo"><a class="botao" href="/estudar?edital_id={{ edital.id }}">Estudar este edital</a></div>{% endif %}
 
 {% if edital.descricao_md %}<div class="cartao">{{ edital.descricao_md|md }}</div>{% endif %}
 
@@ -38,7 +28,7 @@
       </form>
     </div>
     {% endfor %}
-    <details>
+    <details class="recolhivel">
       <summary>{% if edital.professor %}Trocar de professor{% else %}Pedir ajuda a um professor{% endif %}</summary>
       <form method="post" action="/editais/{{ edital.id }}/pedido">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -57,7 +47,7 @@
 <div class="cartao">
   {% if arvore %}{{ arvore_lista(arvore, edital, dono or vinculado) }}{% else %}<p class="fraco">Nenhum tema cadastrado.</p>{% endif %}
   {% if dono or vinculado %}
-  <details>
+  <details class="recolhivel">
     <summary>Adicionar tema</summary>
     <form method="post" action="/editais/{{ edital.id }}/nos">
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -93,7 +83,7 @@
 {% endif %}
 
 {% if dono %}
-<form method="post" action="/editais/{{ edital.id }}/arquivar" style="margin-top:1.5rem">
+<form method="post" action="/editais/{{ edital.id }}/arquivar" class="espaco-acima">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="arquivado" value="{{ '0' if edital.arquivado else '1' }}">
   <button class="botao secundario" type="submit">{{ "Reativar edital" if edital.arquivado else "Arquivar edital" }}</button>

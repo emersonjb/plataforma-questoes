@@ -1,33 +1,47 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icone %}
+{% macro pendencia(url, nome_icone, texto, detalhe, acao, classe="") %}
+<a class="pendencia {{ classe }}" href="{{ url }}">
+  <span class="pendencia-icone">{{ icone(nome_icone) }}</span>
+  <span class="pendencia-texto"><strong>{{ texto }}</strong><small>{{ detalhe }}</small></span>
+  <span class="pendencia-acao">{{ acao }}</span>
+</a>
+{% endmacro %}
 {% block conteudo %}
-<h1>Olá, {{ conta.nome_exibicao }}</h1>
-<div class="grade tres" style="margin-bottom:1rem">
-  <a class="botao grande" href="/estudar">Estudar</a>
+<div class="cabecalho"><h1>Olá, {{ conta.nome_exibicao }}</h1></div>
+
+{% set ns = namespace(itens=0) %}
+{% set pendencias %}
+{% for s in sessoes_em_andamento %}{% set ns.itens = ns.itens + 1 %}
+  {{ pendencia("/sessoes/%d" % s.id, "relogio", {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado", "fixacao": "Lista de fixação"}.get(s.tipo, "Sessão") ~ " em andamento", titulos.get(s.edital_id, ""), "Continuar", "andamento") }}
+{% endfor %}
+{% for e in editais %}{% set p = pend.get(e.id) %}{% if p %}
+  {% for c in p.correcoes_nao_lidas %}{% set ns.itens = ns.itens + 1 %}
+  {{ pendencia("/revisoes/%d" % c.id, "correcao", "Correção do ciclo %d publicada" % c.ciclo_numero, e.titulo, "Ler", "correcao") }}
+  {% endfor %}
+  {% if p.mensagens_novas_do_professor %}{% set ns.itens = ns.itens + 1 %}
+  {{ pendencia("/editais/%d/conversa" % e.id, "conversa", "%d mensagem(ns) nova(s) do professor" % p.mensagens_novas_do_professor, e.titulo, "Ler") }}
+  {% endif %}
+  {% if p.listas_a_fazer %}{% set ns.itens = ns.itens + 1 %}
+  {{ pendencia("/editais/%d/listas" % e.id, "lista", "%d lista(s) de fixação a fazer" % (p.listas_a_fazer|length) ~ (" (com tarefa)" if p.listas_a_fazer|selectattr("tarefa")|list else ""), e.titulo, "Fazer") }}
+  {% endif %}
+  {% if p.perguntas_a_responder %}{% set ns.itens = ns.itens + 1 %}
+  {{ pendencia("/revisoes", "pergunta", "%d pergunta(s) aberta(s) a responder" % p.perguntas_a_responder, e.titulo, "Responder") }}
+  {% endif %}
+{% endif %}{% endfor %}
+{% endset %}
+{% if ns.itens %}
+<section class="cartao pendencias" aria-label="Para hoje">
+  <p class="titulo-cartao">Para hoje</p>
+  {{ pendencias }}
+</section>
+{% endif %}
+
+<div class="grade tres atalhos">
+  <a class="botao grande" href="/estudar">{{ icone("play") }} Estudar</a>
   <a class="botao grande secundario" href="/revisar">Revisar erros</a>
   <a class="botao grande secundario" href="/simulados">Simulado</a>
 </div>
-
-{% for s in sessoes_em_andamento %}
-<div class="alerta info linha entre">
-  <span>{{ {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado", "fixacao": "Lista de fixação"}.get(s.tipo, "Sessão") }} em andamento · {{ titulos.get(s.edital_id, "") }}</span>
-  <a class="botao" href="/sessoes/{{ s.id }}">Continuar</a>
-</div>
-{% endfor %}
-
-{% for e in editais %}{% set p = pend.get(e.id) %}{% if p %}
-  {% for c in p.correcoes_nao_lidas %}
-  <div class="alerta ok linha entre"><span>Correção do ciclo {{ c.ciclo_numero }} publicada · {{ e.titulo }}</span><a class="botao" href="/revisoes/{{ c.id }}">Ler</a></div>
-  {% endfor %}
-  {% if p.mensagens_novas_do_professor %}
-  <div class="alerta ok linha entre"><span>{{ p.mensagens_novas_do_professor }} mensagem(ns) nova(s) do professor · {{ e.titulo }}</span><a class="botao" href="/editais/{{ e.id }}/conversa">Ler</a></div>
-  {% endif %}
-  {% if p.listas_a_fazer %}
-  <div class="alerta info linha entre"><span>{{ p.listas_a_fazer|length }} lista(s) de fixação a fazer{% if p.listas_a_fazer|selectattr("tarefa")|list %} (com tarefa){% endif %} · {{ e.titulo }}</span><a class="botao" href="/editais/{{ e.id }}/listas">Fazer</a></div>
-  {% endif %}
-  {% if p.perguntas_a_responder %}
-  <div class="alerta info linha entre"><span>{{ p.perguntas_a_responder }} pergunta(s) aberta(s) a responder · {{ e.titulo }}</span><a class="botao" href="/revisoes">Responder</a></div>
-  {% endif %}
-{% endif %}{% endfor %}
 
 <h2>Meus editais</h2>
 <div class="cartao">

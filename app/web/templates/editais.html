@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Editais · Concursos{% endblock %}
 {% block conteudo %}
-<div class="linha entre">
-  <h1>{% if conta.papel == "aluno" %}Meus editais{% else %}Editais vinculados{% endif %}</h1>
+<div class="cabecalho-linha">
+  <div class="cabecalho"><h1>{% if conta.papel == "aluno" %}Meus editais{% else %}Editais vinculados{% endif %}</h1></div>
   <div class="linha">
     {% if conta.papel == "aluno" %}<a class="botao" href="/editais/novo">Novo edital</a>{% endif %}
     <a class="botao secundario" href="/editais/explorar">Explorar</a>

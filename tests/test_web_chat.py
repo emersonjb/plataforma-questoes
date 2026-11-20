@@ -33,7 +33,7 @@ def test_fluxo_web_do_chat(cliente, db, nova_conta):
 
     pagina = aluno_web.get(f"/editais/{eid}/conversa")
     assert pagina.status_code == 200 and "Nenhuma mensagem ainda" in pagina.text and "every 15s" in pagina.text
-    assert "Conversa com o professor" in aluno_web.get(f"/editais/{eid}").text
+    assert f'href="/editais/{eid}/conversa"' in aluno_web.get(f"/editais/{eid}").text  # aba Conversa
 
     # o aluno escreve pelo site; o clique duplo não duplica
     chave = _chave(pagina.text)

@@ -1,20 +1,19 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, form_recurso %}
+{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, form_recurso, cabecalho %}
 {% block titulo %}Resultado do simulado · Concursos{% endblock %}
 {% block conteudo %}
-<p class="pequeno"><a href="/simulados">← Simulados</a></p>
-<h1>Resultado do simulado</h1>
-{% if sessao.status == "em_andamento" %}
-<p class="fraco">Simulado em andamento; o resultado aparece após o envio.</p>
-{% else %}
-<p class="fraco">{{ sessao.edital.titulo }} · {{ sessao.encerrada_em|dt }}{% if sessao.status == "expirada" %} · <span class="selo aviso">encerrado por tempo</span>{% endif %}</p>
+{% call cabecalho("Resultado do simulado", "/simulados", "Simulados") %}
+  {% if sessao.status == "em_andamento" %}Simulado em andamento; o resultado aparece após o envio.
+  {% else %}{{ sessao.edital.titulo }} · {{ sessao.encerrada_em|dt }}{% if sessao.status == "expirada" %} · <span class="selo aviso">encerrado por tempo</span>{% endif %}{% endif %}
+{% endcall %}
+{% if sessao.status != "em_andamento" %}
 <div class="numeros">
   <div class="numero"><b>{{ res.pontos|num }}</b><span>de {{ res.pontos_max|num }} pontos</span></div>
-  <div class="numero"><b>{{ res.acertos }}</b><span>acertos</span></div>
-  <div class="numero"><b>{{ res.erros }}</b><span>erros</span></div>
+  <div class="numero ok"><b>{{ res.acertos }}</b><span>acertos</span></div>
+  <div class="numero erro"><b>{{ res.erros }}</b><span>erros</span></div>
   <div class="numero"><b>{{ res.brancos }}</b><span>em branco</span></div>
 </div>
-<p style="margin-top:.75rem">
+<p class="linha">
   {% if res.anuladas %}<span class="selo">{{ res.anuladas }} anulada(s)</span>{% endif %}
   {% if res.pendentes %}<span class="selo aviso">{{ res.pendentes }} discursiva(s) aguardando correção</span>{% endif %}
   {% if res.tempo_s is not none %}<span class="selo">tempo: {{ res.tempo_s // 3600 }}h{{ "%02d"|format(res.tempo_s % 3600 // 60) }}</span>{% endif %}
@@ -48,7 +47,7 @@
 {% for i in sessao.itens %}
 {% set t = tentativas.get(i.questao_id) %}
 <details class="cartao" id="q{{ i.questao_id }}">
-  <summary>{{ i.ordem }}. {% if t %}{{ selo_resultado(t.resultado) }}{% endif %} {% if t and t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+  <summary><span class="fraco">{{ i.ordem }}.</span> {% if t %}{{ selo_resultado(t.resultado) }}{% endif %} {% if t and t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
     <span class="pequeno">{{ i.questao.enunciado_md|previa(70) }}</span></summary>
   {{ questao_corpo(i.questao) }}
   {{ gabarito_comentado(i.questao, t) }}
