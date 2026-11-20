@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import Form, Request
 from sqlalchemy import select
 
-from app.db.models import Ciclo, Edital, Questao, Tentativa
+from app.db.models import Ciclo, Edital, Questao, RespostaAberta, Tentativa
 from app.services import ciclos, correcao, editais, estatisticas, fichas, permissoes, recursos, resumos
 from app.services.erros import ErroDominio, Invalido
 from app.tempo import agora
@@ -207,7 +207,11 @@ def estatisticas_pagina(request: Request, db: Db, conta: Leitor, edital_id: int,
     dados = estatisticas.do_edital(db, conta, edital_id, inicio)
     edital = editais.obter(db, conta, edital_id)
     maior_volume = max((d["questoes"] for d in dados["volume_por_dia"]), default=1)
-    return render(request, "estatisticas.html", edital=edital, e=dados, dias=dias, maior_volume=maior_volume)
+    ids = [r["id"] for r in dados["notas"]["respostas_abertas"]]
+    respostas = {r.id: r for r in db.scalars(select(RespostaAberta).where(RespostaAberta.id.in_(ids or [0])))}
+    return render(
+        request, "estatisticas.html", edital=edital, e=dados, dias=dias, maior_volume=maior_volume, respostas_abertas=respostas
+    )
 
 
 # --------------------------------------------------------------------------- professor: visão do aluno

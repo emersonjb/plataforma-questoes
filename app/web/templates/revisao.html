@@ -115,7 +115,6 @@
   <div id="p{{ p.id }}" class="pergunta-aberta">
     <p class="voz-rotulo fraco">Pergunta {{ loop.index }}</p>
     {{ p.enunciado_md|md }}
-    {% if p.resposta and p.resposta.nota is not none %}<div class="alerta ok"><strong>Nota {{ p.resposta.nota }}</strong>{% if p.resposta.feedback_md %}{{ p.resposta.feedback_md|md }}{% endif %}</div>{% endif %}
     {% if eh_aluno and (not p.resposta or p.resposta.editavel) %}
     <form method="post" action="/perguntas/{{ p.id }}/responder">
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -127,6 +126,7 @@
     {% elif p.resposta %}
     {% call voz("voce", "Resposta do aluno" if not eh_aluno else "Sua resposta") %}<div class="md">{{ p.resposta.conteudo_md|md }}</div>{% endcall %}
     {% endif %}
+    {% if p.resposta and p.resposta.nota is not none %}{% call voz("professor", "Nota %d" % p.resposta.nota) %}{% if p.resposta.feedback_md %}<div class="md">{{ p.resposta.feedback_md|md }}</div>{% endif %}{% endcall %}{% endif %}
   </div>
   {% endfor %}
 </div>

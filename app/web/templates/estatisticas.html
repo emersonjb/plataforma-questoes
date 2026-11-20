@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import cabecalho_edital %}
+{% from "_macros.html" import cabecalho_edital, botao_alternar, voz %}
 {% macro barra(taxa) %}
 {% if taxa is not none %}<span class="barra {{ 'baixa' if taxa < 0.5 else ('media' if taxa < 0.75 else '') }}"><span style="width: {{ (taxa * 100)|round|int }}%"></span></span>{% endif %}
 {% endmacro %}
@@ -96,7 +96,24 @@
   {% if e.notas.resumos or e.notas.respostas_abertas %}
   <ul class="lista">
     {% for r in e.notas.resumos %}<li class="linha entre"><span>Resumo: <a href="/resumos/{{ r.id }}">{{ r.titulo }}</a> <span class="pequeno fraco">{{ r.enviado_em|data }}</span></span><span class="selo">{{ r.nota }}</span></li>{% endfor %}
-    {% for r in e.notas.respostas_abertas %}<li class="linha entre"><span>Pergunta aberta <span class="pequeno fraco">{{ r.respondida_em|data }}</span></span><span class="selo">{{ r.nota }}</span></li>{% endfor %}
+    {% for r in e.notas.respostas_abertas %}{% set ra = respostas_abertas.get(r.id) %}
+    <li>
+      <div class="linha entre">
+        <span>Pergunta aberta{% if ra %} · <span class="pequeno">{{ ra.pergunta.resumo.titulo }}</span>{% endif %} <span class="pequeno fraco">{{ r.respondida_em|data }}</span></span>
+        <span class="linha">{% if ra %}{{ botao_alternar("pa%d" % r.id, "Ver questão", "questao", "discreto") }}{% endif %}<span class="selo">{{ r.nota }}</span></span>
+      </div>
+      {% if ra %}
+      <div class="painel" id="pa{{ r.id }}" hidden>
+        <div class="cartao">
+          <p class="voz-rotulo fraco">Pergunta sobre o resumo “{{ ra.pergunta.resumo.titulo }}”</p>
+          <div class="md">{{ ra.pergunta.enunciado_md|md }}</div>
+          {% call voz("voce", "Sua resposta" if conta.papel == "aluno" else "Resposta do aluno") %}<div class="md">{{ ra.conteudo_md|md }}</div>{% endcall %}
+          {% if ra.feedback_md %}{% call voz("professor", "Feedback · nota %d" % ra.nota) %}<div class="md">{{ ra.feedback_md|md }}</div>{% endcall %}{% endif %}
+          <p class="pequeno"><a href="/revisoes/{{ ra.pergunta.resumo.correcao_id }}#p{{ ra.pergunta_id }}">Abrir na correção em que foi feita</a></p>
+        </div>
+      </div>
+      {% endif %}
+    </li>{% endfor %}
   </ul>
   {% else %}<p class="fraco">Nenhuma nota no período.</p>{% endif %}
 </div>

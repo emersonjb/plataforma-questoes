@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.9 · 20/11/2026
+Versão 0.9.1 · 20/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -565,7 +565,7 @@ Organização comum a todas as páginas:
 - **Resumos**: enviar e listar, com nota e feedback.
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
-- **Estatísticas**.
+- **Estatísticas**. Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
@@ -1019,6 +1019,7 @@ Decisões da v0.9 (revisão de design, 20/11/2026):
 - Rodada só de estética e organização (§7), com uma mudança funcional: o botão "Meu comentário" na correção publicada. O comentário do aluno já era guardado na tentativa, mas só aparecia para o professor.
 - Sem mudança de rota, regra ou banco. Fontes do sistema, sem fontes nem bibliotecas externas (rede local).
 - No celular, o menu continua no ☰ (sem barra de abas no rodapé), agora com grupos rotulados.
+- v0.9.1: o CSS e o JS vão com a versão na URL (`?v=`), para o navegador não ficar com os antigos depois de uma atualização. O menu abre por um único botão ("Mais" no desktop, ☰ no celular), com o nome da conta como título do grupo Conta/Sair.
 
 ---
 

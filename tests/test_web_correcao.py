@@ -108,6 +108,20 @@ def test_fluxo_web_completo_de_ciclo_e_correcao(cliente, db, nova_conta):
     assert "Erros recentes" in r.text and "corrigido" in r.text and "Estudo à noite." in r.text
     assert aluno_web.get(f"/editais/{eid}/aluno").status_code == 403
 
+    # a pergunta aberta respondida é corrigida no ciclo seguinte; nas estatísticas, "Ver questão" mostra a que a nota se refere
+    tempo.congelar(T0 + timedelta(days=16))
+    resposta = db.query(RespostaAberta).one()
+    ciclo2 = db.get(Ciclo, resposta.ciclo_id)
+    prof_web.get(f"/ciclos/{ciclo2.id}/corrigir")
+    _post(prof_web, f"/ciclos/{ciclo2.id}/corrigir/iniciar")
+    _post(prof_web, f"/ciclos/{ciclo2.id}/corrigir/avaliacao", {"tipo": "resposta_aberta", "id": str(resposta.id), "nota": "60", "feedback_md": "Faltou a reserva legal."})
+    r = _post(prof_web, f"/ciclos/{ciclo2.id}/corrigir/publicar", {"mensagem_geral_md": "Ciclo 2."})
+    assert "Correção publicada." in r.text
+    r = aluno_web.get(f"/editais/{eid}/estatisticas")
+    assert f'data-alternar="pa{resposta.id}"' in r.text and "Ver questão" in r.text
+    assert re.search(rf'id="pa{resposta.id}" hidden>.*?O que é legalidade\?.*?Só agir conforme a lei\..*?Faltou a reserva legal\.', r.text, re.S)
+    assert re.search(r'href="/static/app\.css\?v=\d+"', r.text)  # o navegador não fica com o CSS antigo
+
 
 def test_rest_de_correcao_e_fichas(cliente, db, nova_conta):
     c = _cenario(db, nova_conta)

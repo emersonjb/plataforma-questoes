@@ -57,6 +57,18 @@ def item_ativo(caminho: str, url: str) -> bool:
     return caminho == url or (url != "/" and caminho.startswith(url + "/"))
 
 
+def estatico(caminho: str) -> str:
+    """URL de um arquivo de /static com a versão (data de modificação) na query.
+
+    Sem isso o navegador continua usando o CSS e o JS antigos depois de uma atualização.
+    """
+    try:
+        versao = int((RAIZ / "static" / caminho).stat().st_mtime)
+    except OSError:
+        return f"/static/{caminho}"
+    return f"/static/{caminho}?v={versao}"
+
+
 COOKIE_SESSAO = "sessao"
 COOKIE_CSRF = "csrf"
 COOKIE_FLASH = "flash"
@@ -184,6 +196,7 @@ def _filtro_tamanho(valor: int | None) -> str:
 
 templates.env.filters["md"] = renderizar_bloco
 templates.env.globals["item_ativo"] = item_ativo
+templates.env.globals["estatico"] = estatico
 templates.env.filters["previa"] = previa
 templates.env.globals["origem_questao"] = descricao_origem
 templates.env.filters["dt"] = _filtro_dt
