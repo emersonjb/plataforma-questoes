@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.10 · 20/11/2026
+Versão 0.11 · 20/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -410,7 +410,7 @@ Para cada questão o pacote também traz: comentários anteriores do professor s
 Por edital, com filtro de período (§6.11.1):
 - taxa de acerto por nó (agregando a subárvore), em árvore navegável, com a opção de dividir a barra pela confiança (§6.11.2);
 - evolução por ciclo;
-- matriz de confiança (erro convicto / erro duvidoso / acerto duvidoso / acerto convicto) por nó, ordenável por qualquer coluna (§6.11.3);
+- matriz de confiança (erro convicto / erro duvidoso / acerto duvidoso / acerto convicto) por nó, em quantidade ou percentual, ordenável por qualquer coluna (§6.11.3);
 - volume de questões por dia;
 - fila FSRS (vencidas hoje, próximos 7 dias);
 - histórico de simulados (nota, por nó, vs. nota de corte);
@@ -428,16 +428,19 @@ O período vale para todas as seções, menos a fila FSRS, que é sempre a de ho
 #### 6.11.2 Barra dividida pela confiança
 
 - A opção "Separar por confiança", na seção da taxa de acerto por tema, troca a barra de cada nó (e a do total) por uma barra única dividida nas quatro categorias da matriz, proporcionais às respondidas. Da esquerda para a direita: acerto convicto, acerto duvidoso, erro duvidoso, erro convicto. Assim, a parte de acertos termina no mesmo ponto da barra simples, e o erro convicto fica na ponta direita.
-- Cada categoria tem sua cor (acertos em verde e erros em vermelho; as duvidosas em tom mais claro). Uma legenda acompanha a seção, e cada barra traz as quatro contagens como dica (`title`).
+- Cada categoria tem sua cor (acertos em verde e erros em vermelho; as duvidosas em tom mais claro). Uma legenda acompanha a seção, e cada barra traz as quatro contagens, com o percentual de cada uma, como dica (`title`), por exemplo "Erro convicto: 8 (8%)".
 - Desligada (padrão), a barra continua a de hoje.
 
-#### 6.11.3 Ordenação da matriz de confiança
+#### 6.11.3 Matriz de confiança: percentuais e ordenação
 
+- Colunas: Tema, Respondidas, Erro convicto, Erro duvidoso, Acerto duvidoso, Acerto convicto.
+- **Percentuais**: a opção "Mostrar: Quantidade | Percentual" (padrão: Quantidade) troca as quatro categorias pelo seu percentual sobre as respondidas do tema, de modo que cada linha soma 100%. Percentuais inteiros (pelo arredondamento, a soma exibida pode dar 99% ou 101%). "Respondidas" continua em quantidade nos dois modos, para dar a dimensão da amostra. A linha Total segue o mesmo modo.
+- Em "Percentual", a ordenação pelas categorias usa o percentual exato, não o arredondado; em "Quantidade", a contagem. Tema sem respostas fica com 0%.
 - Clicar no cabeçalho de uma coluna ordena os temas **dentro de cada nível**: a hierarquia e o recuo continuam, e a linha Total fica fixa no topo.
 - Colunas numéricas: o primeiro clique ordena do maior para o menor, o segundo inverte. "Tema": ordem do edital (padrão), e o segundo clique inverte. Empates seguem a ordem do edital.
 - Na web, a ordenação é feita no servidor: o cabeçalho é um link e a página volta posicionada na matriz.
 
-Período, "Separar por confiança" e ordenação ficam na URL, de modo que um não desfaz o outro.
+Período, "Separar por confiança", modo da matriz e ordenação ficam na URL, de modo que um não desfaz o outro.
 
 ### 6.12 Chat com o professor
 
@@ -588,7 +591,7 @@ Organização comum a todas as páginas:
 - **Resumos**: enviar e listar, com nota e feedback.
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
-- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), barra dividida pela confiança e matriz de confiança ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
+- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
@@ -1052,6 +1055,13 @@ Decisões da v0.10 (estatísticas, 20/11/2026):
 - Período, opção e ordenação ficam na URL; ordenação feita no servidor, funcionando sem JavaScript.
 - Sem mudança de banco nem de API: a REST já aceita `inicio` e `fim`. Continuam como estão: a ferramenta MCP `estatisticas_aluno`, sem filtro de período; a evolução por ciclo, sem divisão por confiança; e "Questões por dia", limitado aos últimos 30 dias do período.
 
+Decisões da v0.11 (percentuais na confiança, 20/11/2026):
+
+- Percentual de cada categoria sobre as respondidas do tema (a linha soma 100%, as mesmas proporções da barra dividida), e não taxas condicionais por grupo (erro entre as convictas, acerto entre as duvidosas) (§6.11.3).
+- Na dica da barra dividida, contagem e percentual (§6.11.2). Como a dica não aparece no celular, a matriz ganha o modo "Percentual", que também passa a ordenar pelo percentual: assim sobem os temas com mais erro convicto proporcional, e não só os maiores.
+- Coluna "Respondidas" na matriz, ordenável, sempre em quantidade, para mostrar quando um percentual vem de poucas questões.
+- Percentuais inteiros; o modo fica na URL. Sem mudança de banco nem de API.
+
 ---
 
 ## 15. Pendências
@@ -1090,3 +1100,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
 12. **Questões irmãs** (§10.5): só skill (instruções base, fluxos 1, 2 e 3), sem mudança no sistema.
 13. **Revisão de design** (§7): navegação agrupada e barra no topo em telas largas, cabeçalhos, abas do edital, "Para hoje" no início, sessão (progresso, alternativas, faixa de resultado), correção (sumário, vozes, botão "Meu comentário"), modo escuro. Só templates, CSS e JS.
 14. **Estatísticas** (§6.11.1–§6.11.3): período personalizado e por ciclo, barra dividida pela confiança e matriz ordenável. Serviço (resolução do período e ordenação dos nós), rota e template, com testes (limites do período no fuso, data final incluída, datas invertidas, ciclo em andamento, ordenação por nível com empates). Sem migração; desenvolvido em worktree separado.
+15. **Percentuais na confiança** (§6.11.2, §6.11.3): percentuais na dica da barra dividida; matriz com coluna "Respondidas" e modo "Percentual", que também ordena pelo percentual. Serviço (percentuais por nó e ordenação por eles), rota e template, com testes (soma por linha, ordenação por percentual com empates, Respondidas, modo mantido nos links). Sem migração; desenvolvido em worktree separado.
