@@ -36,7 +36,7 @@ def categoria(resultado: str, duvidosa: bool) -> str | None:
     return None
 
 
-COLUNAS_MATRIZ = ("tema", *CATEGORIAS)
+COLUNAS_MATRIZ = ("tema", "respondidas", *CATEGORIAS)
 PERIODOS_EM_DIAS = (7, 30, 90)
 
 
@@ -76,16 +76,25 @@ def resolver_periodo(db: Session, edital: Edital, periodo: str = "", de: str = "
     return tudo
 
 
-def ordenar_nos(nos: list[dict[str, Any]], coluna: str = "tema", decrescente: bool = False) -> list[dict[str, Any]]:
+def percentual(n: dict[str, Any], categoria_: str) -> float:
+    """Fração (0–1) das respondidas do nó que caíram na categoria; 0 sem respostas (§6.11.3)."""
+    return n[categoria_] / n["respondidas"] if n["respondidas"] else 0.0
+
+
+def ordenar_nos(
+    nos: list[dict[str, Any]], coluna: str = "tema", decrescente: bool = False, percentuais: bool = False
+) -> list[dict[str, Any]]:
     """Cópia da árvore de desempenho com os irmãos de cada nível ordenados por `coluna` (§6.11.3).
-    "tema" é a ordem do edital; empates mantêm a ordem do edital."""
+    "tema" é a ordem do edital; empates mantêm a ordem do edital. Com `percentuais`, as categorias
+    são comparadas pelo percentual exato sobre as respondidas do nó (Respondidas segue em quantidade)."""
     if coluna not in COLUNAS_MATRIZ:
         coluna = "tema"
     if coluna == "tema":
         ordenados = list(reversed(nos)) if decrescente else list(nos)
     else:
-        ordenados = sorted(nos, key=lambda n: n[coluna], reverse=decrescente)  # `sorted` é estável, inclusive com reverse
-    return [{**n, "filhos": ordenar_nos(n["filhos"], coluna, decrescente)} for n in ordenados]
+        chave = (lambda n: percentual(n, coluna)) if percentuais and coluna in CATEGORIAS else (lambda n: n[coluna])
+        ordenados = sorted(nos, key=chave, reverse=decrescente)  # `sorted` é estável, inclusive com reverse
+    return [{**n, "filhos": ordenar_nos(n["filhos"], coluna, decrescente, percentuais)} for n in ordenados]
 
 
 def _vazio() -> dict[str, Any]:

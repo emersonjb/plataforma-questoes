@@ -468,6 +468,13 @@ div.alternativa { cursor: default; }
 .campo-data { display: inline-flex; align-items: center; gap: var(--e2); }
 .filtro-inline input[type=date] { width: auto; }
 .periodo-efetivo { margin: calc(-1 * var(--e3)) 0 var(--e4); }
+#matriz { scroll-margin-top: 5rem; } /* o topo fixo não cobre a matriz ao voltar de uma ordenação */
+.opcoes-matriz { margin: calc(-1 * var(--e2)) 0 var(--e3); }
+.segmentado { display: inline-flex; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); overflow: hidden; background: var(--superficie); }
+.segmentado a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 .9rem; color: var(--texto); text-decoration: none; }
+.segmentado a + a { border-left: 1px solid var(--borda-forte); }
+.segmentado a:hover { background: var(--superficie-2); }
+.segmentado a[aria-current] { background: var(--primaria-suave); color: var(--primaria-forte); font-weight: 600; }
 th.ordenavel a { color: inherit; text-decoration: none; display: inline-block; padding: .35rem 0; }
 th.ordenavel a:hover { text-decoration: underline; }
 th.ordenavel[aria-sort] { color: var(--texto); }

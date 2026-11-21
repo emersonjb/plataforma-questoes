@@ -114,6 +114,20 @@ def test_ordenacao_da_matriz_por_nivel_com_empates_na_ordem_do_edital(db, c):
     assert titulos(nos)[0] == const(["Direitos fundamentais", "Organização do Estado"])  # a árvore original não muda
 
 
+def test_ordenacao_por_percentual_usa_o_valor_exato_e_respondidas_em_quantidade():
+    def no(titulo, respondidas, erro_convicto):
+        return {"titulo": titulo, "respondidas": respondidas, "erro_convicto": erro_convicto, "filhos": []}
+
+    nos = [no("A", 10, 3), no("B", 2, 1), no("C", 4, 2), no("D", 0, 0)]
+    ordem = lambda **kw: [n["titulo"] for n in estatisticas.ordenar_nos(nos, **kw)]  # noqa: E731
+    assert ordem(coluna="erro_convicto", decrescente=True) == ["A", "C", "B", "D"]
+    # B e C empatam em 50%: ordem do edital; A tem 30%; D, sem respostas, conta 0%
+    assert ordem(coluna="erro_convicto", decrescente=True, percentuais=True) == ["B", "C", "A", "D"]
+    assert ordem(coluna="erro_convicto", percentuais=True) == ["D", "A", "B", "C"]
+    assert ordem(coluna="respondidas", decrescente=True, percentuais=True) == ["A", "C", "B", "D"]
+    assert estatisticas.percentual(nos[0], "erro_convicto") == 0.3 and estatisticas.percentual(nos[3], "erro_convicto") == 0.0
+
+
 def _matriz(html: str) -> str:
     return html[html.index('id="matriz"'):html.index("Evolução por ciclo")]
 
@@ -140,7 +154,7 @@ def test_pagina_de_estatisticas(cliente, db, c):
     assert "Erro convicto</li>" in r.text and 'name="confianca" value="1" checked' in r.text
     adm = r.text[r.text.index("Direito Administrativo"):]
     assert re.match(
-        r'Direito Administrativo</span><span class="barra confianca"[^>]*title="Acerto convicto: 1 · Acerto duvidoso: 0 · Erro duvidoso: 0 · Erro convicto: 2">'
+        r'Direito Administrativo</span><span class="barra confianca"[^>]*title="Acerto convicto: 1 \(33%\) · Acerto duvidoso: 0 \(0%\) · Erro duvidoso: 0 \(0%\) · Erro convicto: 2 \(67%\)">'
         r'<span class="acerto-convicto" style="width: 33.33%"></span><span class="erro-convicto" style="width: 66.67%"></span></span>',
         adm,
     )
@@ -160,7 +174,25 @@ def test_pagina_de_estatisticas(cliente, db, c):
     assert m.index("Direito Constitucional") < m.index("Direito Administrativo") and "aria-sort" not in m
     assert '<a href="?ordem=tema&amp;sentido=desc#matriz">Tema</a>' in m
 
+    # coluna Respondidas, ordenável e sempre em quantidade
+    m = _matriz(cliente.get(base, params={"ordem": "respondidas"}).text)
+    assert m.index("Direito Administrativo") < m.index("Direito Constitucional")
+    assert '<tr><td><strong>Total</strong></td><td class="direita">5</td><td class="direita">2</td><td class="direita">1</td><td class="direita">1</td><td class="direita">1</td></tr>' in m
+
+    # modo percentual: cada categoria sobre as respondidas do tema; o modo segue nos links e formulários
+    r = cliente.get(base, params={"mostrar": "percentual", "periodo": "ciclo:1", "ordem": "erro_duvidoso"})
+    m = _matriz(r.text)
+    assert '<tr><td><strong>Total</strong></td><td class="direita">4</td><td class="direita">25%</td><td class="direita">25%</td><td class="direita">25%</td><td class="direita">25%</td></tr>' in m
+    assert re.search(r'Direito Administrativo</td><td class="direita">2</td><td class="direita">50%</td><td class="direita">0%</td><td class="direita">0%</td><td class="direita">50%</td>', m)
+    assert m.index("Direito Constitucional") < m.index("Direito Administrativo")  # 50% de erro duvidoso contra 0%
+    assert '<a href="?periodo=ciclo%3A1&amp;ordem=erro_duvidoso&amp;sentido=desc#matriz">Quantidade</a>' in m
+    assert '<a href="?periodo=ciclo%3A1&amp;mostrar=percentual&amp;ordem=erro_duvidoso&amp;sentido=desc#matriz" aria-current="true">Percentual</a>' in m
+    assert 'href="?periodo=ciclo%3A1&amp;mostrar=percentual&amp;ordem=erro_duvidoso&amp;sentido=asc#matriz"' in m
+    assert '<input type="hidden" name="mostrar" value="percentual">' in r.text
+    m = _matriz(cliente.get(base).text)
+    assert '<a href="?#matriz" aria-current="true">Quantidade</a>' in m
+
     # o professor vinculado vê a mesma página
     prof = cliente.__class__(cliente.app)
     entrar(prof, c["professor"].login, _com_senha(db, c["professor"]))
-    assert prof.get(base, params={"periodo": "personalizado", "confianca": "1", "ordem": "acerto_duvidoso"}).status_code == 200
+    assert prof.get(base, params={"periodo": "personalizado", "confianca": "1", "mostrar": "percentual", "ordem": "acerto_duvidoso"}).status_code == 200

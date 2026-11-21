@@ -5,7 +5,8 @@
 {% endmacro %}
 {# Barra dividida nas categorias da matriz (§6.11.2): acertos à esquerda, erro convicto na ponta direita. #}
 {% macro barra_confianca(n) -%}
-{% if n.respondidas %}<span class="barra confianca" role="img" aria-label="Acerto convicto {{ n.acerto_convicto }}, acerto duvidoso {{ n.acerto_duvidoso }}, erro duvidoso {{ n.erro_duvidoso }}, erro convicto {{ n.erro_convicto }}" title="Acerto convicto: {{ n.acerto_convicto }} · Acerto duvidoso: {{ n.acerto_duvidoso }} · Erro duvidoso: {{ n.erro_duvidoso }} · Erro convicto: {{ n.erro_convicto }}">
+{% set rotulos_confianca = [("acerto_convicto", "Acerto convicto"), ("acerto_duvidoso", "Acerto duvidoso"), ("erro_duvidoso", "Erro duvidoso"), ("erro_convicto", "Erro convicto")] -%}
+{% if n.respondidas %}<span class="barra confianca" role="img" aria-label="{% for c, r in rotulos_confianca %}{{ r }} {{ n[c] }} ({{ (n[c] / n.respondidas)|pct }}){% if not loop.last %}, {% endif %}{% endfor %}" title="{% for c, r in rotulos_confianca %}{{ r }}: {{ n[c] }} ({{ (n[c] / n.respondidas)|pct }}){% if not loop.last %} · {% endif %}{% endfor %}">
   {%- for c in ("acerto_convicto", "acerto_duvidoso", "erro_duvidoso", "erro_convicto") %}{% if n[c] %}<span class="{{ c|replace('_', '-') }}" style="width: {{ '%.2f'|format(n[c] / n.respondidas * 100) }}%"></span>{% endif %}{% endfor -%}
 </span>{% endif %}
 {%- endmacro %}
@@ -26,9 +27,16 @@
   {% endfor %}
 </ul>
 {% endmacro %}
+{# Células das categorias da matriz: contagem ou percentual sobre as respondidas do tema (§6.11.3). #}
+{% macro celulas_matriz(n) -%}
+<td class="direita">{{ n.respondidas }}</td>
+{%- for c in ("erro_convicto", "erro_duvidoso", "acerto_duvidoso", "acerto_convicto") -%}
+<td class="direita">{% if not percentuais %}{{ n[c] }}{% elif n.respondidas %}{{ (n[c] / n.respondidas)|pct }}{% else %}—{% endif %}</td>
+{%- endfor %}
+{%- endmacro %}
 {% macro linhas_matriz(nos, nivel=0) %}
 {% for n in nos %}{% if n.respondidas %}
-<tr><td style="padding-left: {{ 0.6 + nivel * 1 }}rem">{{ n.titulo }}</td><td class="direita">{{ n.erro_convicto }}</td><td class="direita">{{ n.erro_duvidoso }}</td><td class="direita">{{ n.acerto_duvidoso }}</td><td class="direita">{{ n.acerto_convicto }}</td></tr>
+<tr><td style="padding-left: {{ 0.6 + nivel * 1 }}rem">{{ n.titulo }}</td>{{ celulas_matriz(n) }}</tr>
 {{ linhas_matriz(n.filhos, nivel + 1) }}
 {% endif %}{% endfor %}
 {% endmacro %}
@@ -80,16 +88,22 @@
 {% else %}<p class="fraco">Sem respostas no período.</p>{% endif %}</div>
 
 <h2 id="matriz">Matriz de confiança</h2>
+<div class="linha opcoes-matriz">
+  <span class="pequeno fraco" id="rotulo-mostrar">Mostrar</span>
+  <span class="segmentado" role="group" aria-labelledby="rotulo-mostrar">
+    {%- for modo, rotulo in [("", "Quantidade"), ("percentual", "Percentual")] %}<a href="{{ link_modo(modo) }}"{% if (modo == "percentual") == percentuais %} aria-current="true"{% endif %}>{{ rotulo }}</a>{% endfor -%}
+  </span>
+</div>
 <div class="tabela-rolavel">
   <table>
     <thead><tr>
-      {%- for col, rotulo in [("tema", "Tema"), ("erro_convicto", "Erro convicto"), ("erro_duvidoso", "Erro duvidoso"), ("acerto_duvidoso", "Acerto duvidoso"), ("acerto_convicto", "Acerto convicto")] %}
+      {%- for col, rotulo in [("tema", "Tema"), ("respondidas", "Respondidas"), ("erro_convicto", "Erro convicto"), ("erro_duvidoso", "Erro duvidoso"), ("acerto_duvidoso", "Acerto duvidoso"), ("acerto_convicto", "Acerto convicto")] %}
       {% set atual = col == ordem and not (col == "tema" and sentido == "asc") %}
       <th class="ordenavel{% if col != 'tema' %} direita{% endif %}"{% if atual %} aria-sort="{{ 'descending' if sentido == 'desc' else 'ascending' }}"{% endif %}><a href="{{ link_ordem(col) }}">{{ rotulo }}{% if atual %} <span aria-hidden="true">{{ "↓" if sentido == "desc" else "↑" }}</span>{% endif %}</a></th>
       {%- endfor %}
     </tr></thead>
     <tbody>
-      <tr><td><strong>Total</strong></td><td class="direita">{{ t.erro_convicto }}</td><td class="direita">{{ t.erro_duvidoso }}</td><td class="direita">{{ t.acerto_duvidoso }}</td><td class="direita">{{ t.acerto_convicto }}</td></tr>
+      <tr><td><strong>Total</strong></td>{{ celulas_matriz(t) }}</tr>
       {{ linhas_matriz(matriz) }}
     </tbody>
   </table>

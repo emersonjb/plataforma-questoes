@@ -211,6 +211,7 @@ def estatisticas_pagina(
     de: str = "",
     ate: str = "",
     confianca: str = "",
+    mostrar: str = "",
     ordem: str = "tema",
     sentido: str = "",
     dias: str = "",  # nome antigo do filtro de período (links salvos)
@@ -228,18 +229,27 @@ def estatisticas_pagina(
     ordem = ordem if ordem in estatisticas.COLUNAS_MATRIZ else "tema"
     padrao = "asc" if ordem == "tema" else "desc"
     sentido = sentido if sentido in ("asc", "desc") else padrao
-    matriz = estatisticas.ordenar_nos(dados["desempenho"]["nos"], ordem, decrescente=sentido == "desc")
-    mantidos = {"periodo": filtro["periodo"], "confianca": "1" if confianca else ""}
+    percentuais = mostrar == "percentual"
+    matriz = estatisticas.ordenar_nos(dados["desempenho"]["nos"], ordem, decrescente=sentido == "desc", percentuais=percentuais)
+    mantidos = {"periodo": filtro["periodo"], "confianca": "1" if confianca else "", "mostrar": "percentual" if percentuais else ""}
     if filtro["periodo"] == "personalizado":
         mantidos |= {"de": filtro["de"].isoformat() if filtro["de"] else "", "ate": filtro["ate"].isoformat() if filtro["ate"] else ""}
     mantidos = {k: v for k, v in mantidos.items() if v}
+
+    def _link(params: dict[str, str], coluna: str, sentido_: str) -> str:
+        params = {**params, **({} if (coluna, sentido_) == ("tema", "asc") else {"ordem": coluna, "sentido": sentido_})}
+        return ("?" + urlencode(params) if params else "?") + "#matriz"
 
     def link_ordem(coluna: str) -> str:
         """Primeiro clique: sentido padrão da coluna; clicar de novo na coluna atual inverte."""
         padrao_col = "asc" if coluna == "tema" else "desc"
         novo = ("desc" if sentido == "asc" else "asc") if coluna == ordem else padrao_col
-        params = {**mantidos, **({} if (coluna, novo) == ("tema", "asc") else {"ordem": coluna, "sentido": novo})}
-        return ("?" + urlencode(params) if params else "?") + "#matriz"
+        return _link(mantidos, coluna, novo)
+
+    def link_modo(modo: str) -> str:
+        """Quantidade ("") ou percentual, mantendo período, confiança e ordenação."""
+        params = {k: v for k, v in mantidos.items() if k != "mostrar"} | ({"mostrar": modo} if modo else {})
+        return _link(params, ordem, sentido)
 
     return render(
         request,
@@ -253,6 +263,8 @@ def estatisticas_pagina(
         sentido=sentido,
         matriz=matriz,
         link_ordem=link_ordem,
+        link_modo=link_modo,
+        percentuais=percentuais,
         mantidos=mantidos,
         um_segundo=timedelta(seconds=1),
         maior_volume=maior_volume,
