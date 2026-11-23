@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico · {{ f.titulo }} · Concursos{% endblock %}
+{% block conteudo %}
+<p><a href="{{ voltar }}">← Voltar</a></p>
+<h1>Histórico</h1>
+<p class="fraco">{{ f.titulo }}. Cada escrita guarda a versão anterior; restaurar cria uma versão nova com o texto antigo.</p>
+{% if h.versoes %}
+<div class="tabela-rolavel">
+  <table>
+    <thead><tr><th>Versão</th><th>Data</th><th>Autor</th><th class="direita">Tamanho</th><th class="direita">Variação</th><th></th></tr></thead>
+    <tbody>
+    {% for x in h.versoes %}
+      <tr>
+        <td>{{ x.versao }}{% if x.atual %} <span class="selo novo">atual</span>{% endif %}</td>
+        <td class="nowrap">{{ x.atualizada_em|dt if x.atualizada_em else "—" }}</td>
+        <td>{{ x.autor or "—" }}</td>
+        <td class="direita">{{ "{:,}".format(x.tamanho)|replace(",", ".") }}</td>
+        <td class="direita">{% if x.variacao is not none %}{{ "+" if x.variacao > 0 else "" }}{{ "{:,}".format(x.variacao)|replace(",", ".") }}{% else %}—{% endif %}</td>
+        <td class="nowrap">
+          <a href="{{ f.base }}/versoes/{{ x.versao }}?voltar={{ voltar|urlencode }}">Ver</a>
+          {% if x.variacao is not none %} · <a href="{{ f.base }}/versoes/{{ x.versao }}?comparar=1&voltar={{ voltar|urlencode }}">Comparar com a anterior</a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p class="fraco vazio">Ainda não há versões: o histórico começa na primeira escrita.</p>{% endif %}
+{% endblock %}

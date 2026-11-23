@@ -68,7 +68,7 @@ def test_ferramentas_e_prompts_dependem_do_papel(mcp_cliente, nova_conta):
     aluno, prof = Mcp(mcp_cliente, ta), Mcp(mcp_cliente, tp)
     fa, fp = aluno.ferramentas(), prof.ferramentas()
     assert {"status", "criar_edital", "copiar_edital", "configurar_edital", "cadastrar_professor", "enviar_pedido_ajuda",
-            "cancelar_pedido", "ler_ficha_geral", "escrever_ficha_geral", "listar_editais", "ver_edital", "editar_arvore",
+            "cancelar_pedido", "ler_ficha_geral", "escrever_ficha_geral", "editar_ficha_geral", "listar_editais", "ver_edital", "editar_arvore",
             "ler_conversa", "registrar_mensagem", "encerrar_conversa"} == fa  # fmt: skip
     assert {"pendencias", "responder_pedido", "pacote_correcao", "iniciar_correcao", "adicionar_comentarios", "avaliar",
             "adicionar_resumo_professor", "publicar_correcao", "responder_recurso", "ler_fichas", "escrever_ficha_geral",
@@ -76,10 +76,11 @@ def test_ferramentas_e_prompts_dependem_do_papel(mcp_cliente, nova_conta):
             "editar_questao", "alterar_gabarito", "anular_questao", "enviar_imagem", "criar_texto_base", "editar_arvore",
             "ler_conversa", "registrar_resposta", "encerrar_conversa", "marcar_conversa_tratada", "preparar_material",
             "listar_materiais", "editar_material", "excluir_material", "atividade_recente", "criar_lista_fixacao",
-            "editar_lista_fixacao", "excluir_lista_fixacao", "reabrir_lista_fixacao", "listar_listas_fixacao"} <= fp  # fmt: skip
+            "editar_lista_fixacao", "excluir_lista_fixacao", "reabrir_lista_fixacao", "listar_listas_fixacao",
+            "editar_ficha_geral", "editar_ficha_edital", "listar_secoes_ficha", "ler_secao_ficha", "historico_ficha"} <= fp  # fmt: skip
     assert not {"criar_edital", "status", "cadastrar_professor", "registrar_mensagem"} & fp
     assert not {"pacote_correcao", "criar_questoes", "registrar_resposta", "marcar_conversa_tratada", "preparar_material",
-                "criar_lista_fixacao", "reabrir_lista_fixacao"} & fa
+                "criar_lista_fixacao", "reabrir_lista_fixacao", "editar_ficha_edital", "historico_ficha"} & fa
     assert {p["name"] for p in aluno.rpc("prompts/list")["prompts"]} == {"menu", "corrigir", "conversar", "novo_edital", "gerar_questoes", "editar_persona"}
     assert {p["name"] for p in prof.rpc("prompts/list")["prompts"]} == {"corrigir_ciclo"}
     texto = prof.rpc("prompts/get", {"name": "corrigir_ciclo"})["messages"][0]["content"]["text"]
@@ -160,7 +161,8 @@ def test_fluxo_completo_de_correcao_via_mcp(mcp_cliente, db, nova_conta):
     fichas = prof.chamar("ler_fichas", edital_id=eid)
     aluno_id = pacote["edital"]["aluno"]["id"]
     prof.chamar("escrever_ficha_geral", aluno_id=aluno_id, conteudo_md="Responde rápido.", versao=fichas["ficha_geral"]["versao"])
-    prof.chamar("escrever_ficha_edital", edital_id=eid, conteudo_md="Erra atos.", versao=fichas["ficha_edital"]["versao"])
+    r = prof.chamar("escrever_ficha_edital", edital_id=eid, conteudo_md="Erra atos.", versao=fichas["ficha_edital"]["versao"])
+    assert "conteudo_md" not in r and r["tamanho"] == len("Erra atos.") and r["versao"] == 1  # resposta compacta
     assert "conflito_de_versao" in prof.chamar("escrever_ficha_edital", edital_id=eid, conteudo_md="x", versao=0)["_erro"]
     publicada = prof.chamar("publicar_correcao", correcao_id=cor["id"], mensagem_geral_md="Parabéns pelo ciclo.")
     assert publicada["status"] == "publicada"
@@ -277,3 +279,51 @@ def test_lista_de_fixacao_via_mcp(mcp_cliente, db, nova_conta):
     assert "lista_comecada" in prof.chamar("editar_lista_fixacao", lista_id=lid, questoes=ids[:1])["_erro"]
     assert prof.chamar("editar_lista_fixacao", lista_id=lid, arquivada=True)["lista"]["situacao"] == "arquivada"
     assert "lista_comecada" in prof.chamar("excluir_lista_fixacao", lista_id=lid)["_erro"]
+
+
+def test_fichas_por_secoes_via_mcp(mcp_cliente, nova_conta):
+    _, ta = nova_conta("aluno")
+    aluno = Mcp(mcp_cliente, ta)
+    eid = aluno.chamar("criar_edital", titulo="Analista", banca="Cebraspe", ciclo_intervalo_dias=7, arvore=fabrica.ARVORE)["id"]
+    cad = aluno.chamar("cadastrar_professor", login="prof-secoes", nome_exibicao="Prof")
+    prof = Mcp(mcp_cliente, cad["token"])
+    pedido = aluno.chamar("enviar_pedido_ajuda", edital_id=eid, professor_login="prof-secoes")
+    prof.chamar("responder_pedido", pedido_id=pedido["id"], aceitar=True)
+
+    texto = "## Visão geral\nEstuda à noite.\n\n## Temas\n\n### 1.1 Atos\nConfunde vinculado e discricionário.\n"
+    v = prof.chamar("escrever_ficha_edital", edital_id=eid, conteudo_md=texto, versao=0)["versao"]
+    arvore = prof.chamar("listar_secoes_ficha", edital_id=eid, ficha="edital")
+    assert [s["caminho"] for s in arvore["secoes"]] == ["Visão geral", "Temas", "Temas > 1.1 Atos"]
+    assert arvore["versao"] == v and arvore["tamanho"] == len(texto)
+    lido = prof.chamar("ler_secao_ficha", edital_id=eid, ficha="edital", secoes=["1.1 Atos"])
+    assert lido["secoes"] == [{"caminho": "Temas > 1.1 Atos", "texto": "### 1.1 Atos\nConfunde vinculado e discricionário."}]
+
+    r = prof.chamar(
+        "editar_ficha_edital",
+        edital_id=eid,
+        versao=v,
+        operacoes=[
+            {"substituir_secao": "1.1 Atos", "texto": "Já distingue vinculado e discricionário (Q12, 23/11)."},
+            {"nova_secao": "Pontos fracos e prioridades", "texto": "- 1.2 Princípios — no zero", "depois_de": "Visão geral"},
+        ],
+    )
+    assert "conteudo_md" not in r and r["versao"] == v + 1
+    assert [a["caminho"] for a in r["secoes_afetadas"]] == ["Temas > 1.1 Atos", "Pontos fracos e prioridades"]
+    novo = prof.chamar("ler_fichas", edital_id=eid)["ficha_edital"]["conteudo_md"]
+    assert novo.index("## Pontos fracos") < novo.index("## Temas") and "Q12, 23/11" in novo
+
+    # tudo ou nada, com a operação que falhou indicada
+    erro = prof.chamar("editar_ficha_edital", edital_id=eid, versao=v + 1,
+                       operacoes=[{"acrescentar": "- x", "secao": "Visão geral"}, {"remover_secao": "Inexistente"}])["_erro"]
+    assert "Operação 2" in erro and "Temas > 1.1 Atos" in erro  # lista as seções
+    assert prof.chamar("ler_fichas", edital_id=eid)["ficha_edital"]["versao"] == v + 1
+
+    # histórico: a versão anterior continua acessível
+    hist = prof.chamar("historico_ficha", edital_id=eid, ficha="edital")
+    assert [h["versao"] for h in hist["versoes"]] == [v + 1, v] and hist["versoes"][0]["atual"]
+    assert prof.chamar("historico_ficha", edital_id=eid, ficha="edital", versao=v)["conteudo_md"] == texto
+
+    # ficha geral: o aluno edita pela própria ferramenta; o professor, pelo edital
+    g = aluno.chamar("editar_ficha_geral", versao=0, operacoes=[{"acrescentar": "Prefere exemplos."}])
+    assert g["versao"] == 1 and "conteudo_md" not in g
+    assert prof.chamar("ler_secao_ficha", edital_id=eid, ficha="geral", secoes=["(abertura)"])["secoes"][0]["texto"] == "Prefere exemplos."

@@ -176,6 +176,86 @@ def test_rest_de_correcao_e_fichas(cliente, db, nova_conta):
     assert r.status_code == 409 and r.json()["erro"] == "conflito_de_versao"
     assert cliente.put(f"/api/v1/editais/{eid}/ficha", json={"conteudo_md": "x", "versao": 0}, headers=ta).status_code == 403
     assert cliente.put(f"/api/v1/editais/{eid}/ficha", json={"conteudo_md": "x", "versao": 0}, headers=tp).status_code == 200
+
+    # fichas por seções (§6.10): PATCH com operações, árvore, leitura, trava, histórico e restauração
+    base = f"/api/v1/editais/{eid}/ficha"
+    r = cliente.patch(base, json={"versao": 1, "operacoes": [
+        {"nova_secao": "Temas", "texto": "- " + "detalhe " * 300},
+        {"nova_secao": "1.1 Atos", "dentro_de": "Temas", "texto": "Confunde."},
+    ]}, headers=tp)
+    assert r.status_code == 200 and r.json()["versao"] == 2 and "conteudo_md" in r.json()  # a REST devolve a ficha
+    assert [a["caminho"] for a in r.json()["secoes_afetadas"]] == ["Temas", "Temas > 1.1 Atos"]
+    assert cliente.patch(base, json={"versao": 2, "operacoes": [{"acrescentar": "y"}]}, headers=ta).status_code == 403
+    r = cliente.patch(base, json={"versao": 2, "operacoes": [{"remover_secao": "Nada"}]}, headers=tp)
+    assert r.status_code == 422 and r.json()["erro"] == "edicao_invalida"
+    r = cliente.patch(base, json={"versao": 2, "operacoes": [{"apagar": "Temas"}]}, headers=tp)
+    assert r.status_code == 422  # campo desconhecido
+    arvore = cliente.get(f"{base}/secoes", headers=ta).json()
+    assert [x["caminho"] for x in arvore["secoes"]] == ["(abertura)", "Temas", "Temas > 1.1 Atos"] and arvore["versao"] == 2
+    r = cliente.get(f"{base}/secao", params=[("caminho", "1.1 Atos"), ("caminho", "(abertura)")], headers=ta).json()
+    assert [x["caminho"] for x in r["secoes"]] == ["Temas > 1.1 Atos", "(abertura)"]
+    assert cliente.get(f"{base}/secao", params={"caminho": "Nada"}, headers=ta).status_code == 422
+    r = cliente.put(base, json={"conteudo_md": "curta", "versao": 2}, headers=tp)
+    assert r.status_code == 422 and r.json()["erro"] == "reducao_grande"
+    r = cliente.put(base, json={"conteudo_md": "curta", "versao": 2, "reducao_intencional": True}, headers=tp)
+    assert r.status_code == 200 and r.json()["versao"] == 3
+    assert [x["versao"] for x in cliente.get(f"{base}/versoes", headers=ta).json()["versoes"]] == [3, 2, 1]
+    assert cliente.get(f"{base}/versoes/1", headers=ta).json()["conteudo_md"] == "x"
+    assert cliente.post(f"{base}/versoes/2/restaurar", json={"versao_lida": 3}, headers=ta).status_code == 403
+    r = cliente.post(f"{base}/versoes/2/restaurar", json={"versao_lida": 3}, headers=tp)
+    assert r.status_code == 200 and r.json()["versao"] == 4 and "1.1 Atos" in r.json()["conteudo_md"]
+    g = f"/api/v1/alunos/{c['aluno'].id}/ficha"
+    r = cliente.patch(g, json={"versao": 1, "operacoes": [{"acrescentar": "Prefere exemplos."}]}, headers=ta)
+    assert r.status_code == 200 and r.json()["conteudo_md"] == "Do professor\nPrefere exemplos."
+    assert cliente.post(f"{g}/versoes/1/restaurar", json={"versao_lida": 2}, headers=ta).json()["conteudo_md"] == "Do professor"
     est = cliente.get(f"/api/v1/editais/{eid}/estatisticas", headers=ta).json()
     assert est["desempenho"]["total"]["respondidas"] == 4 and est["notas"]["resumos"][0]["nota"] == 90
     assert len(cliente.get(f"/api/v1/editais/{eid}/ciclos", headers=tp).json()["itens"]) == 2
+
+
+def test_historico_das_fichas_na_web(cliente, db, nova_conta):
+    c = _cenario(db, nova_conta)
+    eid, aid = c["edital"].id, c["aluno"].id
+    aluno_web, prof_web = cliente, cliente.__class__(cliente.app)
+    entrar(aluno_web, c["aluno"].login, _com_senha(db, c["aluno"]))
+    entrar(prof_web, c["professor"].login, _com_senha(db, c["professor"]))
+
+    # pela web não há trava de redução: a pessoa vê o texto inteiro
+    _post(aluno_web, f"/alunos/{aid}/ficha", {"conteudo_md": "Estudo à noite.\n" + "x" * 3000, "versao": "0"})
+    r = _post(aluno_web, f"/alunos/{aid}/ficha", {"conteudo_md": "Estudo de manhã.", "versao": "1"})
+    assert "Ficha geral salva." in r.text and "Histórico" in r.text
+
+    r = aluno_web.get(f"/alunos/{aid}/ficha/historico")
+    assert r.status_code == 200 and "atual" in r.text and "Comparar com a anterior" in r.text and "3.016" in r.text
+    r = aluno_web.get(f"/alunos/{aid}/ficha/versoes/2?comparar=1")
+    assert 'class="dif-saiu"' in r.text and "Estudo à noite." in r.text and 'class="dif-entrou"' in r.text
+    r = aluno_web.get(f"/alunos/{aid}/ficha/versoes/1")
+    assert "Restaurar esta versão" in r.text and "Estudo à noite." in r.text
+    assert "Restaurar esta versão" not in aluno_web.get(f"/alunos/{aid}/ficha/versoes/2").text  # a atual
+    r = _post(aluno_web, f"/alunos/{aid}/ficha/versoes/1/restaurar", {"versao_lida": "2"})
+    assert "Versão 1 restaurada como versão 3." in r.text
+    r = _post(aluno_web, f"/alunos/{aid}/ficha/versoes/2/restaurar", {"versao_lida": "2"})
+    assert "foi alterada por outra pessoa" in r.text  # concorrência otimista também aqui
+
+    # ficha do edital: o professor restaura; o aluno só lê o histórico
+    _post(prof_web, f"/editais/{eid}/ficha", {"conteudo_md": "Primeira.", "versao": "0"})
+    _post(prof_web, f"/editais/{eid}/ficha", {"conteudo_md": "Segunda.", "versao": "1"})
+    assert "Histórico" in prof_web.get(f"/editais/{eid}/aluno").text
+    assert "Histórico" in aluno_web.get("/fichas").text
+    r = aluno_web.get(f"/editais/{eid}/ficha/versoes/1")
+    assert "Primeira." in r.text and "Restaurar esta versão" not in r.text
+    assert _post(aluno_web, f"/editais/{eid}/ficha/versoes/1/restaurar", {"versao_lida": "2"}).status_code == 403
+    r = prof_web.get(f"/editais/{eid}/ficha/versoes/1")
+    assert "Restaurar esta versão" in r.text and f"/editais/{eid}/aluno" in r.text
+    r = _post(prof_web, f"/editais/{eid}/ficha/versoes/1/restaurar", {"versao_lida": "2", "voltar": f"/editais/{eid}/aluno"})
+    assert "Versão 1 restaurada como versão 3." in r.text
+    assert "Primeira." in aluno_web.get("/fichas").text
+
+    # o professor também chega ao histórico da ficha geral pela visão do aluno
+    r = prof_web.get(f"/alunos/{aid}/ficha/historico?voltar=/editais/{eid}/aluno")
+    assert r.status_code == 200 and f'href="/editais/{eid}/aluno"' in r.text
+    estranho, _ = nova_conta("aluno")
+    estranho_web = cliente.__class__(cliente.app)
+    entrar(estranho_web, estranho.login, _com_senha(db, estranho))
+    assert estranho_web.get(f"/alunos/{aid}/ficha/historico").status_code == 403
+    assert estranho_web.get(f"/editais/{eid}/ficha/historico").status_code == 403

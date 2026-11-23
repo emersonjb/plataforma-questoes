@@ -49,7 +49,7 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="versao" value="{{ ficha_edital.versao }}">
   {{ campo_md("conteudo_md", "Percepções sobre o aluno neste edital", ficha_edital.conteudo_md, 8, id="ficha_edital") }}
-  <div class="acoes"><button class="botao" type="submit">Salvar ficha do edital</button></div>
+  <div class="acoes"><button class="botao" type="submit">Salvar ficha do edital</button>{% if ficha_edital.versao %}<a class="botao secundario" href="/editais/{{ edital.id }}/ficha/historico">Histórico</a>{% endif %}</div>
 </form>
 <h2>Ficha geral</h2>
 <form method="post" action="/alunos/{{ edital.aluno_id }}/ficha" class="cartao">
@@ -57,6 +57,6 @@
   <input type="hidden" name="versao" value="{{ geral.versao }}">
   <input type="hidden" name="voltar" value="/editais/{{ edital.id }}/aluno">
   {{ campo_md("conteudo_md", "Percepções gerais (sem conteúdo específico de edital)", geral.conteudo_md, 8, id="ficha_geral") }}
-  <div class="acoes"><button class="botao" type="submit">Salvar ficha geral</button></div>
+  <div class="acoes"><button class="botao" type="submit">Salvar ficha geral</button>{% if geral.versao %}<a class="botao secundario" href="/alunos/{{ edital.aluno_id }}/ficha/historico?voltar=/editais/{{ edital.id }}/aluno">Histórico</a>{% endif %}</div>
 </form>
 {% endblock %}

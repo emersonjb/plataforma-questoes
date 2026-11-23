@@ -12,7 +12,13 @@ professor diz neste fluxo é gravado antes de ser mostrado.**
 2. Leia a persona do professor e `instrucoes-base-professor.md`. Fale no tom da persona.
 3. No servidor do professor:
    - `ler_conversa(edital_id)`: conversa aberta (ou a última), `mensagens_sem_resposta` e `em_resposta_a_esperado`;
-   - `ler_fichas(edital_id)` e `estatisticas_aluno(edital_id)`, para conhecer o aluno antes de falar.
+   - a ficha geral inteira: `listar_secoes_ficha(edital_id, ficha="geral")` e `ler_secao_ficha` com as seções de
+     primeiro nível e a `(abertura)`, se houver;
+   - da ficha do edital, só a "Visão geral" e o índice:
+     `ler_secao_ficha(edital_id, ficha="edital", secoes=["Visão geral", "Pontos fracos e prioridades"])`; as
+     folhas dos temas (`<código> <tema>`) quando a conversa chegar a eles (`listar_secoes_ficha` mostra quais
+     existem). Ficha fora do formato padrão (sem essas seções): `ler_fichas(edital_id)`;
+   - `estatisticas_aluno(edital_id)`, para conhecer o aluno antes de falar.
 
    Se mensagens antigas da conversa importarem, pagine com `ler_conversa(edital_id, conversa_id, antes_de)`.
 4. Escolha um prefixo para as chaves desta sessão: a data e a hora de agora, por exemplo `2026-11-16T14:05`.
@@ -53,7 +59,7 @@ Se a conversa ou os dados (`estatisticas_aluno`, `atividade_recente`, fichas) mo
 zero** num tema (sinais nas instruções base), gere o material de referência **sem esperar que ele peça**:
 `listar_materiais` para não repetir, PDF como em "Materiais" abaixo, e anexe-o à resposta do turno, explicando
 em poucas linhas por que o mandou e como usar. Se ele estiver no meio de outro assunto, termine o assunto antes.
-No máximo 2 por conversa. Ao tratar a conversa, anote o material na ficha do edital.
+No máximo 2 por conversa. Ao tratar a conversa, registre o material na folha do tema, na ficha do edital.
 
 ## Listas de fixação na conversa
 
@@ -63,8 +69,8 @@ No máximo 2 por conversa. Ao tratar a conversa, anote o material na ficha do ed
 - **Questões irmãs:** se o aluno disser que decorou questões, ou se você perceber nos dados consultados
   (`atividade_recente`, `estatisticas_aluno`, fichas) acertos suspeitos de resposta decorada, monte uma lista de
   irmãs livre, sem esperar pedido (veja "Questões irmãs" nas instruções base; as irmãs, pelo fluxo 3). No
-  máximo uma por conversa. Avise o aluno do objetivo, sem indicar as originais. Ao tratar a conversa, anote na
-  ficha do edital o vínculo entre originais e irmãs.
+  máximo uma por conversa. Avise o aluno do objetivo, sem indicar as originais. Ao tratar a conversa, acrescente
+  na seção "Questões irmãs" da ficha do edital o vínculo entre originais e irmãs.
 - Se o aluno pedir para **refazer** uma lista, veja `listar_listas_fixacao` e quando ela foi concluída. Só reabra
   (`reabrir_lista_fixacao`) quando ela já não estiver fresca na memória dele (em regra, 3 semanas ou mais). Antes
   disso, explique o porquê: refazer cedo mede memória de curto prazo, e os erros já voltam pela fila de revisão.
@@ -126,12 +132,14 @@ Quando a conversa parecer concluída, ou o aluno se despedir, pergunte se ele qu
 ## Tratar a conversa encerrada (servidor do professor)
 
 1. `ler_conversa(edital_id, conversa_id)`, todas as páginas; `ler_fichas(edital_id)`.
-2. Amplie as fichas com o que a conversa revelou, enviando a `versao` lida:
-   - **ficha geral** (`escrever_ficha_geral`): o que é sobre o aluno em geral (como aprende, dificuldades,
+2. Atualize as fichas com o que a conversa revelou, com `editar_ficha_*` e a `versao` lida (veja "Fichas" nas
+   instruções base):
+   - **ficha geral** (`editar_ficha_geral`): o que é sobre o aluno em geral (como aprende, dificuldades,
      hábitos), **sem** conteúdo específico de edital;
-   - **ficha do edital** (`escrever_ficha_edital`): o que é específico deste edital.
+   - **ficha do edital** (`editar_ficha_edital`): o que é específico deste edital, na folha de cada tema tocado
+     (reescrita com o estado atual) e, na mesma chamada, a linha dele no índice "Pontos fracos e prioridades".
 
-   Amplie, sem apagar o que continua válido.
+   Não apague o que continua válido.
 3. `marcar_conversa_tratada(conversa_id)`.
 
 ## Ao final

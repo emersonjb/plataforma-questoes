@@ -30,7 +30,7 @@ persona = "professores/ana/persona.md"
 ```
 
 Algumas ferramentas têm o mesmo nome nos dois tipos de servidor (`listar_editais`, `ver_edital`,
-`editar_arvore`, `escrever_ficha_geral`, `ler_conversa`, `encerrar_conversa`). Escolha sempre pelo **servidor**: ações de professor usam o servidor
+`editar_arvore`, `escrever_ficha_geral`, `editar_ficha_geral`, `ler_conversa`, `encerrar_conversa`). Escolha sempre pelo **servidor**: ações de professor usam o servidor
 do professor vinculado ao edital; ações do aluno usam `servidor_mcp_aluno`.
 
 ## 2. Menu
@@ -66,5 +66,6 @@ correspondente e, antes de escrever qualquer coisa para o aluno, leia a persona 
 - Confirme com o aluno antes de ações difíceis de desfazer: criar edital, anular questão, alterar gabarito fora
   de um recurso, trocar de professor, publicar correção de vários ciclos de uma vez.
 - Erros das ferramentas chegam como `Erro (codigo): mensagem`. Leia a mensagem, corrija a chamada e tente de
-  novo; se for `conflito_de_versao` numa ficha, releia a ficha antes de reescrever.
+  novo; se for `conflito_de_versao` numa ficha, releia a ficha (ou a seção) antes de editar de novo. Em
+  `edicao_invalida`, nenhuma operação foi gravada: a mensagem diz qual falhou e lista as seções existentes.
 - Ao terminar um fluxo, relate ao aluno em poucas linhas o que foi feito.

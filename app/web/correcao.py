@@ -169,7 +169,7 @@ def ficha_geral_salvar(
     from app.web.comum import destino_seguro
 
     try:
-        fichas.escrever_geral(db, conta, aluno_id, conteudo_md, versao)
+        fichas.escrever_geral(db, conta, aluno_id, conteudo_md, versao, trava=False)  # a pessoa vê o texto inteiro
         msg = "Ficha geral salva."
     except ErroDominio as e:
         db.rollback()
@@ -182,12 +182,109 @@ def ficha_edital_salvar(
     db: Db, conta: ProfessorWeb, edital_id: int, conteudo_md: Annotated[str, Form()] = "", versao: Annotated[int, Form()] = 0
 ):
     try:
-        fichas.escrever_edital(db, conta, edital_id, conteudo_md, versao)
+        fichas.escrever_edital(db, conta, edital_id, conteudo_md, versao, trava=False)
         msg = "Ficha do edital salva."
     except ErroDominio as e:
         db.rollback()
         msg = e.mensagem
     return redirecionar(f"/editais/{edital_id}/aluno", msg)
+
+
+# --------------------------------------------------------------------------- histórico das fichas (§6.10.5)
+
+
+def _ficha_web(db, conta, tipo: str, chave: int) -> dict[str, Any]:
+    """Funções, título, quem restaura e para onde voltar, conforme a ficha."""
+    if tipo == "geral":
+        fichas.ler_geral(db, conta, chave)  # confere o acesso
+        return {
+            "historico": fichas.historico_geral, "versao": fichas.versao_geral, "restaurar": fichas.restaurar_geral,
+            "titulo": "Ficha geral", "base": f"/alunos/{chave}/ficha", "pode_restaurar": True,
+            "voltar": "/fichas" if conta.papel == "aluno" else "/",
+        }
+    edital = editais.obter(db, conta, chave)
+    fichas.ler_edital(db, conta, chave)  # confere o acesso
+    return {
+        "historico": fichas.historico_edital, "versao": fichas.versao_edital, "restaurar": fichas.restaurar_edital,
+        "titulo": f"Ficha do edital · {edital.titulo}", "base": f"/editais/{chave}/ficha",
+        "pode_restaurar": permissoes.eh_professor_vinculado(conta, edital),
+        "voltar": "/fichas" if conta.papel == "aluno" else f"/editais/{chave}/aluno",
+    }
+
+
+def _historico_pagina(request, db, conta, tipo: str, chave: int, voltar: str):
+    from app.web.comum import destino_seguro
+
+    f = _ficha_web(db, conta, tipo, chave)
+    return render(
+        request, "ficha_historico.html", f=f, h=f["historico"](db, conta, chave), voltar=destino_seguro(voltar, f["voltar"])
+    )
+
+
+def _versao_pagina(request, db, conta, tipo: str, chave: int, versao: int, comparar: str, voltar: str):
+    from app.web.comum import destino_seguro
+
+    f = _ficha_web(db, conta, tipo, chave)
+    v = f["versao"](db, conta, chave, versao)
+    diferenca = None
+    if comparar:
+        anterior = f["versao"](db, conta, chave, versao - 1)
+        diferenca = fichas.diferenca(anterior["conteudo_md"], v["conteudo_md"])
+    atual = f["historico"](db, conta, chave)["versao_atual"]
+    return render(
+        request, "ficha_versao.html", f=f, v=v, diferenca=diferenca, versao_atual=atual,
+        voltar=destino_seguro(voltar, f["voltar"]),
+    )
+
+
+def _restaurar(db, conta, tipo: str, chave: int, versao: int, versao_lida: int, voltar: str):
+    from app.web.comum import destino_seguro
+
+    f = _ficha_web(db, conta, tipo, chave)
+    try:
+        r = f["restaurar"](db, conta, chave, versao, versao_lida)
+        msg = f"Versão {versao} restaurada como versão {r['versao']}."
+    except ErroDominio as e:
+        db.rollback()
+        msg = e.mensagem
+    destino = destino_seguro(voltar, f["voltar"])
+    return redirecionar(f"{f['base']}/historico?{urlencode({'voltar': destino})}", msg)
+
+
+@router.get("/alunos/{aluno_id}/ficha/historico")
+def ficha_geral_historico(request: Request, db: Db, conta: Leitor, aluno_id: int, voltar: str = ""):
+    return _historico_pagina(request, db, conta, "geral", aluno_id, voltar)
+
+
+@router.get("/alunos/{aluno_id}/ficha/versoes/{versao}")
+def ficha_geral_versao(request: Request, db: Db, conta: Leitor, aluno_id: int, versao: int, comparar: str = "", voltar: str = ""):
+    return _versao_pagina(request, db, conta, "geral", aluno_id, versao, comparar, voltar)
+
+
+@router.post("/alunos/{aluno_id}/ficha/versoes/{versao}/restaurar", dependencies=[Csrf])
+def ficha_geral_restaurar(
+    db: Db, conta: Leitor, aluno_id: int, versao: int, versao_lida: Annotated[int, Form()],
+    voltar: Annotated[str, Form()] = "",
+):
+    return _restaurar(db, conta, "geral", aluno_id, versao, versao_lida, voltar)
+
+
+@router.get("/editais/{edital_id}/ficha/historico")
+def ficha_edital_historico(request: Request, db: Db, conta: Leitor, edital_id: int, voltar: str = ""):
+    return _historico_pagina(request, db, conta, "edital", edital_id, voltar)
+
+
+@router.get("/editais/{edital_id}/ficha/versoes/{versao}")
+def ficha_edital_versao(request: Request, db: Db, conta: Leitor, edital_id: int, versao: int, comparar: str = "", voltar: str = ""):
+    return _versao_pagina(request, db, conta, "edital", edital_id, versao, comparar, voltar)
+
+
+@router.post("/editais/{edital_id}/ficha/versoes/{versao}/restaurar", dependencies=[Csrf])
+def ficha_edital_restaurar(
+    db: Db, conta: ProfessorWeb, edital_id: int, versao: int, versao_lida: Annotated[int, Form()],
+    voltar: Annotated[str, Form()] = "",
+):
+    return _restaurar(db, conta, "edital", edital_id, versao, versao_lida, voltar)
 
 
 # --------------------------------------------------------------------------- estatísticas

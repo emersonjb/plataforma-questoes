@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
+from fastapi import Query
 from pydantic import BaseModel, Field
 
 from app.api.comum import Aluno, ContaAtual, Db, Professor, novo_router
@@ -160,6 +161,39 @@ def ver_correcao(correcao_id: int, conta: ContaAtual, db: Db) -> dict:
 class FichaIn(BaseModel):
     conteudo_md: str
     versao: int = Field(description="Versão lida; se a ficha mudou desde então, a escrita devolve 409")
+    reducao_intencional: bool = Field(
+        False, description="Permite condensar: sem isso, a escrita que encolhe a ficha mais de 20% é recusada (422)"
+    )
+
+
+class OperacaoFicha(BaseModel):
+    """Uma operação da edição parcial (SPEC §6.10.3); só os campos da operação escolhida."""
+
+    model_config = {"extra": "forbid"}
+    substituir_secao: str | None = Field(None, description="Endereço da seção cujo conteúdo será trocado por `texto`")
+    nova_secao: str | None = Field(None, description="Título da seção nova (sem #), com `texto`, `dentro_de?`, `depois_de?`")
+    acrescentar: str | None = Field(None, description="Texto acrescentado ao fim do texto próprio de `secao` (ou da ficha)")
+    remover_secao: str | None = Field(None, description="Endereço da seção a remover, com as subseções")
+    trocar: str | None = Field(None, description="Trecho literal único (na `secao`, ou na ficha toda), trocado por `por`")
+    texto: str | None = None
+    por: str | None = None
+    secao: str | None = Field(None, description="Endereço: caminho de títulos separados por ' > ', ou só o final")
+    dentro_de: str | None = None
+    depois_de: str | None = None
+    reducao_intencional: bool | None = None
+
+
+class FichaPatch(BaseModel):
+    versao: int = Field(description="Versão lida; se a ficha mudou desde então, a escrita devolve 409")
+    operacoes: list[OperacaoFicha] = Field(description="Aplicadas em ordem; se uma falha, nenhuma é gravada")
+
+
+class RestaurarIn(BaseModel):
+    versao_lida: int = Field(description="Versão atual lida; se a ficha mudou desde então, 409")
+
+
+def _operacoes(dados: FichaPatch) -> list[dict]:
+    return [o.model_dump(exclude_none=True) for o in dados.operacoes]
 
 
 @router.get("/alunos/{aluno_id}/ficha", tags=["Fichas"])
@@ -169,7 +203,39 @@ def ler_ficha_geral(aluno_id: int, conta: ContaAtual, db: Db) -> dict:
 
 @router.put("/alunos/{aluno_id}/ficha", tags=["Fichas"])
 def escrever_ficha_geral(aluno_id: int, dados: FichaIn, conta: ContaAtual, db: Db) -> dict:
-    return fichas.escrever_geral(db, conta, aluno_id, dados.conteudo_md, dados.versao)
+    return fichas.escrever_geral(
+        db, conta, aluno_id, dados.conteudo_md, dados.versao, reducao_intencional=dados.reducao_intencional
+    )
+
+
+@router.patch("/alunos/{aluno_id}/ficha", tags=["Fichas"], summary="Edição parcial da ficha geral")
+def editar_ficha_geral(aluno_id: int, dados: FichaPatch, conta: ContaAtual, db: Db) -> dict:
+    return fichas.editar_geral(db, conta, aluno_id, _operacoes(dados), dados.versao)
+
+
+@router.get("/alunos/{aluno_id}/ficha/secoes", tags=["Fichas"], summary="Árvore de seções da ficha geral")
+def secoes_ficha_geral(aluno_id: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.secoes_geral(db, conta, aluno_id)
+
+
+@router.get("/alunos/{aluno_id}/ficha/secao", tags=["Fichas"], summary="Texto de seções da ficha geral")
+def secao_ficha_geral(aluno_id: int, conta: ContaAtual, db: Db, caminho: Annotated[list[str], Query()]) -> dict:
+    return fichas.ler_secoes_geral(db, conta, aluno_id, caminho)
+
+
+@router.get("/alunos/{aluno_id}/ficha/versoes", tags=["Fichas"], summary="Histórico da ficha geral")
+def historico_ficha_geral(aluno_id: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.historico_geral(db, conta, aluno_id)
+
+
+@router.get("/alunos/{aluno_id}/ficha/versoes/{versao}", tags=["Fichas"])
+def versao_ficha_geral(aluno_id: int, versao: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.versao_geral(db, conta, aluno_id, versao)
+
+
+@router.post("/alunos/{aluno_id}/ficha/versoes/{versao}/restaurar", tags=["Fichas"])
+def restaurar_ficha_geral(aluno_id: int, versao: int, dados: RestaurarIn, conta: ContaAtual, db: Db) -> dict:
+    return fichas.restaurar_geral(db, conta, aluno_id, versao, dados.versao_lida)
 
 
 @router.get("/editais/{edital_id}/ficha", tags=["Fichas"])
@@ -179,7 +245,39 @@ def ler_ficha_edital(edital_id: int, conta: ContaAtual, db: Db) -> dict:
 
 @router.put("/editais/{edital_id}/ficha", tags=["Fichas"])
 def escrever_ficha_edital(edital_id: int, dados: FichaIn, conta: ContaAtual, db: Db) -> dict:
-    return fichas.escrever_edital(db, conta, edital_id, dados.conteudo_md, dados.versao)
+    return fichas.escrever_edital(
+        db, conta, edital_id, dados.conteudo_md, dados.versao, reducao_intencional=dados.reducao_intencional
+    )
+
+
+@router.patch("/editais/{edital_id}/ficha", tags=["Fichas"], summary="Edição parcial da ficha do edital")
+def editar_ficha_edital(edital_id: int, dados: FichaPatch, conta: ContaAtual, db: Db) -> dict:
+    return fichas.editar_edital(db, conta, edital_id, _operacoes(dados), dados.versao)
+
+
+@router.get("/editais/{edital_id}/ficha/secoes", tags=["Fichas"], summary="Árvore de seções da ficha do edital")
+def secoes_ficha_edital(edital_id: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.secoes_edital(db, conta, edital_id)
+
+
+@router.get("/editais/{edital_id}/ficha/secao", tags=["Fichas"], summary="Texto de seções da ficha do edital")
+def secao_ficha_edital(edital_id: int, conta: ContaAtual, db: Db, caminho: Annotated[list[str], Query()]) -> dict:
+    return fichas.ler_secoes_edital(db, conta, edital_id, caminho)
+
+
+@router.get("/editais/{edital_id}/ficha/versoes", tags=["Fichas"], summary="Histórico da ficha do edital")
+def historico_ficha_edital(edital_id: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.historico_edital(db, conta, edital_id)
+
+
+@router.get("/editais/{edital_id}/ficha/versoes/{versao}", tags=["Fichas"])
+def versao_ficha_edital(edital_id: int, versao: int, conta: ContaAtual, db: Db) -> dict:
+    return fichas.versao_edital(db, conta, edital_id, versao)
+
+
+@router.post("/editais/{edital_id}/ficha/versoes/{versao}/restaurar", tags=["Fichas"])
+def restaurar_ficha_edital(edital_id: int, versao: int, dados: RestaurarIn, conta: ContaAtual, db: Db) -> dict:
+    return fichas.restaurar_edital(db, conta, edital_id, versao, dados.versao_lida)
 
 
 # --------------------------------------------------------------------------- estatísticas

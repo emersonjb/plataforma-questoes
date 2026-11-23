@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Versão {{ v.versao }} · {{ f.titulo }} · Concursos{% endblock %}
+{% block conteudo %}
+<p><a href="{{ f.base }}/historico?voltar={{ voltar|urlencode }}">← Histórico</a></p>
+<h1>Versão {{ v.versao }}{% if v.atual %} <span class="selo novo">atual</span>{% endif %}</h1>
+<p class="fraco">{{ f.titulo }}{% if v.atualizada_em %} · {{ v.atualizada_em|dt }}{% endif %}</p>
+<div class="acoes">
+  {% if diferenca is none %}
+    {% if v.versao > 1 %}<a class="botao secundario" href="?comparar=1&voltar={{ voltar|urlencode }}">Comparar com a anterior</a>{% endif %}
+  {% else %}
+    <a class="botao secundario" href="?voltar={{ voltar|urlencode }}">Ver o texto</a>
+  {% endif %}
+  {% if f.pode_restaurar and not v.atual %}
+  <form method="post" action="{{ f.base }}/versoes/{{ v.versao }}/restaurar" class="inline"
+        onsubmit="return confirm('Restaurar a versão {{ v.versao }}? A ficha atual continua no histórico.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="versao_lida" value="{{ versao_atual }}">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <button class="botao" type="submit">Restaurar esta versão</button>
+  </form>
+  {% endif %}
+</div>
+{% if diferenca is not none %}
+<h2>Mudanças em relação à versão {{ v.versao - 1 }}</h2>
+{% if diferenca %}
+<div class="cartao diferenca">
+  {% for tipo, linha in diferenca %}<div class="dif-{{ tipo }}"><span class="dif-marca" aria-hidden="true">{{ {"saiu": "−", "entrou": "+", "igual": " ", "pulo": "⋯"}[tipo] }}</span>{{ linha if tipo != "pulo" else "" }}</div>{% endfor %}
+</div>
+<p class="ajuda"><span class="dif-saiu">− linha que saiu</span> · <span class="dif-entrou">+ linha que entrou</span></p>
+{% else %}<p class="fraco vazio">Sem diferenças de texto.</p>{% endif %}
+{% else %}
+<div class="cartao">{% if v.conteudo_md %}{{ v.conteudo_md|md }}{% else %}<p class="fraco">Ficha vazia.</p>{% endif %}</div>
+{% endif %}
+{% endblock %}

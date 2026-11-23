@@ -287,17 +287,90 @@ def _ler_ficha_geral(db, conta, a):
     return fichas.ler_geral(db, conta, conta.id)
 
 
-FICHA_GERAL_SCHEMA = {"conteudo_md": MD, "versao": {"type": "integer", "description": "Versão lida; conflito se a ficha mudou"}}
+VERSAO_LIDA = {"type": "integer", "description": "Versão lida; conflito se a ficha mudou"}
+FICHA_GERAL_SCHEMA = {
+    "conteudo_md": MD,
+    "versao": VERSAO_LIDA,
+    "reducao_intencional": {
+        "type": "boolean",
+        "description": "Só para condensar de propósito: sem isso, a escrita que deixa a ficha mais de 20% menor é recusada",
+    },
+}
+ENDERECO = {
+    "type": "string",
+    "description": "Endereço da seção: caminho de títulos sem os #, separados por ' > ' (ex.: 'Temas > 13.6 Sistemas "
+    "dedutivos'), ou só o final dele, se único; '(abertura)' é o texto antes do primeiro título",
+}
+EDICOES_SCHEMA = {
+    "versao": VERSAO_LIDA,
+    "operacoes": _lista(
+        {
+            "type": "object",
+            "description": "Uma operação por item, só com os campos dela: "
+            "{substituir_secao, texto, reducao_intencional?} troca o conteúdo da seção (o título fica; títulos em texto, "
+            "mais profundos que o da seção); "
+            "{nova_secao, texto?, dentro_de?, depois_de?} cria a seção (nova_secao = título sem #; sem dentro_de nem "
+            "depois_de, entra como ## no fim da ficha); "
+            "{acrescentar, secao?} acrescenta ao fim do texto próprio da seção (antes das subseções), ou da ficha; "
+            "{remover_secao} remove a seção com as subseções; "
+            "{trocar, por, secao?} troca um trecho literal que aparece exatamente uma vez na seção (ou na ficha); "
+            "por vazio apaga.",
+            "properties": {
+                "substituir_secao": ENDERECO,
+                "nova_secao": STR,
+                "acrescentar": MD,
+                "remover_secao": ENDERECO,
+                "trocar": STR,
+                "texto": MD,
+                "por": STR,
+                "secao": ENDERECO,
+                "dentro_de": ENDERECO,
+                "depois_de": ENDERECO,
+                "reducao_intencional": {
+                    "type": "boolean",
+                    "description": "Só quando condensar é o objetivo: sem isso, substituir uma seção de 2.000+ "
+                    "caracteres deixando-a mais de 20% menor é recusado",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "Aplicadas em ordem, até 50; cada uma vê o resultado das anteriores; se uma falha, nenhuma é gravada",
+    ),
+}
+ESCRITA_COMPLETA = (
+    " Para mudar só algumas partes, prefira a edição parcial (editar_ficha_*); use esta para reorganizar a ficha "
+    "inteira. Devolve a versão nova e o tamanho, sem o texto."
+)
+EDICAO_PARCIAL = (
+    " Edição por seções: envia só as partes que mudam, em operações aplicadas em ordem, tudo ou nada. Devolve a "
+    "versão nova, o tamanho e cada seção afetada com o tamanho novo, sem o texto."
+)
+
+
+def _escrita(a, fn, *args):
+    return fichas.resumo_da_escrita(
+        fn(*args, a["conteudo_md"], a["versao"], reducao_intencional=bool(a.get("reducao_intencional")))
+    )
 
 
 @ferramenta(
     "escrever_ficha_geral",
     ALUNO,
-    "Reescreve a ficha geral do aluno (texto inteiro).",
+    "Reescreve a ficha geral do aluno (texto inteiro)." + ESCRITA_COMPLETA,
     _obj(FICHA_GERAL_SCHEMA, ["conteudo_md", "versao"]),
 )
 def _escrever_ficha_geral_aluno(db, conta, a):
-    return fichas.escrever_geral(db, conta, conta.id, a["conteudo_md"], a["versao"])
+    return _escrita(a, fichas.escrever_geral, db, conta, conta.id)
+
+
+@ferramenta(
+    "editar_ficha_geral",
+    ALUNO,
+    "Edita trechos da ficha geral do aluno." + EDICAO_PARCIAL,
+    _obj(EDICOES_SCHEMA, ["versao", "operacoes"]),
+)
+def _editar_ficha_geral_aluno(db, conta, a):
+    return fichas.resumo_da_escrita(fichas.editar_geral(db, conta, conta.id, a["operacoes"], a["versao"]))
 
 
 # =========================================================================== professor
@@ -454,21 +527,93 @@ def _ler_fichas(db, conta, a):
 @ferramenta(
     "escrever_ficha_geral",
     PROF,
-    "Reescreve a ficha geral do aluno (texto inteiro, sem conteúdo específico de edital).",
+    "Reescreve a ficha geral do aluno (texto inteiro, sem conteúdo específico de edital)." + ESCRITA_COMPLETA,
     _obj({"aluno_id": INT, **FICHA_GERAL_SCHEMA}, ["aluno_id", "conteudo_md", "versao"]),
 )
 def _escrever_ficha_geral_prof(db, conta, a):
-    return fichas.escrever_geral(db, conta, a["aluno_id"], a["conteudo_md"], a["versao"])
+    return _escrita(a, fichas.escrever_geral, db, conta, a["aluno_id"])
 
 
 @ferramenta(
     "escrever_ficha_edital",
     PROF,
-    "Reescreve a ficha do aluno naquele edital (texto inteiro).",
+    "Reescreve a ficha do aluno naquele edital (texto inteiro)." + ESCRITA_COMPLETA,
     _obj({"edital_id": INT, **FICHA_GERAL_SCHEMA}, ["edital_id", "conteudo_md", "versao"]),
 )
 def _escrever_ficha_edital(db, conta, a):
-    return fichas.escrever_edital(db, conta, a["edital_id"], a["conteudo_md"], a["versao"])
+    return _escrita(a, fichas.escrever_edital, db, conta, a["edital_id"])
+
+
+@ferramenta(
+    "editar_ficha_geral",
+    PROF,
+    "Edita trechos da ficha geral do aluno (sem conteúdo específico de edital)." + EDICAO_PARCIAL,
+    _obj({"aluno_id": INT, **EDICOES_SCHEMA}, ["aluno_id", "versao", "operacoes"]),
+)
+def _editar_ficha_geral_prof(db, conta, a):
+    return fichas.resumo_da_escrita(fichas.editar_geral(db, conta, a["aluno_id"], a["operacoes"], a["versao"]))
+
+
+@ferramenta(
+    "editar_ficha_edital",
+    PROF,
+    "Edita trechos da ficha do aluno naquele edital." + EDICAO_PARCIAL,
+    _obj({"edital_id": INT, **EDICOES_SCHEMA}, ["edital_id", "versao", "operacoes"]),
+)
+def _editar_ficha_edital(db, conta, a):
+    return fichas.resumo_da_escrita(fichas.editar_edital(db, conta, a["edital_id"], a["operacoes"], a["versao"]))
+
+
+FICHA_ESCOLHA = {"type": "string", "enum": ["geral", "edital"], "description": "geral = ficha geral do aluno do edital"}
+
+
+def _ficha_do_edital(db, conta, a, geral, edital):
+    """Chama a função da ficha geral (com o aluno do edital) ou da ficha do edital."""
+    e = permissoes.obter_edital(db, conta, a["edital_id"])
+    if a.get("ficha") == "geral":
+        permissoes.exigir_dono_ou_professor(conta, e)
+        return lambda *args: geral(db, conta, e.aluno_id, *args)
+    if a.get("ficha") == "edital":
+        return lambda *args: edital(db, conta, e.id, *args)
+    raise Invalido("ficha deve ser 'geral' ou 'edital'")
+
+
+@ferramenta(
+    "listar_secoes_ficha",
+    PROF,
+    "Árvore de seções de uma ficha (ficha = geral ou edital): caminho, nível, tamanho do texto próprio e tamanho total "
+    "(com as subseções) de cada uma, além da versão e do tamanho da ficha.",
+    _obj({"edital_id": INT, "ficha": FICHA_ESCOLHA}, ["edital_id", "ficha"]),
+    leitura=True,
+)
+def _listar_secoes_ficha(db, conta, a):
+    return _ficha_do_edital(db, conta, a, fichas.secoes_geral, fichas.secoes_edital)()
+
+
+@ferramenta(
+    "ler_secao_ficha",
+    PROF,
+    "Lê uma ou mais seções de uma ficha (ficha = geral ou edital), com título e subseções, e a versão da ficha "
+    "(necessária para editar).",
+    _obj({"edital_id": INT, "ficha": FICHA_ESCOLHA, "secoes": _lista(ENDERECO)}, ["edital_id", "ficha", "secoes"]),
+    leitura=True,
+)
+def _ler_secao_ficha(db, conta, a):
+    return _ficha_do_edital(db, conta, a, fichas.ler_secoes_geral, fichas.ler_secoes_edital)(a["secoes"])
+
+
+@ferramenta(
+    "historico_ficha",
+    PROF,
+    "Histórico de uma ficha (ficha = geral ou edital). Sem versao, lista as versões (número, data, autor, tamanho); "
+    "com versao, devolve o texto dela, para recuperar um trecho com editar_ficha_*.",
+    _obj({"edital_id": INT, "ficha": FICHA_ESCOLHA, "versao": INT}, ["edital_id", "ficha"]),
+    leitura=True,
+)
+def _historico_ficha(db, conta, a):
+    if a.get("versao") is None:
+        return _ficha_do_edital(db, conta, a, fichas.historico_geral, fichas.historico_edital)()
+    return _ficha_do_edital(db, conta, a, fichas.versao_geral, fichas.versao_edital)(a["versao"])
 
 
 @ferramenta(

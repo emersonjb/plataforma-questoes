@@ -501,3 +501,11 @@ th.ordenavel[aria-sort] { color: var(--texto); }
 .mensagem .selo { margin-left: .3rem; }
 .anexo { margin-top: .4rem; padding-top: .4rem; border-top: 1px dashed var(--borda-forte); }
 @media (min-width: 720px) { .mensagem { max-width: 80%; } }
+
+/* Histórico das fichas: diferença por linha (§6.10.5) */
+.diferenca { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--e2); }
+.diferenca > div { padding: 0 .4rem; border-radius: 3px; }
+.dif-marca { display: inline-block; width: 1.2em; color: var(--texto-fraco); user-select: none; }
+.dif-saiu { background: var(--erro-suave); color: var(--erro); }
+.dif-entrou { background: var(--ok-suave); color: var(--ok); }
+.dif-pulo { color: var(--texto-fraco); }

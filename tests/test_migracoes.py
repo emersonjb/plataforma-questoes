@@ -15,7 +15,8 @@ from tests import fabrica
 
 TABELAS_CHAT = {"conversa", "mensagem", "material", "leitura_chat"}
 TABELAS_LISTAS = {"lista_fixacao", "lista_fixacao_questao", "execucao_lista"}
-ULTIMA = "0003"
+TABELAS_FICHAS = {"ficha_versao"}
+ULTIMA = "0004"
 
 
 def test_migracoes_produzem_o_esquema_dos_modelos(tmp_path):
@@ -104,8 +105,9 @@ def _revisao(caminho: str) -> str:
 @pytest.mark.parametrize(
     ("revisao", "tabelas_novas", "com_dados"),
     [
-        ("0001", TABELAS_CHAT | TABELAS_LISTAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral")),
-        ("0002", TABELAS_LISTAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral", "conversa", "mensagem")),
+        ("0001", TABELAS_CHAT | TABELAS_LISTAS | TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral")),
+        ("0002", TABELAS_LISTAS | TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral", "conversa", "mensagem")),
+        ("0003", TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral", "ficha_edital", "conversa", "mensagem")),
     ],
 )
 def test_migracao_preserva_os_dados_existentes(tmp_path, revisao, tabelas_novas, com_dados):

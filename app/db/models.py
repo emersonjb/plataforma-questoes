@@ -488,6 +488,22 @@ class FichaEdital(Base):
     atualizada_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
 
 
+class FichaVersao(Base):
+    """Texto que uma escrita substituiu, com a versão, a data e o autor que ele tinha (SPEC §6.10.4)."""
+
+    __tablename__ = "ficha_versao"
+    __table_args__ = (Index("ix_ficha_versao_chave", "tipo", "aluno_id", "edital_id", "versao"),)
+    id: Mapped[int] = _pk()
+    tipo: Mapped[str] = mapped_column(String(8))  # geral | edital
+    aluno_id: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+    edital_id: Mapped[int | None] = mapped_column(ForeignKey("edital.id"))
+    versao: Mapped[int] = mapped_column(Integer)
+    conteudo_md: Mapped[str] = mapped_column(Text, default="")
+    atualizada_em: Mapped[datetime | None]
+    atualizada_por: Mapped[int | None] = mapped_column(ForeignKey("conta.id"))
+    guardada_em: Mapped[datetime] = mapped_column(UTCDateTime, default=agora)
+
+
 # --------------------------------------------------------------------------- chat (SPEC §6.12)
 # Só tabelas novas: a feature não altera nenhuma tabela existente.
 
