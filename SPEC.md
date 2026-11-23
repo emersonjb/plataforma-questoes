@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.11 · 20/11/2026
+Versão 0.12 · 23/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -228,8 +228,9 @@ Vale para enunciados, alternativas, textos-base, resumos, comentários, resposta
 
 - **ficha_geral**: aluno_id (PK), conteudo_md, versao (int), atualizada_em, atualizada_por.
 - **ficha_edital**: edital_id (PK), conteudo_md, versao, atualizada_em, atualizada_por.
+- **ficha_versao**: id, tipo (`geral` | `edital`), aluno_id (nulo), edital_id (nulo; preenchido um dos dois, conforme o tipo), versao, conteudo_md, atualizada_em, atualizada_por, guardada_em. Cópia do texto que uma escrita substituiu, com a versão, a data e o autor que ele tinha (§6.10.5). Tabela nova: as fichas não mudam.
 
-`versao` serve apenas para controle de concorrência otimista (escrita envia a versão lida; conflito → 409). Não há histórico de versões: o professor reescreve o texto.
+`versao` serve ao controle de concorrência otimista (escrita envia a versão lida; conflito → 409) e numera o histórico.
 
 ### Chat
 
@@ -404,6 +405,44 @@ Para cada questão o pacote também traz: comentários anteriores do professor s
 - **Ficha geral**: lida e reescrita por qualquer professor vinculado a algum edital do aluno, e pelo próprio aluno. Por instrução de prompt (não por regra do sistema), o professor evita conteúdo específico de edital nela.
 - **Ficha do edital**: reescrita pelo professor vinculado; aluno só lê.
 - Ambas entram no pacote de correção e são ampliadas no tratamento das conversas encerradas (§6.12.3).
+- Duas formas de escrever: a **completa** (o texto inteiro) e a **parcial**, por **seções** (só as partes que mudam). As seções também permitem ler só uma parte da ficha. Toda escrita guarda antes a versão substituída no histórico.
+
+#### 6.10.1 Escrita completa
+
+- Substitui o texto inteiro (`escrever_ficha_*`, `PUT`). Serve para reorganizar ou condensar.
+- **Trava de redução:** pela API e pelo MCP, a escrita completa que deixe a ficha **mais de 20% menor** é recusada (422, `reducao_grande`, com os tamanhos atual e novo), a menos que venha `reducao_intencional=true`. Só vale para fichas com pelo menos 2.000 caracteres. Limiar e piso numa única função de serviço.
+- Pela web não há trava: a pessoa vê o texto inteiro no formulário, e o histórico permite desfazer.
+
+#### 6.10.2 Seções
+
+- **Seção:** um título Markdown (`#` a `######`, fora de bloco de código) e tudo o que vem até o próximo título de mesmo nível ou superior, **inclusive as subseções**. O aninhamento é livre: quem escreve decide os níveis. O formato padrão de cada ficha é dado pela skill (§10.5).
+- **Texto próprio** de uma seção: o que vem entre o título e a primeira subseção. **Abertura:** o texto antes do primeiro título (numa ficha sem títulos, a ficha inteira), endereçada como `(abertura)`.
+- **Endereço:** o caminho de títulos, sem os `#`, separados por ` > `, da raiz até a seção, ex.: `Temas > 13 Lógica > 13.6 Sistemas dedutivos`. Vale também só o final do caminho (`13.6 Sistemas dedutivos`, `13 Lógica > 13.6 Sistemas dedutivos`), desde que indique uma única seção. Comparação exata, ignorando espaços nas pontas. Endereço ambíguo ou inexistente é erro, que lista as seções candidatas. Títulos não podem conter ` > `.
+- **Leitura por seções:**
+  - `listar_secoes_ficha`: a árvore das seções, cada uma com caminho, nível, tamanho do texto próprio e tamanho total (com as subseções), além da versão e do tamanho da ficha;
+  - `ler_secao_ficha`: o texto de uma ou mais seções (com título e subseções), pelo endereço, e a versão da ficha.
+
+#### 6.10.3 Edição parcial
+
+- `editar_ficha_*` / `PATCH`: a versão lida e uma lista de operações (até 50), aplicadas em ordem sobre o texto atual:
+  - `{substituir_secao, texto, reducao_intencional?}`: troca o conteúdo da seção (texto próprio e subseções) por `texto`; o título fica. Títulos dentro de `texto` têm de ser mais profundos (mais `#`) que o da seção; na `(abertura)`, `texto` não pode ter títulos, para não criar seções sem querer. **Trava por seção:** se a seção tem pelo menos 2.000 caracteres e fica mais de 20% menor, a operação é recusada, a menos que traga `reducao_intencional: true`;
+  - `{nova_secao, texto, dentro_de?, depois_de?}`: cria a seção com o título `nova_secao`. Com `dentro_de`, vira subseção dela, um nível abaixo; sem, entra no nível 2 (`##`). Com `depois_de` (uma irmã), entra logo após ela e suas subseções; sem, no fim da mãe (ou da ficha). Não pode repetir o título de uma irmã;
+  - `{acrescentar, secao?}`: acrescenta o texto ao fim do texto próprio da seção, antes da primeira subseção; sem `secao`, ao fim da ficha. O acréscimo fica separado do anterior por uma quebra de linha;
+  - `{remover_secao}`: remove a seção com as subseções;
+  - `{trocar, por, secao?}`: troca um trecho literal que aparece **exatamente uma vez** na seção indicada (com as subseções) ou, sem `secao`, na ficha toda; `por` vazio apaga. Serve para ajustes pequenos e para fichas sem títulos (a ficha geral é escrita livremente pelo aluno na web). Renomear uma seção é trocar a linha do título.
+- **Tudo ou nada:** se uma operação falha, nenhuma é gravada. O erro (422, `edicao_invalida`, ou `reducao_grande` pela trava) diz qual operação (posição na lista) e por quê. Cada operação vê o resultado das anteriores, o que permite atualizar uma folha e o índice que aponta para ela na mesma chamada (§10.5).
+- Gera **uma** versão nova, como a escrita completa. Fora da trava por seção, não há trava: o que sai foi apontado de propósito.
+- Ficha que ainda não existe vale como texto vazio.
+
+#### 6.10.4 Respostas das escritas
+
+- Pelo MCP, as escritas não devolvem o texto, para não trafegar a ficha de volta. Devolvem versão, tamanho em caracteres, data e autor e, na edição parcial, cada seção afetada com o caminho e o tamanho novo (removida: só o caminho). Assim o agente confere onde cada operação caiu sem reler a ficha. A REST continua devolvendo a ficha inteira.
+
+#### 6.10.5 Histórico de versões
+
+- Toda escrita (completa, parcial, pela web ou restauração) guarda antes o texto substituído em `ficha_versao`. A versão atual fica na própria ficha. Nada é apagado automaticamente (escala pequena).
+- Quem lê a ficha lê o histórico; quem escreve restaura. **Restaurar** é uma escrita completa com o texto antigo: gera versão nova (o histórico nunca é reescrito) e não passa pela trava.
+- A migração não cria versões para o texto atual: o histórico começa na primeira escrita depois dela.
 
 ### 6.11 Estatísticas (conjunto inicial)
 
@@ -592,7 +631,7 @@ Organização comum a todas as páginas:
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
 - **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
-- **Fichas**: ficha geral (editável) e fichas dos editais (leitura).
+- **Fichas**: ficha geral (editável) e fichas dos editais (leitura). Cada ficha tem **Histórico** (§6.10.5): lista das versões (número, data, autor, tamanho e variação), ver uma versão, "Comparar com a anterior" (diferença por linha, sem JavaScript) e, na ficha geral, "Restaurar esta versão", com confirmação.
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
 - **Conversas** (menu): atalho para o chat de cada edital, com os avisos de cada um.
@@ -604,7 +643,7 @@ Organização comum a todas as páginas:
 - **Pedidos de ajuda** (aceitar/recusar).
 - **Alunos e editais vinculados**.
 - **Pendências**: ciclos aguardando correção, recursos pendentes, conversas encerradas a tratar, mensagens do aluno sem resposta.
-- **Visão do aluno por edital**: estatísticas, erros recentes, tentativas com comentários, resumos, respostas abertas, fichas.
+- **Visão do aluno por edital**: estatísticas, erros recentes, tentativas com comentários, resumos, respostas abertas, fichas (com o mesmo Histórico do aluno, restauração das duas).
 - **Banco de questões do edital**: CRUD, textos-base, upload de imagens, importar de outros editais, alterar gabarito, anular.
 - **Correção de ciclo** (editor equivalente ao fluxo via MCP), incluindo criar uma lista de fixação como tarefa da correção.
 - **Listas de fixação**:
@@ -641,7 +680,7 @@ Organização comum a todas as páginas:
 | Recursos | `POST /recursos`, `GET /recursos`, `POST /recursos/{id}/responder` |
 | Resumos | `POST/GET /resumos`, `PATCH /resumos/{id}`, `POST /respostas-abertas` |
 | Ciclos/correção | `GET /pendencias` (professor), `GET /ciclos/{id}/pacote`, `POST /ciclos/{id}/correcao`, `POST /correcoes/{id}/comentarios` (lote), `POST /correcoes/{id}/avaliacoes` (lote: resumos, respostas abertas, discursivas), `POST /correcoes/{id}/resumos-professor`, `POST /correcoes/{id}/publicar`, `GET /correcoes` (aluno) |
-| Fichas | `GET/PUT /alunos/{id}/ficha`, `GET/PUT /editais/{id}/ficha` |
+| Fichas | `GET/PUT/PATCH /alunos/{id}/ficha`, `GET/PUT/PATCH /editais/{id}/ficha` (PUT com `reducao_intencional`; PATCH com `edicoes`, §6.10.3), `GET .../ficha/secoes` (árvore), `GET .../ficha/secao?caminho=...` (repetível), `GET .../ficha/versoes`, `GET .../ficha/versoes/{versao}`, `POST .../ficha/versoes/{versao}/restaurar` |
 | Estatísticas | `GET /editais/{id}/estatisticas`, `GET /editais/{id}/atividade-recente` (professor, §9) |
 | Chat | `GET /editais/{id}/chat` (resumo: conversa aberta, mensagens sem resposta, mensagens novas para o aluno, conversas recentes), `GET /editais/{id}/conversas`, `GET /editais/{id}/mensagens` (por conversa, paginado por número), `POST /editais/{id}/mensagens` (com `chave_idempotencia`; o professor pode anexar `materiais` e informa `em_resposta_a`, §6.12.2), `POST /conversas/{id}/encerrar`, `POST /conversas/{id}/tratar` (professor) |
 | Listas de fixação | `GET/POST /editais/{id}/listas` (POST com `correcao_id` opcional: tarefa), `GET/PATCH/DELETE /listas/{id}` (PATCH: título, descrição, questões, arquivada), `POST /listas/{id}/reabrir` (professor), `POST /listas/{id}/iniciar` (aluno: cria ou retoma a sessão da execução pendente; as respostas usam `POST /sessoes/{id}/respostas`) |
@@ -683,7 +722,7 @@ Organização comum a todas as páginas:
 - `criar_edital` (com árvore completa e regras), `copiar_edital`, `editar_arvore`, `configurar_edital`.
 - `cadastrar_professor`: chama o cadastro; exige convite se o cadastro estiver fechado; retorna token.
 - `enviar_pedido_ajuda`, `cancelar_pedido`.
-- `ler_ficha_geral`, `escrever_ficha_geral`.
+- `ler_ficha_geral`, `escrever_ficha_geral`, `editar_ficha_geral` (operações de §6.10.3).
 - `ler_conversa` (igual à do professor, abaixo).
 - `registrar_mensagem`: grava a mensagem do aluno, **cópia literal** do que ele escreveu, com `chave_idempotencia`.
 - `encerrar_conversa`.
@@ -694,7 +733,10 @@ Organização comum a todas as páginas:
 - `responder_pedido`.
 - `pacote_correcao(ciclo_id, acertos_convictos_completos?)`, `iniciar_correcao`, `adicionar_comentarios` (lote), `avaliar` (lote: resumos, respostas abertas, discursivas), `adicionar_resumo_professor` (com perguntas), `publicar_correcao`.
 - `responder_recurso`.
-- `ler_fichas`, `escrever_ficha_geral`, `escrever_ficha_edital`.
+- `ler_fichas` (as duas inteiras), `escrever_ficha_geral`, `escrever_ficha_edital` (com `reducao_intencional`), `editar_ficha_geral`, `editar_ficha_edital` (operações de §6.10.3).
+- As escritas de ficha devolvem só os metadados e as seções afetadas (§6.10.4).
+- `listar_secoes_ficha(edital_id, ficha)` e `ler_secao_ficha(edital_id, ficha, secoes)`, com `ficha` = `geral` ou `edital` (§6.10.2).
+- `historico_ficha(edital_id, ficha, versao?)`: sem `versao`, lista as versões guardadas (versão, data, autor, tamanho); com `versao`, devolve o texto dela, para recuperar um trecho com `editar_ficha_*`.
 - `estatisticas_aluno`.
 - `buscar_questoes` (instância), `importar_questoes`, `criar_questoes` (lote, com classificação e origem), `editar_questao`, `alterar_gabarito`, `anular_questao`, `enviar_imagem` (base64 → asset), `criar_texto_base`.
 - `editar_arvore`.
@@ -780,19 +822,19 @@ O **aceite de pedido de ajuda** é feito pelo agente com o token do professor:
 5. Avaliar resumos, respostas abertas e discursivas (0–100 + feedback).
 6. Responder recursos pendentes (alterar gabarito/anular quando deferido).
 7. Escrever resumos do professor + perguntas abertas sobre os pontos fracos. Se a lacuna pedir prática, gerar questões e criar uma lista de fixação como tarefa da correção (`criar_lista_fixacao` com `correcao_id`). Se houver acertos suspeitos de resposta decorada, gerar as questões irmãs e criar com elas outra tarefa, a lista de irmãs (§10.5).
-8. Reescrever as fichas (na do edital, também o vínculo entre originais e irmãs).
+8. Atualizar as fichas com `editar_ficha_*`, seção a seção, no formato padrão (§10.5). Na do edital: reescrever a folha de cada tema trabalhado no ciclo com o estado atual e, na mesma chamada, a linha dele no índice "Pontos fracos e prioridades"; acrescentar os vínculos entre originais e irmãs; conferir que índice e folhas batem. Na geral, o que o ciclo revelou sobre o aluno em geral.
 9. `publicar_correcao`.
 
 Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
 
 **Tratar conversa encerrada** (servidor do professor):
 1. `ler_conversa(conversa_id)`, todas as páginas; `ler_fichas`.
-2. Ampliar as fichas com o que a conversa revelou: `escrever_ficha_geral` (sobre o aluno em geral, sem conteúdo de edital) e `escrever_ficha_edital` (o específico do edital), com as versões lidas.
+2. Ampliar as fichas com o que a conversa revelou: `editar_ficha_geral` (sobre o aluno em geral, sem conteúdo de edital) e `editar_ficha_edital` (o específico do edital, nas folhas dos temas e no índice), com as versões lidas.
 3. `marcar_conversa_tratada`.
 
 **Conversar agora** (servidor do professor do edital, salvo onde indicado):
 1. Escolher o edital, se houver mais de um com professor configurado nesta máquina. Sem professor configurado, avisar e oferecer os fluxos 7 ou 8.
-2. Ler a persona e as instruções base. `ler_conversa` (resumo, conversa aberta ou a última, mensagens sem resposta), `ler_fichas` e `estatisticas_aluno`, para conhecer o aluno antes de falar.
+2. Ler a persona e as instruções base. `ler_conversa` (resumo, conversa aberta ou a última, mensagens sem resposta), a ficha geral, a "Visão geral" e o índice "Pontos fracos e prioridades" da ficha do edital (`ler_secao_ficha`; as folhas dos temas, quando a conversa pedir) e `estatisticas_aluno`, para conhecer o aluno antes de falar.
 3. Se houver mensagens sem resposta, respondê-las primeiro, numa única mensagem (`registrar_resposta` com `em_resposta_a` = a mais recente delas). Sem pendências, o professor pode abrir com uma sugestão de assunto, registrada sem `em_resposta_a` antes de ser mostrada.
 4. A cada turno, **em sequência, nunca em paralelo**:
    1. registrar a mensagem do aluno, **literalmente**, com `registrar_mensagem` no **servidor do aluno**, e guardar o número devolvido;
@@ -846,8 +888,27 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
 - Fórmulas em LaTeX com `\(...\)` (inline) e `\[...\]` (bloco), preferidos a `$`, para evitar conflito com valores em R$.
 - No chat: registrar o texto do aluno exatamente como ele escreveu, sem corrigir, resumir nem completar; nunca registrar como do aluno algo que ele não disse.
 - Ao tratar uma conversa, ampliar as fichas (não reescrevê-las do zero), separando o geral do específico do edital.
+- Fichas (§6.10): guardam **conclusões, não registros**. A folha de um tema diz como o aluno está nele agora, não o diário do que aconteceu. Atualizar com `editar_ficha_*`, seção a seção; `escrever_ficha_*` só para reorganizar a ficha inteira. Um trecho perdido se recupera com `historico_ficha`.
+  - **Folha de tema:** reescrever com `substituir_secao`, integrando o que é novo ao estado atual; nunca só acrescentar ao fim. `acrescentar` é para listas que só crescem (vínculos entre originais e irmãs, candidatas a irmãs).
+  - **`reducao_intencional`:** só quando condensar é o objetivo da chamada; numa atualização comum, se a trava recusar, reler a seção e conferir o que ficou de fora.
+  - **Não repetir o que o sistema já guarda:** placares de sessões e listas (estão nas estatísticas e em `listar_listas_fixacao`), a lista de materiais (`listar_materiais`), o conteúdo de conversas e correções (`ler_conversa`, `atividade_recente`) e transcrições de explicações dadas.
+  - **O que só a ficha guarda, e não pode se perder ao condensar:** combinados com o aluno (ex.: próxima parte de uma série de materiais só quando ele pedir); material de referência enviado por tema, com data e avaliação; exemplos já usados, a evitar em questões e materiais novos; vínculos entre originais e irmãs e candidatas a irmãs; questões ainda sob suspeita de resposta decorada; temas no zero; erros convictos recorrentes, com os ids que os mostram; o diagnóstico de como o aluno aprende cada tema.
+- **Formato padrão da ficha do edital**, organizado pela árvore do edital, sem título de primeiro nível (a página já mostra o edital):
+  ```
+  ## Visão geral
+  ## Pontos fracos e prioridades      ← índice: uma linha por item, em ordem de prioridade
+  ## Temas
+  ### <código> <tema>                 ← folha: situação, evidências (ids, datas), material enviado, combinados, pendências
+  ## Padrões de erro                  ← o que atravessa temas
+  ## Questões irmãs                   ← original → irmãs (ciclo), candidatas
+  ```
+  - **Temas:** só os temas sobre os quais há o que dizer, com o código (quando houver) e o título da árvore, em ordem de código; fortes e fracos juntos, com a situação dentro da folha. A folha fica no nível do tema com que o professor trabalha; níveis mais profundos da árvore viram itens dentro dela. Agrupar por tema-pai (`### 13 Lógica` → `#### 13.6 Sistemas dedutivos`) só quando houver muitas folhas de um mesmo pai. Folha até cerca de **3 mil caracteres**; passou disso, condensar.
+  - **Índice "Pontos fracos e prioridades":** uma linha por item (`3.2 TCP/IP — no zero; material enviado em 15/11, a avaliar`), com o código do tema; o detalhe fica na folha. Itens que não são tema (ex.: fazer um simulado) também entram. Toda mudança na situação de um tema atualiza a folha e a linha do índice **na mesma chamada** de `editar_ficha_edital`.
+  - Cada informação mora num lugar só: o que é de um tema vai para a folha dele (inclusive material enviado e conclusões de conversas e recursos); o que atravessa temas, para "Visão geral" ou "Padrões de erro".
+- **Ficha geral:** seções curtas de primeiro nível (`##`, ex.: Visão geral, Como aprende, Rotina, Preferências), sem formato rígido, porque o aluno também a edita; preservar o que ele escreveu.
+- Tamanho de referência: ficha do edital até cerca de **25 mil caracteres**, ficha geral até cerca de **8 mil**. Passou disso, condensar na correção seguinte, preservando o que só a ficha guarda.
 - Materiais: conteúdo curto vai no corpo da mensagem (o site renderiza Markdown e fórmulas); material para baixar, guardar ou imprimir vai em **PDF bem diagramado**, gerado na máquina do aluno (pt-BR, fórmulas renderizadas) e conferido antes do envio; `.md` só quando o cliente não puder gerar PDF. Nunca instalar programas na máquina do aluno sem perguntar.
-- Tema no zero (taxa no nível do chute com pelo menos 5 respondidas, erros convictos seguidos, acertos quase todos duvidosos, resumo com erros de fundamento, ou o próprio aluno dizendo): o professor gera, sem esperar pedido, um **material de referência** do tema em PDF (do zero ao nível da banca), na correção (direto na área de materiais, citado na mensagem geral) ou na conversa (anexo à resposta). No máximo 2 por correção ou conversa; consulta `listar_materiais` para não repetir; registra o envio na ficha do edital; a lista de fixação, se houver, vem depois do material.
+- Tema no zero (taxa no nível do chute com pelo menos 5 respondidas, erros convictos seguidos, acertos quase todos duvidosos, resumo com erros de fundamento, ou o próprio aluno dizendo): o professor gera, sem esperar pedido, um **material de referência** do tema em PDF (do zero ao nível da banca), na correção (direto na área de materiais, citado na mensagem geral) ou na conversa (anexo à resposta). No máximo 2 por correção ou conversa; consulta `listar_materiais` para não repetir; registra o envio na folha do tema, na ficha do edital; a lista de fixação, se houver, vem depois do material.
 - Listas de fixação:
   - criar quando houver uma lacuna que pede prática (em regra, de 5 a 15 questões, das mais simples às mais difíceis: pode começar abaixo do nível da banca, mas termina nele ou acima), preferindo questões que o aluno ainda não viu;
   - levar a sério os avisos de questão respondida recentemente;
@@ -909,7 +970,7 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
   - ordem de publicação de correções;
   - cópia de edital (independência);
   - permissões (matriz §4.4);
-  - concorrência de fichas (409).
+  - fichas (§6.10): concorrência (409); seções (árvore e tamanhos, aninhamento livre e com níveis pulados, títulos em bloco de código, abertura, endereço completo e por final de caminho, ambíguo e inexistente); edição parcial (cada operação, títulos de nível inválido em `substituir_secao` e títulos na abertura, irmã repetida em `nova_secao`, `depois_de` que não é irmã, `trocar` restrito à seção, trava por seção, ordem, tudo ou nada, ficha inexistente, limite de operações); trava de redução (limiar, piso, `reducao_intencional`, web sem trava); histórico (toda via de escrita guarda a anterior, restauração gera versão nova sem trava, permissões de leitura e restauração, troca de professor); respostas compactas no MCP, com as seções afetadas.
   - renderização Markdown: fórmulas inline e em bloco, valores monetários (`R$`) não convertidos em fórmula, `\$` literal, TeX inválido, sanitização.
   - chat (§6.12): numeração sequencial; ordem (`em_resposta_a` obrigatório havendo mensagem do aluno pendente, recusa de número inexistente ou que não é o mais recente, iniciativa só sem pendências, idempotência verificada antes da ordem); idempotência (mesma chave não duplica; chave com outro conteúdo → 409); origem pela via; uma conversa aberta por edital; mensagem após encerramento abre nova conversa; mensagens sem resposta (inclusive em conversa encerrada); mensagens novas para o aluno (ignora origem `agente`, zera ao abrir a página); tratamento só de conversa encerrada; edital sem professor e arquivado; troca de professor (herança e perda de acesso); privacidade (outros alunos, outros professores e admin não veem);
   - materiais: limite de tamanho, URL de envio (uso único, expiração, limpeza sob demanda), cabeçalhos de download (`attachment`, `octet-stream`, `nosniff`), anexo a mensagem, edição, exclusão (arquivo apagado só sem outro uso);
@@ -929,7 +990,7 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
 - Outros idiomas.
 - Importação de sites comerciais de questões.
 - App nativo.
-- Histórico de versões de resumos e fichas.
+- Histórico de versões de resumos.
 - Estado de rascunho de questões.
 - Listas de fixação: reabertura pelo próprio aluno; nota própria da lista; resolução de listas pelo agente em nome do aluno.
 - Chat: professor "online" permanente; processos locais que esperam mensagens ou disparam o agente por script; envio de arquivos pelo aluno; controle de tipo de arquivo; edição ou exclusão de mensagens; encerramento automático de conversas.
@@ -1062,6 +1123,22 @@ Decisões da v0.11 (percentuais na confiança, 20/11/2026):
 - Coluna "Respondidas" na matriz, ordenável, sempre em quantidade, para mostrar quando um percentual vem de poucas questões.
 - Percentuais inteiros; o modo fica na URL. Sem mudança de banco nem de API.
 
+Decisões da v0.12 (fichas, 23/11/2026):
+
+- Motivo: a ficha do edital chegou a ~59 mil caracteres, e a reescrita inteira a cada atualização gastava contexto e podia apagar trechos sem querer.
+- A unidade de edição e de leitura é a **seção**, com aninhamento livre e endereço pelo caminho de títulos (§6.10.2, §6.10.3). Com folhas pequenas, cada edição reenvia pouco texto, e a leitura pode se limitar às partes necessárias. A troca de trecho literal fica como complemento, para ajustes pequenos e fichas sem títulos. Sem números de linha nem diff, que são frágeis para o agente.
+- Seções-mãe incluem as subseções: substituir ou remover uma mãe afeta a árvore abaixo dela. A trava vale também por seção, porque ao reescrever uma seção o agente pode perder itens sem perceber; a remoção não tem trava nem confirmação, porque é sempre deliberada (o nome da operação já é a intenção), e o histórico permite desfazer.
+- A causa de fundo do tamanho é o estilo: a ficha virou diário (sessões, conversas e listas, com placares), e edição barata poderia fazê-la crescer mais rápido. Por isso a folha de tema é **reescrita** com o estado atual (`substituir_secao`), e não acrescida; `acrescentar` fica para listas que só crescem. A skill lista o que só a ficha guarda e não pode se perder ao condensar (§10.5); a mesma lista é a régua da validação da reestruturação.
+- Formato padrão da ficha do edital pela árvore do edital, com temas fortes e fracos juntos e um índice "Pontos fracos e prioridades" (que absorve a antiga seção de prioridades) no topo, mantido pelo agente na mesma chamada da folha (§10.5). Índice calculado pelo sistema a partir de uma linha padronizada foi considerado e recusado: daria ao sistema regra sobre o conteúdo de um texto livre.
+- Cada informação mora num lugar só, para não sair de sincronia: sem seções próprias de materiais e de notas (o material enviado vai para a folha do tema; a lista está em `listar_materiais`). "Questões irmãs" fica central, porque na correção a consulta é pelo id da questão.
+- Sem título de primeiro nível na ficha (caminhos curtos; a página já mostra o edital). Folhas direto sob "Temas", porque a árvore real é rasa (123 temas, profundidade 2); agrupamento por tema-pai só quando necessário. Código do tema quando houver (é opcional na árvore).
+- `ler_fichas` e o pacote de correção continuam com as fichas inteiras: na correção, o professor precisa do quadro completo.
+- Duas proteções juntas: trava de redução na escrita completa pela API e pelo MCP (20%, a partir de 2.000 caracteres) e histórico completo das versões, com comparação e restauração na web. O histórico sai do fora do escopo (§13), só para fichas.
+- As mesmas ferramentas valem para a ficha geral e a do edital.
+- Escritas pelo MCP devolvem só os metadados, sem o texto, e as seções afetadas com o tamanho novo, para o agente conferir onde cada operação caiu.
+- O tamanho de referência das fichas é orientação da skill, não regra do sistema.
+- Reestruturação das fichas atuais: uma vez, depois da implantação, por um agente separado com a persona do professor e a skill nova, que as condensa e as reorganiza no formato padrão. É o maior risco da fase: passar de diário a conclusões descarta detalhe de propósito. O texto novo fica num arquivo e é validado antes de gravar, item a item, pela lista do que só a ficha guarda (§10.5), começando pelos ids de questão da ficha atual (cada um mantido ou com descarte justificado). Backup completo do sistema antes da implantação.
+
 ---
 
 ## 15. Pendências
@@ -1101,3 +1178,10 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
 13. **Revisão de design** (§7): navegação agrupada e barra no topo em telas largas, cabeçalhos, abas do edital, "Para hoje" no início, sessão (progresso, alternativas, faixa de resultado), correção (sumário, vozes, botão "Meu comentário"), modo escuro. Só templates, CSS e JS.
 14. **Estatísticas** (§6.11.1–§6.11.3): período personalizado e por ciclo, barra dividida pela confiança e matriz ordenável. Serviço (resolução do período e ordenação dos nós), rota e template, com testes (limites do período no fuso, data final incluída, datas invertidas, ciclo em andamento, ordenação por nível com empates). Sem migração; desenvolvido em worktree separado.
 15. **Percentuais na confiança** (§6.11.2, §6.11.3): percentuais na dica da barra dividida; matriz com coluna "Respondidas" e modo "Percentual", que também ordena pelo percentual. Serviço (percentuais por nó e ordenação por eles), rota e template, com testes (soma por linha, ordenação por percentual com empates, Respondidas, modo mantido nos links). Sem migração; desenvolvido em worktree separado.
+16. **Fichas: seções, edição parcial, trava de redução e histórico** (§6.10), em etapas, cada uma com seus testes; desenvolvido em worktree separado:
+    1. Migração `0004`, só com a tabela nova `ficha_versao`, teste a partir da `0003` com dados e ensaio numa cópia do banco real.
+    2. Serviços: árvore de seções e endereços, operações da edição parcial, trava (completa e por seção), histórico e restauração.
+    3. REST e MCP (`editar_ficha_*`, `listar_secoes_ficha`, `ler_secao_ficha`, `historico_ficha`, `reducao_intencional`, respostas compactas).
+    4. Web: histórico das fichas (aluno e professor), comparação e restauração.
+    5. Skill (instruções base com o formato padrão, fluxo 1, "Tratar conversa encerrada" e "Conversar agora").
+    6. Implantação, com backup completo antes (`backup` da CLI), e reestruturação das fichas atuais no formato padrão por um agente separado com a persona do professor e a skill nova. O resultado vai para um arquivo, é validado item a item pela lista do que só a ficha guarda (§10.5) e só depois é gravado.
