@@ -285,6 +285,13 @@ def restaurar_ficha_edital(edital_id: int, versao: int, dados: RestaurarIn, cont
 
 @router.get("/editais/{edital_id}/estatisticas", tags=["Estatísticas"], summary="Estatísticas do aluno no edital")
 def ver_estatisticas(
-    edital_id: int, conta: ContaAtual, db: Db, inicio: datetime | None = None, fim: datetime | None = None
+    edital_id: int,
+    conta: ContaAtual,
+    db: Db,
+    inicio: datetime | None = None,
+    fim: datetime | None = None,
+    tentativas: Literal["novas", "revisao"] | None = Query(
+        None, description="Só primeiras tentativas de cada questão (novas) ou só as seguintes (revisao); ausente = todas"
+    ),
 ) -> dict[str, Any]:
-    return estatisticas.do_edital(db, conta, edital_id, inicio, fim)
+    return estatisticas.do_edital(db, conta, edital_id, inicio, fim, tentativas or "")

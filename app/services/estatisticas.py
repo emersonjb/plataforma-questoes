@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -38,6 +38,12 @@ def categoria(resultado: str, duvidosa: bool) -> str | None:
 
 COLUNAS_MATRIZ = ("tema", "respondidas", *CATEGORIAS)
 PERIODOS_EM_DIAS = (7, 30, 90)
+TENTATIVAS = ("novas", "revisao")  # filtro de tentativas (§6.11.4); "" = todas
+
+
+def normalizar_tentativas(valor: str | None) -> str:
+    """"novas", "revisao" ou "" (todas, inclusive para valor desconhecido)."""
+    return valor if valor in TENTATIVAS else ""
 
 
 def _data(texto: str | None) -> date | None:
@@ -113,7 +119,22 @@ def _com_taxa(d: dict[str, Any]) -> dict[str, Any]:
     return d
 
 
-def _tentativas(db: Session, aluno_id: int, edital_id: int, inicio: datetime | None, fim: datetime | None):
+def _primeiras_tentativas(aluno_id: int, edital_id: int):
+    """Ids da primeira tentativa do aluno em cada questão do edital, em todo o histórico
+    (menor `respondida_em`, desempate pelo id), independentemente do período (§6.11.4)."""
+    ordem = func.row_number().over(partition_by=Tentativa.questao_id, order_by=(Tentativa.respondida_em, Tentativa.id))
+    numeradas = (
+        select(Tentativa.id.label("id"), ordem.label("n"))
+        .join(Questao, Questao.id == Tentativa.questao_id)
+        .where(Tentativa.aluno_id == aluno_id, Questao.edital_id == edital_id)
+        .subquery()
+    )
+    return select(numeradas.c.id).where(numeradas.c.n == 1)
+
+
+def _tentativas(
+    db: Session, aluno_id: int, edital_id: int, inicio: datetime | None, fim: datetime | None, tentativas: str = ""
+):
     q = (
         select(Tentativa.id, Tentativa.questao_id, Tentativa.resultado, Tentativa.duvidosa, Tentativa.respondida_em, Tentativa.ciclo_id)
         .join(Questao, Questao.id == Tentativa.questao_id)
@@ -124,11 +145,20 @@ def _tentativas(db: Session, aluno_id: int, edital_id: int, inicio: datetime | N
         q = q.where(Tentativa.respondida_em >= inicio)
     if fim is not None:
         q = q.where(Tentativa.respondida_em < fim)
+    if tentativas == "novas":
+        q = q.where(Tentativa.id.in_(_primeiras_tentativas(aluno_id, edital_id)))
+    elif tentativas == "revisao":
+        q = q.where(Tentativa.id.not_in(_primeiras_tentativas(aluno_id, edital_id)))
     return db.execute(q).all()
 
 
 def taxas_por_no(
-    db: Session, aluno_id: int, edital: Edital, inicio: datetime | None = None, fim: datetime | None = None
+    db: Session,
+    aluno_id: int,
+    edital: Edital,
+    inicio: datetime | None = None,
+    fim: datetime | None = None,
+    tentativas: str = "",
 ) -> tuple[dict[str, Any], dict[int, dict[str, Any]]]:
     """(total, por nó). Cada nó agrega a sua subárvore; uma tentativa conta uma vez por nó,
     mesmo que a questão esteja classificada em vários descendentes dele."""
@@ -151,7 +181,7 @@ def taxas_por_no(
 
     total = _vazio()
     por_no: dict[int, dict[str, Any]] = {n.id: _vazio() for n in nos}
-    for _, qid, resultado, duvidosa, _, _ in _tentativas(db, aluno_id, edital.id, inicio, fim):
+    for _, qid, resultado, duvidosa, _, _ in _tentativas(db, aluno_id, edital.id, inicio, fim, tentativas):
         cat = categoria(resultado, duvidosa)
         if cat is None:
             continue
@@ -161,8 +191,8 @@ def taxas_por_no(
     return _com_taxa(total), {nid: _com_taxa(d) for nid, d in por_no.items()}
 
 
-def arvore_de_desempenho(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None) -> dict[str, Any]:
-    total, por_no = taxas_por_no(db, aluno_id, edital, inicio, fim)
+def arvore_de_desempenho(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None, tentativas: str = "") -> dict[str, Any]:
+    total, por_no = taxas_por_no(db, aluno_id, edital, inicio, fim, tentativas)
     filhos = editais.mapa_filhos(editais.nos_do_edital(db, edital.id))
 
     def montar(pai_id: int | None) -> list[dict[str, Any]]:
@@ -174,10 +204,10 @@ def arvore_de_desempenho(db: Session, aluno_id: int, edital: Edital, inicio=None
     return {"total": total, "nos": montar(None)}
 
 
-def evolucao_por_ciclo(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None) -> list[dict[str, Any]]:
+def evolucao_por_ciclo(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None, tentativas: str = "") -> list[dict[str, Any]]:
     ciclos_ = {c.id: c for c in db.scalars(select(Ciclo).where(Ciclo.edital_id == edital.id))}
     por_ciclo: dict[int, dict[str, Any]] = defaultdict(_vazio)
-    for _, _, resultado, duvidosa, _, ciclo_id in _tentativas(db, aluno_id, edital.id, inicio, fim):
+    for _, _, resultado, duvidosa, _, ciclo_id in _tentativas(db, aluno_id, edital.id, inicio, fim, tentativas):
         cat = categoria(resultado, duvidosa)
         if cat is not None and ciclo_id in ciclos_:
             _somar(por_ciclo[ciclo_id], cat)
@@ -188,10 +218,10 @@ def evolucao_por_ciclo(db: Session, aluno_id: int, edital: Edital, inicio=None, 
     ]
 
 
-def volume_por_dia(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None) -> list[dict[str, Any]]:
+def volume_por_dia(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None, tentativas: str = "") -> list[dict[str, Any]]:
     fuso = config_global.fuso(db)
     dias: dict[Any, dict[str, int]] = defaultdict(lambda: {"questoes": 0, "acertos": 0})
-    for _, _, resultado, _, respondida_em, _ in _tentativas(db, aluno_id, edital.id, inicio, fim):
+    for _, _, resultado, _, respondida_em, _ in _tentativas(db, aluno_id, edital.id, inicio, fim, tentativas):
         dia = dias[data_local(respondida_em, fuso)]
         dia["questoes"] += 1
         dia["acertos"] += resultado == "acerto"
@@ -234,21 +264,31 @@ def notas(db: Session, aluno_id: int, edital: Edital, inicio=None, fim=None, ape
 
 
 def do_edital(
-    db: Session, conta: Conta, edital_id: int, inicio: datetime | None = None, fim: datetime | None = None
+    db: Session,
+    conta: Conta,
+    edital_id: int,
+    inicio: datetime | None = None,
+    fim: datetime | None = None,
+    tentativas: str = "",
 ) -> dict[str, Any]:
-    """Conjunto completo. Acesso: o aluno dono e o professor vinculado."""
+    """Conjunto completo. Acesso: o aluno dono e o professor vinculado.
+
+    `tentativas` ("novas", "revisao" ou "" = todas, §6.11.4) filtra as seções feitas de tentativas
+    avulsas; a fila de revisão, os simulados e as notas não mudam com ele."""
     edital = permissoes.obter_edital(db, conta, edital_id)
     permissoes.exigir_dono_ou_professor(conta, edital)
     aluno_id = edital.aluno_id
     from app.services import ciclos
 
     ciclos.materializar(db, edital)
+    tentativas = normalizar_tentativas(tentativas)
     return {
         "edital_id": edital.id,
         "periodo": {"inicio": inicio, "fim": fim},
-        "desempenho": arvore_de_desempenho(db, aluno_id, edital, inicio, fim),
-        "evolucao_por_ciclo": evolucao_por_ciclo(db, aluno_id, edital, inicio, fim),
-        "volume_por_dia": volume_por_dia(db, aluno_id, edital, inicio, fim),
+        "tentativas": tentativas or "todas",
+        "desempenho": arvore_de_desempenho(db, aluno_id, edital, inicio, fim, tentativas),
+        "evolucao_por_ciclo": evolucao_por_ciclo(db, aluno_id, edital, inicio, fim, tentativas),
+        "volume_por_dia": volume_por_dia(db, aluno_id, edital, inicio, fim, tentativas),
         "fila_revisao": revisao.fila(db, aluno_id, edital),
         "simulados": [
             s for s in simulado.historico(db, aluno_id, edital)

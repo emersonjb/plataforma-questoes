@@ -58,10 +58,16 @@
     <span class="campo-data"><label for="ate">Até</label><input type="date" id="ate" name="ate" value="{{ filtro.ate.isoformat() if filtro.ate else '' }}"></span>
     <button class="botao secundario" type="submit">Aplicar</button>
   </span>
-  {{ mantidos_ocultos(("periodo", "de", "ate")) }}
+  <label for="tentativas">Questões</label>
+  <select id="tentativas" name="tentativas" title="Novas: a primeira resposta de cada questão. Revisão: as respostas seguintes." onchange="this.form.submit()">
+    {% for v, r in [("", "Todas"), ("novas", "Novas"), ("revisao", "Revisão")] %}<option value="{{ v }}" {% if v == tentativas %}selected{% endif %}>{{ r }}</option>{% endfor %}
+  </select>
+  {{ mantidos_ocultos(("periodo", "de", "ate", "tentativas")) }}
 </form>
-{% if filtro.inicio or filtro.fim %}<p class="pequeno fraco periodo-efetivo">
-  {%- if filtro.inicio and filtro.fim %}De {{ filtro.inicio|data }} a {{ (filtro.fim - um_segundo)|data }}{% elif filtro.inicio %}Desde {{ filtro.inicio|data }}{% else %}Até {{ (filtro.fim - um_segundo)|data }}{% endif -%}
+{% if filtro.inicio or filtro.fim or tentativas %}<p class="pequeno fraco periodo-efetivo">
+  {%- if tentativas == "novas" %}Só questões novas (a primeira resposta de cada uma){% elif tentativas == "revisao" %}Só revisão (respostas a questões já vistas){% endif -%}
+  {%- if tentativas and (filtro.inicio or filtro.fim) %} · {% endif -%}
+  {%- if filtro.inicio and filtro.fim %}De {{ filtro.inicio|data }} a {{ (filtro.fim - um_segundo)|data }}{% elif filtro.inicio %}Desde {{ filtro.inicio|data }}{% elif filtro.fim %}Até {{ (filtro.fim - um_segundo)|data }}{% endif -%}
 </p>{% endif %}
 {% set t = e.desempenho.total %}
 <div class="numeros">

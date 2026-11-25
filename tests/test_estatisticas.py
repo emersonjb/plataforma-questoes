@@ -1,4 +1,4 @@
-"""Estatísticas: período personalizado e por ciclo, barra por confiança e matriz ordenável (SPEC §6.11)."""
+"""Estatísticas: período personalizado e por ciclo, barra por confiança, matriz ordenável e filtro de tentativas (SPEC §6.11)."""
 from __future__ import annotations
 
 import re
@@ -196,3 +196,100 @@ def test_pagina_de_estatisticas(cliente, db, c):
     prof = cliente.__class__(cliente.app)
     entrar(prof, c["professor"].login, _com_senha(db, c["professor"]))
     assert prof.get(base, params={"periodo": "personalizado", "confianca": "1", "mostrar": "percentual", "ordem": "acerto_duvidoso"}).status_code == 200
+
+
+# --------------------------------------------------------------------------- tentativas: novas, revisão ou todas (§6.11.4)
+
+
+@pytest.fixture
+def cr(db, c):
+    """O cenário `c` mais três revisões, numa sessão de erros (toda a fila), todas acertadas:
+
+    10/03 12:00  Q2 de novo, no mesmo instante da primeira tentativa  ← desempate pelo id
+    10/03 14:00  Q1 (primeira tentativa em 02/03) e Q4 (primeira em 02/03 23:30)
+    """
+    qs = c["qs"]
+    s = sessoes.criar_erros(db, c["aluno"], c["edital"].id, toda_a_fila=True)
+    for instante, qid in [
+        (datetime(2026, 3, 10, 12, 0, tzinfo=UTC), qs[2].id),
+        (datetime(2026, 3, 10, 14, 0, tzinfo=UTC), qs[1].id),
+        (datetime(2026, 3, 10, 14, 0, tzinfo=UTC), qs[4].id),
+    ]:
+        tempo.congelar(instante)
+        sessoes.responder(db, c["aluno"], s.id, qid, "C")
+    tempo.congelar(datetime(2026, 3, 10, 15, 0, tzinfo=UTC))  # "7 dias" = desde 03/03 15:00
+    db.commit()
+    return c
+
+
+def _est(db, c, tentativas="", periodo=""):
+    f = estatisticas.resolver_periodo(db, c["edital"], periodo)
+    return estatisticas.do_edital(db, c["aluno"], c["edital"].id, f["inicio"], f["fim"], tentativas)
+
+
+def test_novas_sao_as_primeiras_tentativas_em_todo_o_historico(db, cr):
+    total = lambda t, p="": _est(db, cr, t, p)["desempenho"]["total"]  # noqa: E731
+    contas = lambda t, p="": (total(t, p)["respondidas"], total(t, p)["acertos"])  # noqa: E731
+    assert contas("") == (8, 5)
+    assert contas("novas") == (5, 2)  # Q0 e Q5 acertadas; Q1, Q4 e Q2 erradas na primeira vez
+    assert contas("revisao") == (3, 3)  # inclusive a de Q2 no mesmo instante da primeira
+    assert contas("qualquer") == contas("")
+    assert _est(db, cr, "novas")["tentativas"] == "novas" and _est(db, cr)["tentativas"] == "todas"
+
+    # com período: a primeira tentativa é procurada em todo o histórico
+    assert contas("", "7") == (4, 3)
+    assert contas("novas", "7") == (1, 0)  # só Q2; Q1 e Q4 foram vistas antes do período
+    assert contas("revisao", "7") == (3, 3)
+    assert contas("revisao", "ciclo:1") == (0, 0)
+
+    # por nó: Direito Administrativo (tema 2) tem Q0, Q1, Q2 e as revisões de Q1 e Q2
+    adm = lambda t: next(n for n in _est(db, cr, t)["desempenho"]["nos"] if n["titulo"] == "Direito Administrativo")  # noqa: E731
+    assert (adm("novas")["respondidas"], adm("novas")["erro_convicto"]) == (3, 2)
+    assert (adm("revisao")["respondidas"], adm("revisao")["acerto_convicto"]) == (2, 2)
+
+
+def test_filtro_de_tentativas_nas_secoes_certas(db, cr):
+    todas, novas, revisao = (_est(db, cr, t) for t in ("", "novas", "revisao"))
+    ciclos_ = lambda e: [(x["numero"], x["respondidas"]) for x in e["evolucao_por_ciclo"]]  # noqa: E731
+    assert ciclos_(todas) == [(1, 4), (2, 4)]
+    assert ciclos_(novas) == [(1, 4), (2, 1)]
+    assert ciclos_(revisao) == [(2, 3)]
+    dias = lambda e: [(x["dia"], x["questoes"], x["acertos"]) for x in e["volume_por_dia"]]  # noqa: E731
+    assert dias(novas) == [("2026-03-02", 3, 1), ("2026-03-03", 1, 1), ("2026-03-10", 1, 0)]
+    assert dias(revisao) == [("2026-03-10", 3, 3)]
+    # fila de revisão, simulados e notas não mudam com o filtro
+    for e in (novas, revisao):
+        assert (e["fila_revisao"], e["simulados"], e["notas"]) == (todas["fila_revisao"], todas["simulados"], todas["notas"])
+
+
+def test_filtro_de_tentativas_na_pagina_e_na_api(cliente, db, cr):
+    eid = cr["edital"].id
+    entrar(cliente, cr["aluno"].login, _com_senha(db, cr["aluno"]))
+    base = f"/editais/{eid}/estatisticas"
+    respondidas = lambda html: re.search(r"<b>(\d+)</b><span>questões respondidas", html).group(1)  # noqa: E731
+
+    r = cliente.get(base)
+    assert '<option value="" selected>Todas</option>' in r.text and "Só questões" not in r.text
+    assert respondidas(r.text) == "8"
+    r = cliente.get(base, params={"tentativas": "novas"})
+    assert '<option value="novas" selected>Novas</option>' in r.text and respondidas(r.text) == "5"
+    assert "Só questões novas (a primeira resposta de cada uma)</p>" in r.text  # sem período, sem separador
+    r = cliente.get(base, params={"tentativas": "revisao", "periodo": "ciclo:2", "confianca": "1", "ordem": "erro_convicto"})
+    assert respondidas(r.text) == "3"
+    assert "Só revisão (respostas a questões já vistas) · De 09/03/2026 a 15/03/2026" in r.text
+    # o filtro segue nos links da matriz e nos outros formulários, e sai do próprio formulário
+    m = _matriz(r.text)
+    assert 'href="?periodo=ciclo%3A2&amp;tentativas=revisao&amp;confianca=1&amp;ordem=erro_convicto&amp;sentido=asc#matriz"' in m
+    assert '<input type="hidden" name="tentativas" value="revisao">' in r.text
+    filtro = r.text[r.text.index("data-periodo"):r.text.index("</form>")]
+    assert 'type="hidden" name="tentativas"' not in filtro
+    assert respondidas(cliente.get(base, params={"tentativas": "x"}).text) == "8"
+
+    # REST: parâmetro opcional, ecoado na resposta; valor desconhecido é recusado
+    api = f"/api/v1/editais/{eid}/estatisticas"
+    h = {"Authorization": f"Bearer {cr['token_prof']}"}
+    est = cliente.get(api, params={"tentativas": "novas"}, headers=h).json()
+    assert est["tentativas"] == "novas" and est["desempenho"]["total"]["respondidas"] == 5
+    assert cliente.get(api, headers=h).json()["tentativas"] == "todas"
+    assert cliente.get(api, params={"tentativas": "revisao", "inicio": "2026-03-03T15:00:00Z"}, headers=h).json()["desempenho"]["total"]["respondidas"] == 3
+    assert cliente.get(api, params={"tentativas": "x"}, headers=h).status_code == 422

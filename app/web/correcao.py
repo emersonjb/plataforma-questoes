@@ -307,6 +307,7 @@ def estatisticas_pagina(
     periodo: str = "",
     de: str = "",
     ate: str = "",
+    tentativas: str = "",
     confianca: str = "",
     mostrar: str = "",
     ordem: str = "tema",
@@ -317,7 +318,8 @@ def estatisticas_pagina(
     permissoes.exigir_dono_ou_professor(conta, edital)
     lista_ciclos = list(reversed(ciclos.listar(db, edital)))
     filtro = estatisticas.resolver_periodo(db, edital, periodo or dias, de, ate)
-    dados = estatisticas.do_edital(db, conta, edital_id, filtro["inicio"], filtro["fim"])
+    tentativas = estatisticas.normalizar_tentativas(tentativas)
+    dados = estatisticas.do_edital(db, conta, edital_id, filtro["inicio"], filtro["fim"], tentativas)
     maior_volume = max((d["questoes"] for d in dados["volume_por_dia"]), default=1)
     ids = [r["id"] for r in dados["notas"]["respostas_abertas"]]
     respostas = {r.id: r for r in db.scalars(select(RespostaAberta).where(RespostaAberta.id.in_(ids or [0])))}
@@ -328,7 +330,7 @@ def estatisticas_pagina(
     sentido = sentido if sentido in ("asc", "desc") else padrao
     percentuais = mostrar == "percentual"
     matriz = estatisticas.ordenar_nos(dados["desempenho"]["nos"], ordem, decrescente=sentido == "desc", percentuais=percentuais)
-    mantidos = {"periodo": filtro["periodo"], "confianca": "1" if confianca else "", "mostrar": "percentual" if percentuais else ""}
+    mantidos = {"periodo": filtro["periodo"], "tentativas": tentativas, "confianca": "1" if confianca else "", "mostrar": "percentual" if percentuais else ""}
     if filtro["periodo"] == "personalizado":
         mantidos |= {"de": filtro["de"].isoformat() if filtro["de"] else "", "ate": filtro["ate"].isoformat() if filtro["ate"] else ""}
     mantidos = {k: v for k, v in mantidos.items() if v}
@@ -354,6 +356,7 @@ def estatisticas_pagina(
         edital=edital,
         e=dados,
         filtro=filtro,
+        tentativas=tentativas,
         ciclos_do_edital=lista_ciclos,
         confianca=bool(confianca),
         ordem=ordem,
