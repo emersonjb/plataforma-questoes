@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.12 · 23/11/2026
+Versão 0.13 · 24/11/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -446,7 +446,7 @@ Para cada questão o pacote também traz: comentários anteriores do professor s
 
 ### 6.11 Estatísticas (conjunto inicial)
 
-Por edital, com filtro de período (§6.11.1):
+Por edital, com filtro de período (§6.11.1) e de tentativas (§6.11.4):
 - taxa de acerto por nó (agregando a subárvore), em árvore navegável, com a opção de dividir a barra pela confiança (§6.11.2);
 - evolução por ciclo;
 - matriz de confiança (erro convicto / erro duvidoso / acerto duvidoso / acerto convicto) por nó, em quantidade ou percentual, ordenável por qualquer coluna (§6.11.3);
@@ -455,7 +455,7 @@ Por edital, com filtro de período (§6.11.1):
 - histórico de simulados (nota, por nó, vs. nota de corte);
 - notas de resumos e de perguntas abertas ao longo do tempo.
 
-O período vale para todas as seções, menos a fila FSRS, que é sempre a de hoje. "Questões por dia" mostra os últimos 30 dias do período escolhido.
+O período vale para todas as seções, menos a fila FSRS, que é sempre a de hoje. "Questões por dia" mostra os últimos 30 dias do período escolhido. O filtro de tentativas vale só para as seções feitas de tentativas avulsas (§6.11.4).
 
 #### 6.11.1 Período
 
@@ -479,7 +479,20 @@ O período vale para todas as seções, menos a fila FSRS, que é sempre a de ho
 - Colunas numéricas: o primeiro clique ordena do maior para o menor, o segundo inverte. "Tema": ordem do edital (padrão), e o segundo clique inverte. Empates seguem a ordem do edital.
 - Na web, a ordenação é feita no servidor: o cabeçalho é um link e a página volta posicionada na matriz.
 
-Período, "Separar por confiança", modo da matriz e ordenação ficam na URL, de modo que um não desfaz o outro.
+#### 6.11.4 Tentativas: novas, revisão ou todas
+
+- Motivo: as tentativas de revisão (questões já vistas, a maioria já errada) têm taxa de acerto bem mais alta que as inéditas e misturam-se a elas. Para prever o desempenho na prova, a medida útil é a das inéditas.
+- Opções: **Todas** (padrão), **Novas** e **Revisão**.
+  - **Nova** é a **primeira tentativa** do aluno naquela questão, em toda a história e em qualquer tipo de sessão (aberta, simulado, lista de fixação).
+  - **Revisão** é qualquer tentativa seguinte: sessão de erros, cota de revisão da sessão aberta, cartão vencido no preenchimento normal ou no simulado, questão já acertada que voltou por falta de questões, lista reaberta.
+  - Novas + Revisão = Todas, sem sobreposição.
+- A primeira tentativa é a de menor `respondida_em` (desempate pelo id), procurada em todo o histórico, e não só no período. Combinado com um período, "Novas" mostra as questões vistas pela primeira vez nele; uma questão respondida antes do período só aparece nele como revisão.
+- A primeira tentativa continua sendo a primeira mesmo que fique `pendente` (discursiva) ou mude de resultado por alteração de gabarito; questões anuladas já ficam fora das taxas (§6.2).
+- Vale para: os números do topo (respondidas e taxa de acerto), a taxa de acerto por tema (inclusive a barra dividida), a matriz de confiança, a evolução por ciclo e "Questões por dia". Não vale para a fila FSRS (sempre a de hoje), o histórico de simulados (a nota é a do simulado inteiro) e as notas de resumos e perguntas abertas. Na página, essas três seções seguem como estão.
+- Na web, um seletor "Questões: Todas | Novas | Revisão" ao lado do período, com uma dica curta da definição. Com "Novas" ou "Revisão", o filtro aparece na linha do período efetivo (por exemplo, "Só questões novas · De 01/11 a 24/11").
+- REST: parâmetro opcional `tentativas` (`novas` | `revisao`; ausente = todas) em `GET /editais/{id}/estatisticas`, ecoado na resposta junto do período. A ferramenta MCP `estatisticas_aluno` continua sem filtros (como na v0.10).
+
+Período, tentativas, "Separar por confiança", modo da matriz e ordenação ficam na URL, de modo que um não desfaz o outro.
 
 ### 6.12 Chat com o professor
 
@@ -630,7 +643,7 @@ Organização comum a todas as páginas:
 - **Resumos**: enviar e listar, com nota e feedback.
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
-- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
+- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), tentativas (todas, novas ou revisão), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura). Cada ficha tem **Histórico** (§6.10.5): lista das versões (número, data, autor, tamanho e variação), ver uma versão, "Comparar com a anterior" (diferença por linha, sem JavaScript) e, na ficha geral, "Restaurar esta versão", com confirmação.
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
@@ -975,6 +988,7 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
   - chat (§6.12): numeração sequencial; ordem (`em_resposta_a` obrigatório havendo mensagem do aluno pendente, recusa de número inexistente ou que não é o mais recente, iniciativa só sem pendências, idempotência verificada antes da ordem); idempotência (mesma chave não duplica; chave com outro conteúdo → 409); origem pela via; uma conversa aberta por edital; mensagem após encerramento abre nova conversa; mensagens sem resposta (inclusive em conversa encerrada); mensagens novas para o aluno (ignora origem `agente`, zera ao abrir a página); tratamento só de conversa encerrada; edital sem professor e arquivado; troca de professor (herança e perda de acesso); privacidade (outros alunos, outros professores e admin não veem);
   - materiais: limite de tamanho, URL de envio (uso único, expiração, limpeza sob demanda), cabeçalhos de download (`attachment`, `octet-stream`, `nosniff`), anexo a mensagem, edição, exclusão (arquivo apagado só sem outro uso);
   - `atividade_recente`: conteúdo e restrição ao edital vinculado.
+  - estatísticas por tentativas (§6.11.4): primeira tentativa em todo o histórico (questão respondida antes do período é revisão nele), desempate pelo id, Novas + Revisão = Todas, filtro nas seções certas e fora da fila, dos simulados e das notas, parâmetro mantido nos links da página e na REST.
   - listas de fixação (§6.13): livre visível na hora e tarefa só após a publicação; avisos de questão respondida recentemente, em fila ou em outra lista; reserva fora de sessões abertas (inclusive a cota de revisão), de erros e simulados, e seu fim; resolução na ordem, com gabarito imediato, sair e voltar, conclusão automática e sessão que não é encerrada por outras; tentativas na fila de revisão, no ciclo e no pacote; reabertura só pelo professor, nova execução que não é tarefa; edição antes e depois de o aluno começar; arquivar (execução interrompida) e desarquivar; regras de exclusão; questão anulada; permissões e troca de professor.
 - Migrações: banco na revisão anterior com dados → migração → dados intactos; backup automático criado antes de migrar e ausente em banco novo ou já atualizado; falha na cópia impede a migração.
 - API e MCP: listagem de ferramentas por papel; fluxo completo de correção via MCP; fluxo "Conversar agora" com os servidores do aluno e do professor (autoria, origem, idempotência em nova tentativa, encerramento, tratamento).
@@ -1139,6 +1153,15 @@ Decisões da v0.12 (fichas, 23/11/2026):
 - O tamanho de referência das fichas é orientação da skill, não regra do sistema.
 - Reestruturação das fichas atuais: uma vez, depois da implantação, por um agente separado com a persona do professor e a skill nova, que as condensa e as reorganiza no formato padrão. É o maior risco da fase: passar de diário a conclusões descarta detalhe de propósito. O texto novo fica num arquivo e é validado antes de gravar, item a item, pela lista do que só a ficha guarda (§10.5), começando pelos ids de questão da ficha atual (cada um mantido ou com descarte justificado). Backup completo do sistema antes da implantação.
 
+
+Decisões da v0.13 (estatísticas de questões novas, 24/11/2026):
+
+- Filtro "Todas | Novas | Revisão" na página de estatísticas, ao lado do período (§6.11.4). Motivo: a revisão é útil, mas infla a taxa de acerto (nos dados atuais, cerca de 80% nas primeiras tentativas contra 92% nas seguintes), e a taxa das inéditas é a que prevê a prova.
+- Nova = primeira tentativa da questão em toda a história, de qualquer tipo de sessão. Classificar pelo tipo de sessão (erros = revisão) foi recusado: a cota de revisão da sessão aberta e os cartões vencidos dos simulados ficariam contados como novos. "Revisão" é, portanto, "já vista antes", inclusive questões acertadas que voltaram por falta de questões, e não só a fila FSRS.
+- A primeira tentativa de uma questão em lista de fixação conta como nova, inclusive nas listas de questões irmãs: são inéditas, e uma regra por origem complicaria a definição. Se elas distorcerem a medida, um filtro por origem pode vir depois.
+- Fila FSRS, simulados e notas não mudam com o filtro.
+- Sem mudança de banco; derivado das tentativas, como o resto das estatísticas. A REST ganha o parâmetro `tentativas`; a ferramenta MCP `estatisticas_aluno` continua sem filtros.
+
 ---
 
 ## 15. Pendências
@@ -1185,3 +1208,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     4. Web: histórico das fichas (aluno e professor), comparação e restauração.
     5. Skill (instruções base com o formato padrão, fluxo 1, "Tratar conversa encerrada" e "Conversar agora").
     6. Implantação, com backup completo antes (`backup` da CLI), e reestruturação das fichas atuais no formato padrão por um agente separado com a persona do professor e a skill nova. O resultado vai para um arquivo, é validado item a item pela lista do que só a ficha guarda (§10.5) e só depois é gravado.
+17. **Estatísticas por tentativas** (§6.11.4): filtro Todas/Novas/Revisão. Serviço (marcação da primeira tentativa de cada questão em todo o histórico e filtro nas seções), REST (`tentativas`), rota e template (seletor ao lado do período, parâmetro mantido nos links), com testes (§12). Sem migração; desenvolvido em worktree separado.
