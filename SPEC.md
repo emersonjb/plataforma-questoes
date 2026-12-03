@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.13 · 24/11/2026
+Versão 0.14 · 03/12/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -82,6 +82,7 @@ Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 - Python 3.12+, FastAPI, Uvicorn.
 - SQLAlchemy 2.x + Alembic; SQLite com `journal_mode=WAL` e `foreign_keys=ON`.
 - Jinja2 + HTMX; CSS próprio ou biblioteca leve, **sem etapa de build JS**.
+- Fontes servidas pelo próprio servidor (Atkinson Hyperlegible Next, Literata, JetBrains Mono, em `static/vendor/fonts`), sem rede externa.
 - MCP: SDK oficial Python (`mcp`), transporte *Streamable HTTP*, montado em `/mcp` no mesmo app.
 - Repetição espaçada: pacote `fsrs`.
 - Markdown: `markdown-it-py` + `mdit-py-plugins` (tabelas GFM, fórmulas) + sanitização (`nh3`); KaTeX servido localmente para renderizar fórmulas.
@@ -626,22 +627,30 @@ Jinja2 + HTMX, **mobile-first**:
 - cronômetro fixo no topo do simulado;
 - formulários curtos.
 
-Desktop é a mesma interface com mais largura.
+Desktop é o uso principal: a mesma interface, com trilho de navegação à esquerda e, nas páginas que pedem, uma coluna de margem à direita.
+
+**Visual ("Caderno de erros")**: o sistema visual está descrito em `DESIGN.md`. Em resumo:
+- Trilho azul-tinta para navegar, papel branco para trabalhar.
+- O **grifo** (marca-texto) é o sistema de estado, com significados fixos: amarelo para pendente ou dúvida, verde para acerto, rosa riscado para erro, lilás para a voz do aluno; o azul de caneta é a voz do professor. Números grifados nunca são riscados.
+- Só o que se aperta é azul-tinta; grifo nunca é botão.
+- Atkinson Hyperlegible Next na interface, Literata no que se lê com atenção (enunciados, alternativas, falas), JetBrains Mono no código.
+- Folhas planas com linhas finas, sem sombra, sem faixa lateral; o estado também aparece pela forma (riscado, tracejado), legível sem cor.
 
 Organização comum a todas as páginas:
-- **Navegação**: no celular, o menu ☰ com grupos rotulados (Praticar, Acompanhar, Organizar, Conta). Em telas largas, os itens principais de cada papel ficam visíveis no topo e o resto em "Mais".
-- **Cabeçalho de página**: "← voltar" (quando houver), título e subtítulo.
+- **Navegação**: em telas largas, um trilho fixo à esquerda com todos os itens do papel, nos grupos rotulados (Praticar, Acompanhar, Organizar) e a conta no pé (nome, Conta, Sair). Para o aluno, o trilho mostra contadores: revisões vencidas, listas a fazer, correções não lidas e mensagens novas do professor. No celular, uma barra no topo com o menu ☰ (os mesmos grupos e contadores) e um ponto quando há pendências.
+- **Margem**: nas páginas que pedem (início, sessão, correção), uma coluna à direita com informação de apoio; a coluna principal fica na medida de leitura. No celular, a margem desce para depois do conteúdo, ou some quando só repetiria o que já está na página.
+- **Cabeçalho de página**: "voltar" (quando houver), título e subtítulo.
 - **Abas do edital**: as páginas de um edital (visão geral, questões, conversa, materiais, listas, estatísticas, configuração; para o professor, também a visão do aluno) compartilham uma barra de abas, mostrando só o que a conta pode abrir.
 - **Hierarquia de botões**: primário (a ação da tela), secundário e discreto (ações miúdas, como "Pré-visualizar").
 - **Vozes**: o que o aluno escreveu (comentários, respostas, recursos) e o que o professor escreveu têm cada um seu estilo, iguais em todas as telas.
 
 ### Aluno
 
-- **Início**: cartão "Para hoje" com as pendências (sessões em andamento, correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, mensagens novas do professor), atalhos "Estudar", "Revisar erros", "Simulado", e os editais (revisões vencidas, ciclo atual e quando fecha).
+- **Início**: a data de hoje e "Para hoje" como lista de tarefas (sessões em andamento, correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, mensagens novas do professor), cada uma com o número que importa grifado e uma linha de detalhe; a última correção, já lida, aparece marcada e riscada. Atalhos "Estudar", "Revisar erros" (com as vencidas), "Simulado"; os editais com revisões vencidas, vencendo em 7 dias e na fila. Na margem, a régua do ciclo atual (início, hoje, fechamento) e um resumo da última correção (período, comentários, trecho da mensagem do professor).
 - **Editais**: meus editais; explorar editais da instância; criar (formulário manual simples) e copiar; árvore; configuração (intervalo de ciclo, % de revisão em sessão, regras de simulado); professor atual e pedido de ajuda.
-- **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado).
+- **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado). Na sessão, a margem traz o placar (respondidas, acertos, erros) e o tema, a origem e o motivo da questão (revisão).
 - **Resumos**: enviar e listar, com nota e feedback.
-- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). No topo, um sumário com atalhos para cada parte. Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
+- **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). Um sumário com atalhos para cada parte, na margem (no celular, abaixo do título). Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
 - **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), tentativas (todas, novas ou revisão), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura). Cada ficha tem **Histórico** (§6.10.5): lista das versões (número, data, autor, tamanho e variação), ver uma versão, "Comparar com a anterior" (diferença por linha, sem JavaScript) e, na ficha geral, "Restaurar esta versão", com confirmação.
@@ -1162,6 +1171,16 @@ Decisões da v0.13 (estatísticas de questões novas, 24/11/2026):
 - Fila FSRS, simulados e notas não mudam com o filtro.
 - Sem mudança de banco; derivado das tentativas, como o resto das estatísticas. A REST ganha o parâmetro `tentativas`; a ferramenta MCP `estatisticas_aluno` continua sem filtros.
 
+Decisões da v0.14 (redesenho "Caderno de erros", 03/12/2026):
+
+- Redesenho visual com alcance "visual e organização": muda navegação, layout e o que aparece em cada tela, sem mudar regras, rotas nem o banco. Escolhido pelo aluno numa página de decisão entre quatro direções (caderno de erros, cartão-resposta, painel de partidas e o padrão da categoria), depois de uma primeira proposta só de ajustes (fontes e superfícies) ser considerada tímida.
+- Cores: ficam os significados (verde acerto, vermelho/rosa erro, roxo/lilás a voz do aluno, azul o professor); fundo e o resto da paleta mudaram.
+- Uso principal no computador, celular obrigatório. Daí o trilho fixo e a coluna de margem.
+- Revoga a decisão da v0.9 de usar só fontes do sistema: as fontes vão junto com o servidor, sem rede externa (como o KaTeX).
+- Contadores no trilho só com leituras (fila de revisão, listas a fazer, correções não lidas, mensagens novas), calculados a cada página do aluno; uma falha neles não derruba a página.
+- Fica para depois: "questão X de Y" na tarefa da sessão em andamento (exigiria consulta nova por sessão) e as linhas de pauta visíveis do caderno.
+- `PRODUCT.md` (produto) e `DESIGN.md` (sistema visual) passam a ser referência para mudanças de interface.
+
 ---
 
 ## 15. Pendências
@@ -1209,3 +1228,4 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     5. Skill (instruções base com o formato padrão, fluxo 1, "Tratar conversa encerrada" e "Conversar agora").
     6. Implantação, com backup completo antes (`backup` da CLI), e reestruturação das fichas atuais no formato padrão por um agente separado com a persona do professor e a skill nova. O resultado vai para um arquivo, é validado item a item pela lista do que só a ficha guarda (§10.5) e só depois é gravado.
 17. **Estatísticas por tentativas** (§6.11.4): filtro Todas/Novas/Revisão. Serviço (marcação da primeira tentativa de cada questão em todo o histórico e filtro nas seções), REST (`tentativas`), rota e template (seletor ao lado do período, parâmetro mantido nos links), com testes (§12). Sem migração; desenvolvido em worktree separado.
+18. **Redesenho "Caderno de erros"** (§7, `DESIGN.md`): CSS reescrito com tokens e fontes servidas localmente; casca nova (trilho com contadores no desktop, barra com menu no celular, coluna de margem); Início (tarefas com grifo, régua do ciclo, última correção), sessão (placar e dados da questão na margem, escolha em lilás, gabarito com grifos) e correção (sumário na margem, comentários em seções). As demais páginas herdam o visual sem reorganização. Contadores e data no `render` comum; última correção no início. Testes ajustados às frases novas do início. Sem migração; desenvolvido em worktree separado, conferido no computador, no celular e no modo escuro sobre uma cópia do banco.
