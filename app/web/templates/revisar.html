@@ -9,7 +9,7 @@
     {% for e in editais %}
     <li class="linha entre">
       <div><strong>{{ e.titulo }}</strong><br>
-        <span class="pequeno fraco">{{ filas[e.id].vencidas }} vencida(s) · {{ filas[e.id].proximos_7_dias }} nos próximos 7 dias · {{ filas[e.id].total }} na fila</span></div>
+        <span class="pequeno fraco">{{ filas[e.id].vencidas|contagem("vencida", "vencidas") }} · {{ filas[e.id].proximos_7_dias }} nos próximos 7 dias · {{ filas[e.id].total }} na fila</span></div>
       <a class="botao secundario" href="/revisar?edital_id={{ e.id }}">Revisar</a>
     </li>
     {% endfor %}

@@ -68,7 +68,7 @@
   <p>{{ regras.total_questoes }} questões em {{ regras.duracao_min }} min ·
      acerto {{ regras.pontuacao.acerto|num }}, erro {{ regras.pontuacao.erro|num }}, branco {{ regras.pontuacao.branco|num }}
      {% if regras.nota_corte is not none %} · nota de corte {{ regras.nota_corte|num }}{% endif %}</p>
-  <p class="fraco pequeno">Ciclo de correção a cada {{ edital.ciclo_intervalo_dias }} dia(s) · até {{ edital.pct_revisao_em_sessao }}% de revisão por sessão</p>
+  <p class="fraco pequeno">Ciclo de correção a cada {{ edital.ciclo_intervalo_dias|contagem("dia", "dias") }} · até {{ edital.pct_revisao_em_sessao }}% de revisão por sessão</p>
 </div>
 
 {% if conta.papel == "aluno" and not dono %}

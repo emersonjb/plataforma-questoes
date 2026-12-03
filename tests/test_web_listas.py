@@ -43,7 +43,7 @@ def test_lista_livre_pela_web(cliente, db, nova_conta):
     assert r.text.index(f"#{qs[1].id}") < r.text.index(f"#{qs[0].id}")
 
     # o aluno vê a lista no início, começa, resolve e vê o placar
-    assert "1 lista(s) de fixação a fazer" in aluno_web.get("/").text
+    assert "1 lista de fixação a fazer" in aluno_web.get("/").text
     assert "Começar" in aluno_web.get("/listas").text
     assert f"#{qs[0].id}" not in aluno_web.get(f"/listas/{lista.id}").text  # o aluno não vê as questões antes
     r = _post(aluno_web, f"/listas/{lista.id}/iniciar", follow_redirects=False)
@@ -56,14 +56,14 @@ def test_lista_livre_pela_web(cliente, db, nova_conta):
     resumo = aluno_web.get(f"/sessoes/{sid}")
     assert "Lista concluída" in resumo.text and "Continuar com mais questões" not in resumo.text
     assert db.get(Sessao, sid).status == "encerrada"
-    assert "lista(s) de fixação a fazer" not in aluno_web.get("/").text
+    assert "de fixação a fazer" not in aluno_web.get("/").text
 
     # o professor vê o resultado, não consegue excluir e reabre depois de um tempo
     pagina = prof_web.get(f"/listas/{lista.id}")
     assert "Execução 1" in pagina.text and "Reabrir para o aluno" in pagina.text and "Excluir" not in pagina.text
     tempo.congelar(T0 + timedelta(days=30))
     r = _post(prof_web, f"/listas/{lista.id}/reabrir")
-    assert "Lista reaberta para o aluno. A execução anterior foi concluída há 30 dia(s)." in r.text
+    assert "Lista reaberta para o aluno. A execução anterior foi concluída há 30 dias." in r.text
     r = _post(prof_web, f"/listas/{lista.id}/arquivar", {"arquivada": "1"})
     assert "Lista arquivada." in r.text and "Desarquivar" in r.text
 

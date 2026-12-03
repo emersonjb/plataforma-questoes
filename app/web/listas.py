@@ -5,7 +5,7 @@ from fastapi import Request
 
 from app.services import editais, listas
 from app.services.erros import ErroDominio
-from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, destino_seguro, novo_router, redirecionar, render
+from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, contagem, destino_seguro, novo_router, redirecionar, render
 
 router = novo_router()
 
@@ -81,7 +81,7 @@ async def criar_ou_adicionar(request: Request, db: Db, conta: ProfessorWeb, edit
             lista = listas.obter(db, conta, int(alvo) if alvo.isdigit() else 0)
             atuais = [i.questao_id for i in lista.itens]
             listas.editar(db, conta, lista.id, questoes_ids=atuais + [q for q in marcadas if q not in atuais])
-            msg = f"{len(marcadas)} questão(ões) marcada(s) acrescentada(s) à lista."
+            msg = f"{contagem(len(marcadas), 'questão marcada acrescentada', 'questões marcadas acrescentadas')} à lista."
         else:
             correcao = str(f.get("correcao_id", ""))
             lista = listas.criar(
@@ -156,7 +156,7 @@ async def excluir(request: Request, db: Db, conta: ProfessorWeb, lista_id: int):
 def reabrir(db: Db, conta: ProfessorWeb, lista_id: int):
     try:
         _, dias = listas.reabrir(db, conta, lista_id)
-        msg = "Lista reaberta para o aluno." + (f" A execução anterior foi concluída há {dias} dia(s)." if dias is not None else "")
+        msg = "Lista reaberta para o aluno." + (f" A execução anterior foi concluída há {contagem(dias, 'dia', 'dias')}." if dias is not None else "")
     except ErroDominio as e:
         db.rollback()
         msg = e.mensagem

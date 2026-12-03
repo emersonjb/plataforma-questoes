@@ -107,7 +107,7 @@
 
 {% if p.recursos_pendentes %}
 <h2>Recursos pendentes</h2>
-<div class="alerta aviso">Há {{ p.recursos_pendentes|length }} recurso(s) pendente(s) neste edital. <a href="/recursos">Responder recursos</a></div>
+<div class="alerta aviso">Há {{ p.recursos_pendentes|length|contagem("recurso pendente", "recursos pendentes") }} neste edital. <a href="/recursos">Responder recursos</a></div>
 {% endif %}
 
 <h2 id="resumos-professor">Resumos do professor</h2>
@@ -150,7 +150,7 @@
   <p class="pequeno fraco">Tarefas desta correção: aparecem para o aluno quando ela for publicada, como as perguntas abertas.</p>
   {% for x in (cor.listas_de_fixacao if cor else []) %}
   <div class="linha entre">
-    <span><a href="/listas/{{ x.id }}">{{ x.titulo }}</a> · {{ x.total_questoes }} questão(ões)</span>
+    <span><a href="/listas/{{ x.id }}">{{ x.titulo }}</a> · {{ x.total_questoes|contagem("questão", "questões") }}</span>
     <form method="post" action="/listas/{{ x.id }}/excluir" class="inline">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/ciclos/{{ ciclo.id }}/corrigir#listas">
       <button class="botao perigo" type="submit">Retirar</button>
@@ -166,7 +166,7 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   {{ campo_md("mensagem_geral_md", "Mensagem geral ao aluno", cor.mensagem_geral_md if cor else "", 5, id="mensagem_geral") }}
   {% if cor and (cor.faltando_avaliar.resumos or cor.faltando_avaliar.respostas_abertas or cor.faltando_avaliar.discursivas) %}
-  <p class="ajuda">Ainda falta avaliar {{ cor.faltando_avaliar.resumos|length }} resumo(s), {{ cor.faltando_avaliar.respostas_abertas|length }} resposta(s) aberta(s) e {{ cor.faltando_avaliar.discursivas|length }} discursiva(s).</p>
+  <p class="ajuda">Ainda falta avaliar {{ cor.faltando_avaliar.resumos|length|contagem("resumo", "resumos") }}, {{ cor.faltando_avaliar.respostas_abertas|length|contagem("resposta aberta", "respostas abertas") }} e {{ cor.faltando_avaliar.discursivas|length|contagem("discursiva", "discursivas") }}.</p>
   {% endif %}
   <div class="acoes">
     <button class="botao secundario" type="submit" formaction="/ciclos/{{ ciclo.id }}/corrigir/mensagem">Salvar mensagem</button>

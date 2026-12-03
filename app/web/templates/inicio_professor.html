@@ -2,10 +2,10 @@
 {% block conteudo %}
 <h1>Olá, {{ conta.nome_exibicao }}</h1>
 {% if pend.pedidos_pendentes %}
-<div class="alerta aviso linha entre"><span>{{ pend.pedidos_pendentes|length }} pedido(s) de ajuda aguardando resposta</span><a class="botao" href="/pedidos">Ver pedidos</a></div>
+<div class="alerta aviso linha entre"><span>{{ pend.pedidos_pendentes|length|contagem("pedido de ajuda aguardando", "pedidos de ajuda aguardando") }} resposta</span><a class="botao" href="/pedidos">Ver pedidos</a></div>
 {% endif %}
 {% if recursos_pendentes %}
-<div class="alerta aviso linha entre"><span>{{ recursos_pendentes|length }} recurso(s) pendente(s)</span><a class="botao" href="/recursos">Responder</a></div>
+<div class="alerta aviso linha entre"><span>{{ recursos_pendentes|length|contagem("recurso pendente", "recursos pendentes") }}</span><a class="botao" href="/recursos">Responder</a></div>
 {% endif %}
 <h2>Alunos e editais vinculados</h2>
 <div class="cartao">
@@ -16,9 +16,9 @@
       <div class="linha entre">
         <div><a href="/editais/{{ e.edital.id }}/aluno"><strong>{{ e.aluno.nome_exibicao }}</strong></a> · {{ e.edital.titulo }}</div>
         <span>
-        {% if e.ciclos_aguardando_correcao %}<span class="selo aviso">{{ e.ciclos_aguardando_correcao|length }} ciclo(s) a corrigir</span>{% endif %}
-        {% if e.conversas_a_tratar %}<span class="selo aviso">{{ e.conversas_a_tratar|length }} conversa(s) a tratar</span>{% endif %}
-        {% if e.mensagens_sem_resposta %}<span class="selo aviso">{{ e.mensagens_sem_resposta }} mensagem(ns) sem resposta</span>{% endif %}
+        {% if e.ciclos_aguardando_correcao %}<span class="selo aviso">{{ e.ciclos_aguardando_correcao|length|contagem("ciclo", "ciclos") }} a corrigir</span>{% endif %}
+        {% if e.conversas_a_tratar %}<span class="selo aviso">{{ e.conversas_a_tratar|length|contagem("conversa", "conversas") }} a tratar</span>{% endif %}
+        {% if e.mensagens_sem_resposta %}<span class="selo aviso">{{ e.mensagens_sem_resposta|contagem("mensagem", "mensagens") }} sem resposta</span>{% endif %}
         {% if not (e.ciclos_aguardando_correcao or e.conversas_a_tratar or e.mensagens_sem_resposta) %}<span class="selo ok">em dia</span>{% endif %}
         </span>
       </div>
@@ -36,7 +36,7 @@
       {% endfor %}
       {% if e.mensagens_sem_resposta %}
       <div class="linha entre espaco-acima">
-        <span class="pequeno">{{ e.mensagens_sem_resposta }} mensagem(ns) do aluno sem resposta</span>
+        <span class="pequeno">{{ e.mensagens_sem_resposta|contagem("mensagem", "mensagens") }} do aluno sem resposta</span>
         <a class="botao secundario" href="/editais/{{ e.edital.id }}/conversa">Ver conversa</a>
       </div>
       {% endif %}

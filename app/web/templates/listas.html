@@ -25,8 +25,8 @@
         {% if x.tarefa %}<span class="selo">tarefa{% if x.correcao %} · ciclo {{ x.correcao.ciclo_numero }}{% endif %}</span>{% endif %}
         <span class="selo {{ rotulos[x.situacao][0] }}">{{ rotulos[x.situacao][1] }}</span>
         {% if conta.papel == "professor" and not x.visivel_ao_aluno %}<span class="selo aviso">aparece com a publicação</span>{% endif %}
-        <br><span class="pequeno fraco">{{ x.total_questoes }} questão(ões)
-          {% if ultima and ultima.placar.respondidas %} · {{ ultima.placar.respondidas }}/{{ ultima.placar.total }} respondidas · {{ ultima.placar.acertos }} acerto(s){% endif %}
+        <br><span class="pequeno fraco">{{ x.total_questoes|contagem("questão", "questões") }}
+          {% if ultima and ultima.placar.respondidas %} · {{ ultima.placar.respondidas }}/{{ ultima.placar.total }} respondidas · {{ ultima.placar.acertos|contagem("acerto", "acertos") }}{% endif %}
           {% if x.execucoes|length > 1 %} · execução {{ ultima.numero }}{% endif %}</span>
       </div>
       {% if conta.papel == "aluno" and x.situacao in ("a_fazer", "em_andamento") %}

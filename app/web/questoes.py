@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.markdown import renderizar_bloco
 from app.services import assets, editais, listas, permissoes, questoes
 from app.services.erros import ErroDominio, Invalido
-from app.web.comum import Csrf, Db, Leitor, ProfessorWeb, erro_de_formulario, novo_router, redirecionar, render
+from app.web.comum import Csrf, Db, Leitor, ProfessorWeb, contagem, erro_de_formulario, novo_router, redirecionar, render
 from app.web.editais import _nos_planos
 
 router = novo_router()
@@ -317,7 +317,7 @@ async def importar(request: Request, db: Db, conta: ProfessorWeb, edital_id: int
     except ErroDominio as e:
         db.rollback()
         return redirecionar(f"/editais/{edital_id}/importar", e.mensagem)
-    msg = f"{len(r['criadas'])} questão(ões) importada(s)."
+    msg = f"{contagem(len(r['criadas']), 'questão importada', 'questões importadas')}."
     if r["ignoradas"]:
-        msg += f" {len(r['ignoradas'])} ignorada(s)."
+        msg += f" {contagem(len(r['ignoradas']), 'ignorada', 'ignoradas')}."
     return redirecionar(f"/editais/{edital_id}/questoes", msg)

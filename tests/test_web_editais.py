@@ -116,7 +116,7 @@ def test_professor_gerencia_questoes_pela_web(cliente, db, nova_conta):
     r = cliente.get(f"/editais/{eid}/importar?texto=licita")
     assert f'value="{fonte.id}"' in r.text
     r = _post(cliente, f"/editais/{eid}/importar", {"questao_id": str(fonte.id), "no_id": str(c["nos"]["2"])})
-    assert "1 questão(ões) importada(s)." in r.text
+    assert "1 questão importada." in r.text
 
 
 def test_aluno_ve_questoes_sem_gabarito_e_nao_edita(cliente, db, nova_conta):
@@ -137,4 +137,4 @@ def test_aluno_ve_questoes_sem_gabarito_e_nao_edita(cliente, db, nova_conta):
     r = _post(cliente, f"/editais/{c['edital'].id}/nos/{c['nos']['2']}/excluir", {})
     assert "classificadas nos temas a excluir" in r.text
     r = _post(cliente, f"/editais/{c['edital'].id}/nos/{c['nos']['2']}/excluir", {"confirmar": "on"})
-    assert "2 tema(s) excluído(s)." in r.text
+    assert "2 temas excluídos." in r.text

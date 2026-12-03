@@ -4,8 +4,12 @@
 <h1>Revisões</h1>
 {% if perguntas_pendentes %}
 <div class="alerta info">
-  Você tem <strong>{{ perguntas_pendentes|length }}</strong> pergunta(s) aberta(s) a responder:
-  {% for p in perguntas_pendentes %}<a href="/revisoes/{{ p.resumo.correcao_id }}#p{{ p.id }}">{{ p.resumo.titulo }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+  <p>Você tem <strong>{{ perguntas_pendentes|length }}</strong> {{ perguntas_pendentes|length|plural("pergunta aberta", "perguntas abertas") }} a responder:</p>
+  <ul class="pendentes-por-resumo">
+    {% for _, grupo in perguntas_pendentes|groupby("resumo.id") %}{% set p = grupo|first %}
+    <li><a href="/revisoes/{{ p.resumo.correcao_id }}#p{{ p.id }}">{{ p.resumo.titulo }}</a>{% if grupo|length > 1 %} <span class="fraco">· {{ grupo|length }} perguntas</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
 </div>
 {% endif %}
 <div class="cartao">

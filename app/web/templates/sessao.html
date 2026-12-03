@@ -5,7 +5,7 @@
 <div class="progresso-sessao">
   <div class="linha entre">
     <span class="pequeno fraco">{% if sessao.tipo == "fixacao" %}Lista de fixação{% if lista %}: <a href="/listas/{{ lista.id }}">{{ lista.titulo }}</a>{% endif %}{% elif sessao.tipo == "erros" %}Revisão de erros{% else %}Sessão de estudo{% endif %} · {{ sessao.edital.titulo }}</span>
-    <span class="pequeno placar"><span><strong>{{ estado.respondidas }}</strong>/{{ estado.total }}</span> <span class="selo ok" title="Acertos">{{ estado.acertos }}</span> <span class="selo erro" title="Erros">{{ estado.erros }}</span></span>
+    <span class="pequeno placar"><span><strong>{{ estado.respondidas }}</strong>/{{ estado.total }}</span> <span class="selo ok" title="Acertos">{{ estado.acertos }}<span class="oculto-visual"> {{ estado.acertos|plural("acerto", "acertos") }}</span></span> <span class="selo erro" title="Erros">{{ estado.erros }}<span class="oculto-visual"> {{ estado.erros|plural("erro", "erros") }}</span></span></span>
   </div>
   <div class="progresso" role="progressbar" aria-label="Questões respondidas" aria-valuemin="0" aria-valuemax="{{ estado.total }}" aria-valuenow="{{ estado.respondidas }}"><span style="width: {{ ((estado.respondidas / estado.total * 100) if estado.total else 0)|round|int }}%"></span></div>
 </div>

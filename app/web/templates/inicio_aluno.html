@@ -4,7 +4,7 @@
 <a class="pendencia {{ classe }}" href="{{ url }}">
   <span class="pendencia-icone">{{ icone(nome_icone) }}</span>
   <span class="pendencia-texto"><strong>{{ texto }}</strong><small>{{ detalhe }}</small></span>
-  <span class="pendencia-acao">{{ acao }}</span>
+  <span class="pendencia-acao"><span class="pendencia-acao-texto">{{ acao }}</span>{{ icone("seta-direita") }}</span>
 </a>
 {% endmacro %}
 {% block conteudo %}
@@ -20,13 +20,13 @@
   {{ pendencia("/revisoes/%d" % c.id, "correcao", "Correção do ciclo %d publicada" % c.ciclo_numero, e.titulo, "Ler", "correcao") }}
   {% endfor %}
   {% if p.mensagens_novas_do_professor %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/editais/%d/conversa" % e.id, "conversa", "%d mensagem(ns) nova(s) do professor" % p.mensagens_novas_do_professor, e.titulo, "Ler") }}
+  {{ pendencia("/editais/%d/conversa" % e.id, "conversa", p.mensagens_novas_do_professor|contagem("mensagem nova", "mensagens novas") ~ " do professor", e.titulo, "Ler") }}
   {% endif %}
   {% if p.listas_a_fazer %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/editais/%d/listas" % e.id, "lista", "%d lista(s) de fixação a fazer" % (p.listas_a_fazer|length) ~ (" (com tarefa)" if p.listas_a_fazer|selectattr("tarefa")|list else ""), e.titulo, "Fazer") }}
+  {{ pendencia("/editais/%d/listas" % e.id, "lista", (p.listas_a_fazer|length|contagem("lista de fixação", "listas de fixação")) ~ " a fazer" ~ (" (com tarefa)" if p.listas_a_fazer|selectattr("tarefa")|list else ""), e.titulo, "Fazer") }}
   {% endif %}
   {% if p.perguntas_a_responder %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/revisoes", "pergunta", "%d pergunta(s) aberta(s) a responder" % p.perguntas_a_responder, e.titulo, "Responder") }}
+  {{ pendencia("/revisoes", "pergunta", p.perguntas_a_responder|contagem("pergunta aberta", "perguntas abertas") ~ " a responder", e.titulo, "Responder") }}
   {% endif %}
 {% endif %}{% endfor %}
 {% endset %}
@@ -50,8 +50,8 @@
     {% for e in editais %}
     <li class="linha entre">
       <div><a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a><br>
-        <span class="pequeno fraco">{{ filas[e.id].vencidas }} revisão(ões) vencida(s) · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}
-          {% set p = pend.get(e.id) %}{% if p %}<br>Ciclo {{ p.ciclo_atual.numero }} fecha em {{ p.ciclo_atual.fim|dt("%d/%m") }}{% if p.ciclos_aguardando_correcao %} · {{ p.ciclos_aguardando_correcao|length }} ciclo(s) aguardando correção{% endif %}{% endif %}</span></div>
+        <span class="pequeno fraco">{{ filas[e.id].vencidas|contagem("revisão vencida", "revisões vencidas") }} · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}
+          {% set p = pend.get(e.id) %}{% if p %}<br>Ciclo {{ p.ciclo_atual.numero }} fecha em {{ p.ciclo_atual.fim|dt("%d/%m") }}{% if p.ciclos_aguardando_correcao %} · {{ p.ciclos_aguardando_correcao|length|contagem("ciclo aguardando", "ciclos aguardando") }} correção{% endif %}{% endif %}</span></div>
       <a class="botao secundario" href="/estudar?edital_id={{ e.id }}">Estudar</a>
     </li>
     {% endfor %}

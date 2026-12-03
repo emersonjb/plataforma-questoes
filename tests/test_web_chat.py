@@ -46,7 +46,7 @@ def test_fluxo_web_do_chat(cliente, db, nova_conta):
 
     # o professor vê a pendência no início, responde pelo site com anexo
     inicio = prof_web.get("/")
-    assert "1 mensagem(ns) sem resposta" in inicio.text
+    assert "1 mensagem sem resposta" in inicio.text
     pagina = prof_web.get(f"/editais/{eid}/conversa")
     assert "Anexar material" in pagina.text
     r = prof_web.post(
@@ -58,10 +58,10 @@ def test_fluxo_web_do_chat(cliente, db, nova_conta):
     material = db.query(Material).one()
 
     # o aluno vê o aviso no início; ao abrir a conversa, o aviso some
-    assert "1 mensagem(ns) nova(s) do professor" in aluno_web.get("/").text
+    assert "1 mensagem nova do professor" in aluno_web.get("/").text
     fragmento = aluno_web.get(f"/editais/{eid}/conversa/atual", headers={"HX-Request": "true"})
     assert "Segue um resumo." in fragmento.text and "<html" not in fragmento.text
-    assert "nova(s) do professor" not in aluno_web.get("/").text
+    assert "mensagem nova do professor" not in aluno_web.get("/").text
 
     # mensagem registrada pelo agente aparece com a marca "via agente"
     chat.registrar(db, c["aluno"], eid, "Pelo agente", "ag-1", "agente")
@@ -77,11 +77,11 @@ def test_fluxo_web_do_chat(cliente, db, nova_conta):
     conversa = chat.conversa_aberta(db, eid)
     r = _post(aluno_web, f"/conversas/{conversa.id}/encerrar")
     assert "Conversa 1 encerrada." in r.text and "Sua mensagem abre uma nova conversa." in r.text
-    assert "1 conversa(s) a tratar" in prof_web.get("/").text
+    assert "1 conversa a tratar" in prof_web.get("/").text
     assert _post(aluno_web, f"/conversas/{conversa.id}/tratar").status_code == 403
     r = _post(prof_web, f"/conversas/{conversa.id}/tratar")
     assert "marcada como tratada" in r.text
-    assert "conversa(s) a tratar" not in prof_web.get("/").text
+    assert "conversa a tratar" not in prof_web.get("/").text
 
     # hub de conversas e privacidade
     assert c["edital"].titulo in aluno_web.get("/conversas").text

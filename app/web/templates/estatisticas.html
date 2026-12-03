@@ -12,16 +12,16 @@
 {%- endmacro %}
 {% macro barra_no(n) %}{{ barra_confianca(n) if confianca else barra(n.taxa_acerto)|trim }}{% endmacro %}
 {% macro nos_desempenho(nos) %}
-<ul class="arvore">
+<ul class="arvore desempenho">
   {% for n in nos %}
   <li>
     {% if n.filhos %}
     <details {% if n.respondidas and loop.length <= 6 %}open{% endif %}>
-      <summary><span class="titulo-no {% if n.excluido %}excluido{% endif %}">{{ n.titulo }}</span>{{ barra_no(n) }}<span class="pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></summary>
+      <summary><span class="titulo-no {% if n.excluido %}excluido{% endif %}">{{ n.titulo }}</span>{{ barra_no(n) }}<span class="valor-no pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></summary>
       {{ nos_desempenho(n.filhos) }}
     </details>
     {% else %}
-    <div class="no"><span class="titulo-no {% if n.excluido %}excluido{% endif %}">{{ n.titulo }}</span>{{ barra_no(n) }}<span class="pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></div>
+    <div class="no"><span class="titulo-no {% if n.excluido %}excluido{% endif %}">{{ n.titulo }}</span>{{ barra_no(n) }}<span class="valor-no pequeno nowrap">{{ n.taxa_acerto|pct }} · {{ n.respondidas }}</span></div>
     {% endif %}
   </li>
   {% endfor %}

@@ -25,6 +25,14 @@
       if (!d.contains(ev.target)) d.removeAttribute("open");
     });
   });
+  // Esc fecha o menu e devolve o foco ao botão que o abriu.
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape") return;
+    document.querySelectorAll("details.menu[open]").forEach(function (d) {
+      d.removeAttribute("open");
+      d.querySelector("summary").focus();
+    });
+  });
 })();
 
 // Cronômetro do simulado (o prazo real é do servidor; aqui é só a exibição).

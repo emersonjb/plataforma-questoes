@@ -8,7 +8,7 @@
   <span class="selo {{ rotulos[d.situacao][0] }}">{{ rotulos[d.situacao][1] }}</span>
   {% if d.tarefa %}<span class="selo">tarefa da correção do ciclo {{ d.correcao.ciclo_numero }}</span>{% else %}<span class="selo">livre</span>{% endif %}
   {% if professor and not d.visivel_ao_aluno %}<span class="selo aviso">aparece para o aluno com a publicação da correção</span>{% endif %}
-  <span class="pequeno fraco">{{ d.total_questoes }} questão(ões) · criada em {{ d.criado_em|dt }}</span>
+  <span class="pequeno fraco">{{ d.total_questoes|contagem("questão", "questões") }} · criada em {{ d.criado_em|dt }}</span>
 </p>
 {% endcall %}
 {% if d.descricao_md %}<div class="cartao">{{ d.descricao_md|md }}</div>{% endif %}
@@ -39,7 +39,7 @@
         <span class="selo {{ rotulos.get(e.status, ('', e.status))[0] }}">{{ rotulos.get(e.status, ('', e.status))[1] }}</span>
         <span class="pequeno fraco">{% if e.concluida_em %}concluída em {{ e.concluida_em|dt }}{% elif e.iniciada_em %}iniciada em {{ e.iniciada_em|dt }}{% endif %}</span></span>
       <span class="pequeno">
-        {% if e.placar.respondidas %}{{ e.placar.respondidas }}/{{ e.placar.total }} · <span class="selo ok">{{ e.placar.acertos }}</span> <span class="selo erro">{{ e.placar.erros }}</span>{% if e.placar.pendentes %} <span class="selo aviso">{{ e.placar.pendentes }} pendente(s)</span>{% endif %}{% endif %}
+        {% if e.placar.respondidas %}{{ e.placar.respondidas }}/{{ e.placar.total }} · <span class="selo ok">{{ e.placar.acertos }}</span> <span class="selo erro">{{ e.placar.erros }}</span>{% if e.placar.pendentes %} <span class="selo aviso">{{ e.placar.pendentes|contagem("pendente", "pendentes") }}</span>{% endif %}{% endif %}
         {% if e.sessao_id %} · <a href="/sessoes/{{ e.sessao_id }}">ver</a>{% endif %}
       </span>
     </li>

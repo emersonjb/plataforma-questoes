@@ -26,10 +26,10 @@
 {% set a_responder = perguntas|rejectattr("resposta")|list|length if eh_aluno else 0 %}
 {% if d.comentarios or n_notas or d.listas_de_fixacao or d.resumos_professor %}
 <ul class="sumario" aria-label="Nesta correção">
-  {% if d.comentarios %}<li><a href="#comentarios"><b>{{ d.comentarios|length }}</b> comentário(s)</a></li>{% endif %}
-  {% if n_notas %}<li><a href="#notas"><b>{{ n_notas }}</b> nota(s)</a></li>{% endif %}
-  {% if d.listas_de_fixacao %}<li><a href="#listas"><b>{{ d.listas_de_fixacao|length }}</b> lista(s) de fixação</a></li>{% endif %}
-  {% if d.resumos_professor %}<li><a href="#resumos" {% if a_responder %}class="destaque"{% endif %}><b>{{ d.resumos_professor|length }}</b> resumo(s){% if a_responder %} · {{ a_responder }} pergunta(s) a responder{% endif %}</a></li>{% endif %}
+  {% if d.comentarios %}<li><a href="#comentarios"><b>{{ d.comentarios|length }}</b> {{ d.comentarios|length|plural("comentário", "comentários") }}</a></li>{% endif %}
+  {% if n_notas %}<li><a href="#notas"><b>{{ n_notas }}</b> {{ n_notas|plural("nota", "notas") }}</a></li>{% endif %}
+  {% if d.listas_de_fixacao %}<li><a href="#listas"><b>{{ d.listas_de_fixacao|length }}</b> {{ d.listas_de_fixacao|length|plural("lista de fixação", "listas de fixação") }}</a></li>{% endif %}
+  {% if d.resumos_professor %}<li><a href="#resumos" {% if a_responder %}class="destaque"{% endif %}><b>{{ d.resumos_professor|length }}</b> {{ d.resumos_professor|length|plural("resumo", "resumos") }}{% if a_responder %} · {{ a_responder|contagem("pergunta", "perguntas") }} a responder{% endif %}</a></li>{% endif %}
 </ul>
 {% endif %}
 
@@ -99,7 +99,7 @@
   <ul class="lista espaco-acima">
     {% for x in d.listas_de_fixacao %}
     <li class="linha entre"><a href="/listas/{{ x.id }}"><strong>{{ x.titulo }}</strong></a>
-      <span class="pequeno fraco">{{ x.total_questoes }} questão(ões) · {{ {"a_fazer": "a fazer", "em_andamento": "em andamento", "concluida": "concluída", "interrompida": "interrompida", "arquivada": "arquivada"}.get(x.situacao, x.situacao) }}</span></li>
+      <span class="pequeno fraco">{{ x.total_questoes|contagem("questão", "questões") }} · {{ {"a_fazer": "a fazer", "em_andamento": "em andamento", "concluida": "concluída", "interrompida": "interrompida", "arquivada": "arquivada"}.get(x.situacao, x.situacao) }}</span></li>
     {% endfor %}
   </ul>
 </div>

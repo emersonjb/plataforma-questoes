@@ -32,7 +32,7 @@
 <h2>Excluir tema</h2>
 <form method="post" action="/editais/{{ edital.id }}/nos/{{ no.id }}/excluir" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <p>Exclui este tema e todos os seus subtemas. Há {{ no.questoes_subarvore }} questão(ões) classificadas nele.</p>
+  <p>Exclui este tema e todos os seus subtemas. {% if no.questoes_subarvore == 1 %}Há 1 questão classificada nele.{% else %}Há {{ no.questoes_subarvore }} questões classificadas nele.{% endif %}</p>
   {% if no.questoes_subarvore %}
   <label for="reclassificar_para">Reclassificar as questões em</label>
   <select id="reclassificar_para" name="reclassificar_para">{{ opcoes_nos(destinos, none, "(não reclassificar)") }}</select>

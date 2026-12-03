@@ -14,8 +14,8 @@
   <div class="numero"><b>{{ res.brancos }}</b><span>em branco</span></div>
 </div>
 <p class="linha">
-  {% if res.anuladas %}<span class="selo">{{ res.anuladas }} anulada(s)</span>{% endif %}
-  {% if res.pendentes %}<span class="selo aviso">{{ res.pendentes }} discursiva(s) aguardando correção</span>{% endif %}
+  {% if res.anuladas %}<span class="selo">{{ res.anuladas|contagem("anulada", "anuladas") }}</span>{% endif %}
+  {% if res.pendentes %}<span class="selo aviso">{{ res.pendentes|contagem("discursiva aguardando", "discursivas aguardando") }} correção</span>{% endif %}
   {% if res.tempo_s is not none %}<span class="selo">tempo: {{ res.tempo_s // 3600 }}h{{ "%02d"|format(res.tempo_s % 3600 // 60) }}</span>{% endif %}
   {% if res.atingiu_corte is not none %}<span class="selo {{ 'ok' if res.atingiu_corte else 'erro' }}">nota de corte {{ res.nota_corte|num }}: {{ "atingida" if res.atingiu_corte else "não atingida" }}</span>{% endif %}
 </p>

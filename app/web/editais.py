@@ -8,7 +8,7 @@ from fastapi import Form, Request
 
 from app.services import editais, pedidos, permissoes
 from app.services.erros import ErroDominio, Invalido
-from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, erro_de_formulario, novo_router, redirecionar, render
+from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, contagem, erro_de_formulario, novo_router, redirecionar, render
 
 router = novo_router()
 
@@ -284,7 +284,7 @@ def excluir_no(
     except ErroDominio as e:
         db.rollback()
         return redirecionar(f"/editais/{edital_id}/nos/{no_id}", e.mensagem)
-    return redirecionar(f"/editais/{edital_id}", f"{r['nos_removidos']} tema(s) excluído(s).")
+    return redirecionar(f"/editais/{edital_id}", f"{contagem(r['nos_removidos'], 'tema excluído', 'temas excluídos')}.")
 
 
 # --------------------------------------------------------------------------- pedidos de ajuda

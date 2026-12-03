@@ -51,7 +51,7 @@ def test_fluxo_web_completo_de_ciclo_e_correcao(cliente, db, nova_conta):
     # o ciclo termina; o professor vê a pendência e corrige pelo editor web
     tempo.congelar(T0 + timedelta(days=8))
     r = prof_web.get("/")
-    assert "1 ciclo(s) a corrigir" in r.text
+    assert "1 ciclo a corrigir" in r.text
     ciclo = db.query(Ciclo).filter_by(numero=1).one()
     r = prof_web.get(f"/ciclos/{ciclo.id}/corrigir")
     assert "Erros convictos (3)" in r.text and "Iniciar correção" in r.text and "não sei" in r.text
@@ -85,7 +85,7 @@ def test_fluxo_web_completo_de_ciclo_e_correcao(cliente, db, nova_conta):
 
     # aluno: pendências no início, leitura da correção e resposta às perguntas
     r = aluno_web.get("/")
-    assert "Correção do ciclo 1 publicada" in r.text and "2 pergunta(s) aberta(s)" in r.text
+    assert "Correção do ciclo 1 publicada" in r.text and "2 perguntas abertas" in r.text
     r = aluno_web.get(f"/revisoes/{cor.id}")
     assert "<strong>art. 37</strong>" in r.text and "nota 80" in r.text and "Princípios da Administração" in r.text
     # o comentário que o aluno escreveu ao responder fica atrás do botão "Meu comentário"

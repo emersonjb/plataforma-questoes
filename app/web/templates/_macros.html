@@ -4,7 +4,7 @@
 {% set id = id or nome %}
 <label for="{{ id }}">{{ rotulo }}</label>
 <textarea id="{{ id }}" name="{{ nome }}" rows="{{ linhas }}" class="mono" {% if obrigatorio %}required{% endif %}>{{ valor or "" }}</textarea>
-<p class="ajuda">{{ ajuda or "Markdown, tabelas e fórmulas: \\(inline\\) e \\[bloco\\]." }}</p>
+<p class="ajuda">{% if ajuda %}{{ ajuda }}{% else %}Markdown, tabelas e fórmulas: <code class="nowrap">\(inline\)</code> e <code class="nowrap">\[bloco\]</code>.{% endif %}</p>
 <div class="linha">
   <button type="button" class="botao discreto" hx-post="/previa" hx-include="#{{ id }}" hx-vals='{"campo": "{{ nome }}"}'
           hx-target="#previa-{{ id }}" hx-swap="innerHTML">Pré-visualizar</button>
@@ -142,8 +142,8 @@
   <p class="ajuda">Sem marcar nada, vale todo o edital. Marcar um tema inclui os subtemas.</p>
   {% for n in nos_planos %}
   <label class="opcao" style="padding-left: {{ n.nivel * 1.2 }}rem"><input type="checkbox" name="nos" value="{{ n.id }}" {% if n.excluido %}disabled{% endif %}>
-    <span class="{% if n.excluido %}excluido{% endif %}">{% if n.codigo %}<span class="fraco">{{ n.codigo }}</span> {% endif %}{{ n.titulo }}</span>
-    <span class="pequeno fraco">({{ n.questoes_subarvore }})</span></label>
+    <span><span class="{% if n.excluido %}excluido{% endif %}">{% if n.codigo %}<span class="fraco">{{ n.codigo }}</span> {% endif %}{{ n.titulo }}</span>
+    <span class="pequeno fraco nowrap">({{ n.questoes_subarvore }})</span></span></label>
   {% endfor %}
 </fieldset>
 {% endmacro %}
@@ -201,15 +201,22 @@
 {% elif nome == "relogio" %}<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
 {% elif nome == "comentario" %}<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>
 {% elif nome == "questao" %}<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>
+{% elif nome == "certo" %}<polyline points="5 12.5 10 17.5 19 7"/>
+{% elif nome == "x" %}<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+{% elif nome == "traco" %}<line x1="6" y1="12" x2="18" y2="12"/>
+{% elif nome == "anulada" %}<circle cx="12" cy="12" r="7"/><line x1="7" y1="17" x2="17" y2="7"/>
+{% elif nome == "reticencias" %}<line x1="6" y1="12" x2="6.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/>
+{% elif nome == "seta-baixo" %}<polyline points="6 9 12 15 18 9"/>
+{% elif nome == "seta-direita" %}<polyline points="9 6 15 12 9 18"/>
 {% endif %}
 </svg>
 {% endmacro %}
 
 {% macro faixa_resultado(t, extra="") %}
 {# Faixa no topo do cartão de uma questão respondida. #}
-{% set r = {"acerto": ("acerto", "✓", "Acerto"), "erro": ("erro", "✕", "Erro"), "branco": ("branco", "–", "Em branco"), "anulada": ("anulada", "∅", "Anulada"), "pendente": ("pendente", "…", "Aguardando correção")}.get(t.resultado, ("", "", t.resultado)) %}
+{% set r = {"acerto": ("acerto", "certo", "Acerto"), "erro": ("erro", "x", "Erro"), "branco": ("branco", "traco", "Em branco"), "anulada": ("anulada", "anulada", "Anulada"), "pendente": ("pendente", "reticencias", "Aguardando correção")}.get(t.resultado, ("", "", t.resultado)) %}
 <div class="faixa-resultado {{ r[0] }}">
-  <span class="faixa-simbolo" aria-hidden="true">{{ r[1] }}</span>
+  <span class="faixa-simbolo" aria-hidden="true">{% if r[1] %}{{ icone(r[1]) }}{% endif %}</span>
   <strong>{{ r[2] }}</strong>
   {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
   {% if extra %}<span class="faixa-extra">{{ extra }}</span>{% endif %}
@@ -226,6 +233,6 @@
 
 {% macro botao_alternar(alvo, rotulo, nome_icone, classe="secundario") %}
 <button type="button" class="botao alternar {{ classe }}" data-alternar="{{ alvo }}" aria-controls="{{ alvo }}" aria-expanded="false">
-  {{ icone(nome_icone) }}<span>{{ rotulo }}</span><span class="seta" aria-hidden="true">▾</span>
+  {{ icone(nome_icone) }}<span>{{ rotulo }}</span><span class="seta" aria-hidden="true">{{ icone("seta-baixo") }}</span>
 </button>
 {% endmacro %}

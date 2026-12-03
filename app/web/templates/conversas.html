@@ -19,7 +19,7 @@
         </span>
       </div>
       <div>
-        {% if e.mensagens_novas_do_professor %}<span class="selo ok">{{ e.mensagens_novas_do_professor }} nova(s)</span>{% endif %}
+        {% if e.mensagens_novas_do_professor %}<span class="selo ok">{{ e.mensagens_novas_do_professor|contagem("nova", "novas") }}</span>{% endif %}
         {% if e.mensagens_sem_resposta %}<span class="selo aviso">{{ e.mensagens_sem_resposta }} sem resposta</span>{% endif %}
         {% if e.conversas_a_tratar %}<span class="selo aviso">{{ e.conversas_a_tratar|length }} a tratar</span>{% endif %}
       </div>

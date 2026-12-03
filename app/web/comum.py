@@ -194,6 +194,18 @@ def _filtro_tamanho(valor: int | None) -> str:
     return f"{valor / (1024 * 1024):.1f} MB".replace(".", ",")
 
 
+def plural(n: int, um: str, varios: str) -> str:
+    """A palavra concordando com a contagem: `plural(1, "lista", "listas")` → "lista"."""
+    return um if abs(n) == 1 else varios
+
+
+def contagem(n: int, um: str, varios: str) -> str:
+    """Número e palavra: `contagem(3, "lista", "listas")` → "3 listas"."""
+    return f"{n} {plural(n, um, varios)}"
+
+
+templates.env.filters["plural"] = plural
+templates.env.filters["contagem"] = contagem
 templates.env.filters["md"] = renderizar_bloco
 templates.env.globals["item_ativo"] = item_ativo
 templates.env.globals["estatico"] = estatico
