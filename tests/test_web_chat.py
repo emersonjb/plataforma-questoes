@@ -58,10 +58,10 @@ def test_fluxo_web_do_chat(cliente, db, nova_conta):
     material = db.query(Material).one()
 
     # o aluno vê o aviso no início; ao abrir a conversa, o aviso some
-    assert "1 mensagem nova do professor" in aluno_web.get("/").text
+    assert 'Ler <span class="grifo">1 mensagem nova</span> do professor' in aluno_web.get("/").text
     fragmento = aluno_web.get(f"/editais/{eid}/conversa/atual", headers={"HX-Request": "true"})
     assert "Segue um resumo." in fragmento.text and "<html" not in fragmento.text
-    assert "mensagem nova do professor" not in aluno_web.get("/").text
+    assert 'mensagem nova</span> do professor' not in aluno_web.get("/").text
 
     # mensagem registrada pelo agente aparece com a marca "via agente"
     chat.registrar(db, c["aluno"], eid, "Pelo agente", "ag-1", "agente")

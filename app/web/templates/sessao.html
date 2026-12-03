@@ -1,6 +1,27 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, campos_resposta, gabarito_comentado, selo_resultado, form_recurso, faixa_resultado, voz %}
+{% from "_macros.html" import icone, questao_corpo, campos_resposta, gabarito_comentado, selo_resultado, form_recurso, faixa_resultado, voz %}
 {% block titulo %}Sessão · Concursos{% endblock %}
+{% block main_classe %}sessao{% endblock %}
+{% block margem_rotulo %}Placar da sessão{% endblock %}
+{% block margem %}
+<section class="so-desktop">
+  <h3>{% if sessao.tipo == "fixacao" %}Lista de fixação{% elif sessao.tipo == "erros" %}Revisão de erros{% elif sessao.tipo == "simulado" %}Simulado{% else %}Sessão de estudo{% endif %}</h3>
+  <p class="pequeno fraco">{% if lista %}<a href="/listas/{{ lista.id }}">{{ lista.titulo }}</a> · {% endif %}{{ sessao.edital.titulo }}</p>
+  <dl class="placar-margem">
+    <div><dt>Respondidas</dt><dd>{{ estado.respondidas }}<span class="fraco">/{{ estado.total }}</span></dd></div>
+    <div><dt>Acertos</dt><dd>{% if estado.acertos %}<span class="grifo ok liso">{{ estado.acertos }}</span>{% else %}0{% endif %}</dd></div>
+    <div><dt>Erros</dt><dd>{% if estado.erros %}<span class="grifo erro liso">{{ estado.erros }}</span>{% else %}0{% endif %}</dd></div>
+  </dl>
+</section>
+{% if item %}{% set q = item.questao %}
+<section>
+  <h3>Questão {{ item.ordem }}</h3>
+  {% if q.nos %}<p class="pequeno">{{ q.nos|map(attribute="titulo")|join(" · ") }}</p>{% endif %}
+  <p class="pequeno fraco so-desktop">{{ origem_questao(q) }}</p>
+  {% if item.motivo_selecao in ("revisao_vencida", "antecipada", "complemento") %}<p class="pequeno"><span class="grifo liso">revisão</span> · volta da fila</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
 {% block conteudo %}
 <div class="progresso-sessao">
   <div class="linha entre">
@@ -44,7 +65,7 @@
 </div>
 {% if eh_aluno and sessao.status == "em_andamento" %}
 <div class="acoes">
-  {% if pendentes %}<a class="botao grande cresce" href="/sessoes/{{ sessao.id }}?depois={{ item.ordem }}">Próxima questão →</a>
+  {% if pendentes %}<a class="botao grande cresce" href="/sessoes/{{ sessao.id }}?depois={{ item.ordem }}">Próxima questão {{ icone("seta-direita") }}</a>
   {% else %}<a class="botao grande cresce" href="/sessoes/{{ sessao.id }}">Ver resumo</a>{% endif %}
 </div>
 {% else %}<div class="acoes"><a class="botao secundario" href="/sessoes/{{ sessao.id }}">Voltar ao resumo</a></div>{% endif %}

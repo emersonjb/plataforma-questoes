@@ -15,23 +15,43 @@
   {{ botao_alternar(id_questao, "Ver questão", "questao") }}
 </div>
 {% endmacro %}
-{% block conteudo %}
-{% call cabecalho("Correção do ciclo %d" % c.ciclo.numero, '/revisoes' if eh_aluno else '/editais/%d/aluno' % edital.id, "Revisões" if eh_aluno else "Visão do aluno") %}
-  {{ edital.titulo }} · {{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · {{ c.professor.nome_exibicao }}
-  {% if c.status != "publicada" %}<span class="selo aviso">em elaboração</span>{% endif %}
-{% endcall %}
-
+{% block main_classe %}margem-so-desktop{% endblock %}
+{% block margem_rotulo %}Nesta correção{% endblock %}
+{% block margem %}
 {% set n_notas = d.avaliacoes.resumos|length + d.avaliacoes.discursivas|length %}
 {% set perguntas = d.resumos_professor|map(attribute="perguntas")|sum(start=[]) %}
 {% set a_responder = perguntas|rejectattr("resposta")|list|length if eh_aluno else 0 %}
-{% if d.comentarios or n_notas or d.listas_de_fixacao or d.resumos_professor %}
-<ul class="sumario" aria-label="Nesta correção">
+<section>
+  <h3>Nesta correção</h3>
+  <p class="pequeno fraco">{{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · {{ c.professor.nome_exibicao }}</p>
+  {% if d.comentarios or n_notas or d.listas_de_fixacao or d.resumos_professor %}
+<ul class="sumario">
   {% if d.comentarios %}<li><a href="#comentarios"><b>{{ d.comentarios|length }}</b> {{ d.comentarios|length|plural("comentário", "comentários") }}</a></li>{% endif %}
   {% if n_notas %}<li><a href="#notas"><b>{{ n_notas }}</b> {{ n_notas|plural("nota", "notas") }}</a></li>{% endif %}
   {% if d.listas_de_fixacao %}<li><a href="#listas"><b>{{ d.listas_de_fixacao|length }}</b> {{ d.listas_de_fixacao|length|plural("lista de fixação", "listas de fixação") }}</a></li>{% endif %}
   {% if d.resumos_professor %}<li><a href="#resumos" {% if a_responder %}class="destaque"{% endif %}><b>{{ d.resumos_professor|length }}</b> {{ d.resumos_professor|length|plural("resumo", "resumos") }}{% if a_responder %} · {{ a_responder|contagem("pergunta", "perguntas") }} a responder{% endif %}</a></li>{% endif %}
 </ul>
 {% endif %}
+</section>
+{% endblock %}
+{% block conteudo %}
+{% call cabecalho("Correção do ciclo %d" % c.ciclo.numero, '/revisoes' if eh_aluno else '/editais/%d/aluno' % edital.id, "Revisões" if eh_aluno else "Visão do aluno") %}
+  {{ edital.titulo }} · {{ c.ciclo.inicio|data }} a {{ c.ciclo.fim|data }} · {{ c.professor.nome_exibicao }}
+  {% if c.status != "publicada" %}<span class="selo aviso">em elaboração</span>{% endif %}
+{% endcall %}
+{% if d.comentarios or n_notas or d.listas_de_fixacao or d.resumos_professor %}
+<ul class="sumario so-celular" aria-label="Nesta correção">
+  {% if d.comentarios %}<li><a href="#comentarios"><b>{{ d.comentarios|length }}</b> {{ d.comentarios|length|plural("comentário", "comentários") }}</a></li>{% endif %}
+  {% if n_notas %}<li><a href="#notas"><b>{{ n_notas }}</b> {{ n_notas|plural("nota", "notas") }}</a></li>{% endif %}
+  {% if d.listas_de_fixacao %}<li><a href="#listas"><b>{{ d.listas_de_fixacao|length }}</b> {{ d.listas_de_fixacao|length|plural("lista de fixação", "listas de fixação") }}</a></li>{% endif %}
+  {% if d.resumos_professor %}<li><a href="#resumos" {% if a_responder %}class="destaque"{% endif %}><b>{{ d.resumos_professor|length }}</b> {{ d.resumos_professor|length|plural("resumo", "resumos") }}{% if a_responder %} · {{ a_responder|contagem("pergunta", "perguntas") }} a responder{% endif %}</a></li>{% endif %}
+</ul>
+{% endif %}
+
+{% set n_notas = d.avaliacoes.resumos|length + d.avaliacoes.discursivas|length %}
+{% set perguntas = d.resumos_professor|map(attribute="perguntas")|sum(start=[]) %}
+{% set a_responder = perguntas|rejectattr("resposta")|list|length if eh_aluno else 0 %}
+
 
 {% if d.mensagem_geral_md %}
 <div class="cartao mensagem-geral">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, campos_resposta %}
+{% from "_macros.html" import icone, questao_corpo, campos_resposta %}
 {% block titulo %}Simulado · Concursos{% endblock %}
 {% block conteudo %}
 {% set q = item.questao %}
@@ -24,8 +24,8 @@
   </details>
   <p id="salvo" class="indicador-fixo pequeno fraco" aria-live="polite">As respostas são salvas automaticamente.</p>
   <div class="acoes">
-    {% if n > 1 %}<button class="botao secundario grande" type="submit" name="ir_para" value="{{ n - 1 }}">← Anterior</button>{% endif %}
-    {% if n < estado.total %}<button class="botao grande cresce" type="submit" name="ir_para" value="{{ n + 1 }}">Próxima →</button>
+    {% if n > 1 %}<button class="botao secundario grande" type="submit" name="ir_para" value="{{ n - 1 }}">{{ icone("seta-esquerda") }} Anterior</button>{% endif %}
+    {% if n < estado.total %}<button class="botao grande cresce" type="submit" name="ir_para" value="{{ n + 1 }}">Próxima {{ icone("seta-direita") }}</button>
     {% else %}<button class="botao grande cresce" type="submit" name="ir_para" value="{{ n }}">Salvar</button>{% endif %}
   </div>
 </form>

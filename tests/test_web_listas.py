@@ -43,20 +43,20 @@ def test_lista_livre_pela_web(cliente, db, nova_conta):
     assert r.text.index(f"#{qs[1].id}") < r.text.index(f"#{qs[0].id}")
 
     # o aluno vê a lista no início, começa, resolve e vê o placar
-    assert "1 lista de fixação a fazer" in aluno_web.get("/").text
+    assert 'Fazer <span class="grifo">1 lista de fixação</span>' in aluno_web.get("/").text
     assert "Começar" in aluno_web.get("/listas").text
     assert f"#{qs[0].id}" not in aluno_web.get(f"/listas/{lista.id}").text  # o aluno não vê as questões antes
     r = _post(aluno_web, f"/listas/{lista.id}/iniciar", follow_redirects=False)
     sid = int(re.search(r"/sessoes/(\d+)", r.headers["location"]).group(1))
     pagina = aluno_web.get(f"/sessoes/{sid}")
     assert "Lista de fixação: " in pagina.text and "Atos" in pagina.text
-    assert "Lista de fixação em andamento" in aluno_web.get("/").text  # rótulo do tipo de sessão no início
+    assert 'lista de fixação</span> em andamento' in aluno_web.get("/").text  # rótulo do tipo de sessão no início
     for q in [qs[1], qs[0], qs[2]]:
         _post(aluno_web, f"/sessoes/{sid}/responder", {"questao_id": str(q.id), "resposta": "C"})
     resumo = aluno_web.get(f"/sessoes/{sid}")
     assert "Lista concluída" in resumo.text and "Continuar com mais questões" not in resumo.text
     assert db.get(Sessao, sid).status == "encerrada"
-    assert "de fixação a fazer" not in aluno_web.get("/").text
+    assert 'Fazer <span class="grifo">' not in aluno_web.get("/").text
 
     # o professor vê o resultado, não consegue excluir e reabre depois de um tempo
     pagina = prof_web.get(f"/listas/{lista.id}")

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Histórico · {{ f.titulo }} · Concursos{% endblock %}
 {% block conteudo %}
-<p><a href="{{ voltar }}">← Voltar</a></p>
+<p><a href="{{ voltar }}" class="voltar-solto">Voltar</a></p>
 <h1>Histórico</h1>
 <p class="fraco">{{ f.titulo }}. Cada escrita guarda a versão anterior; restaurar cria uma versão nova com o texto antigo.</p>
 {% if h.versoes %}

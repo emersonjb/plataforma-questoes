@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T21:05:58+00:00",
+  "title": "Design System: Concursos",
+  "extensions": {
+    "colorMeta": {
+      "tinta": {
+        "role": "primary",
+        "displayName": "Azul-Tinta",
+        "dark": "#c9d6f2",
+        "tonalRamp": [
+          "oklch(15% 0.016 261.9)",
+          "oklch(25% 0.025 261.9)",
+          "oklch(35% 0.033 261.9)",
+          "oklch(45% 0.041 261.9)",
+          "oklch(58% 0.047 261.9)",
+          "oklch(70% 0.037 261.9)",
+          "oklch(82% 0.027 261.9)",
+          "oklch(95% 0.016 261.9)"
+        ],
+        "note": "O trilho e o topo usam #16233b literal (no escuro #1a2943), não var(--tinta), porque a variável se inverte no escuro."
+      },
+      "tinta-forte": {
+        "role": "primary",
+        "displayName": "Tinta Funda",
+        "dark": "#e3ebfb",
+        "tonalRamp": [
+          "oklch(15% 0.013 262)",
+          "oklch(25% 0.02 262)",
+          "oklch(35% 0.027 262)",
+          "oklch(45% 0.033 262)",
+          "oklch(58% 0.038 262)",
+          "oklch(70% 0.03 262)",
+          "oklch(82% 0.022 262)",
+          "oklch(95% 0.013 262)"
+        ]
+      },
+      "tinta-texto": {
+        "role": "primary",
+        "displayName": "Texto sobre Tinta",
+        "dark": "#0d1628",
+        "tonalRamp": [
+          "oklch(15% 0.0 262)",
+          "oklch(25% 0.0 262)",
+          "oklch(35% 0.0 262)",
+          "oklch(45% 0.0 262)",
+          "oklch(58% 0.0 262)",
+          "oklch(70% 0.0 262)",
+          "oklch(82% 0.0 262)",
+          "oklch(95% 0.0 262)"
+        ]
+      },
+      "trilho-realce": {
+        "role": "primary",
+        "displayName": "Realce do Trilho",
+        "dark": "#263a60",
+        "tonalRamp": [
+          "oklch(15% 0.02 262)",
+          "oklch(25% 0.03 262)",
+          "oklch(35% 0.04 262)",
+          "oklch(45% 0.05 262)",
+          "oklch(58% 0.057 262)",
+          "oklch(70% 0.045 262)",
+          "oklch(82% 0.033 262)",
+          "oklch(95% 0.02 262)"
+        ],
+        "note": "No CSS é valor literal (#22355a), não variável."
+      },
+      "trilho-texto": {
+        "role": "neutral",
+        "displayName": "Texto do Trilho",
+        "dark": "#dbe3f2",
+        "tonalRamp": [
+          "oklch(15% 0.007 262)",
+          "oklch(25% 0.01 262)",
+          "oklch(35% 0.013 262)",
+          "oklch(45% 0.017 262)",
+          "oklch(58% 0.019 262)",
+          "oklch(70% 0.015 262)",
+          "oklch(82% 0.011 262)",
+          "oklch(95% 0.007 262)"
+        ]
+      },
+      "trilho-titulo": {
+        "role": "neutral",
+        "displayName": "Grupo do Trilho",
+        "dark": "#8d9bb8",
+        "tonalRamp": [
+          "oklch(15% 0.013 262)",
+          "oklch(25% 0.02 262)",
+          "oklch(35% 0.027 262)",
+          "oklch(45% 0.033 262)",
+          "oklch(58% 0.038 262)",
+          "oklch(70% 0.03 262)",
+          "oklch(82% 0.022 262)",
+          "oklch(95% 0.013 262)"
+        ]
+      },
+      "caneta": {
+        "role": "secondary",
+        "displayName": "Caneta Azul (professor)",
+        "dark": "#8fb1f5",
+        "tonalRamp": [
+          "oklch(15% 0.057 263.5)",
+          "oklch(25% 0.086 263.5)",
+          "oklch(35% 0.115 263.5)",
+          "oklch(45% 0.143 263.5)",
+          "oklch(58% 0.163 263.5)",
+          "oklch(70% 0.129 263.5)",
+          "oklch(82% 0.095 263.5)",
+          "oklch(95% 0.057 263.5)"
+        ]
+      },
+      "caneta-fundo": {
+        "role": "secondary",
+        "displayName": "Papel do Professor",
+        "dark": "#182235",
+        "tonalRamp": [
+          "oklch(15% 0.01 263.5)",
+          "oklch(25% 0.015 263.5)",
+          "oklch(35% 0.02 263.5)",
+          "oklch(45% 0.025 263.5)",
+          "oklch(58% 0.028 263.5)",
+          "oklch(70% 0.022 263.5)",
+          "oklch(82% 0.017 263.5)",
+          "oklch(95% 0.01 263.5)"
+        ]
+      },
+      "voce": {
+        "role": "tertiary",
+        "displayName": "Lilás do Aluno",
+        "dark": "#c3aefc",
+        "tonalRamp": [
+          "oklch(15% 0.061 291.8)",
+          "oklch(25% 0.092 291.8)",
+          "oklch(35% 0.123 291.8)",
+          "oklch(45% 0.153 291.8)",
+          "oklch(58% 0.175 291.8)",
+          "oklch(70% 0.138 291.8)",
+          "oklch(82% 0.101 291.8)",
+          "oklch(95% 0.061 291.8)"
+        ]
+      },
+      "voce-fundo": {
+        "role": "tertiary",
+        "displayName": "Papel do Aluno",
+        "dark": "#221d33",
+        "tonalRamp": [
+          "oklch(15% 0.01 291.8)",
+          "oklch(25% 0.015 291.8)",
+          "oklch(35% 0.02 291.8)",
+          "oklch(45% 0.025 291.8)",
+          "oklch(58% 0.028 291.8)",
+          "oklch(70% 0.022 291.8)",
+          "oklch(82% 0.017 291.8)",
+          "oklch(95% 0.01 291.8)"
+        ]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Verde Acerto (traço)",
+        "dark": "#74d193",
+        "tonalRamp": [
+          "oklch(15% 0.04 153.3)",
+          "oklch(25% 0.059 153.3)",
+          "oklch(35% 0.079 153.3)",
+          "oklch(45% 0.099 153.3)",
+          "oklch(58% 0.113 153.3)",
+          "oklch(70% 0.089 153.3)",
+          "oklch(82% 0.065 153.3)",
+          "oklch(95% 0.04 153.3)"
+        ]
+      },
+      "erro": {
+        "role": "tertiary",
+        "displayName": "Vermelho Erro (traço)",
+        "dark": "#ff8f9f",
+        "tonalRamp": [
+          "oklch(15% 0.059 17.3)",
+          "oklch(25% 0.088 17.3)",
+          "oklch(35% 0.117 17.3)",
+          "oklch(45% 0.147 17.3)",
+          "oklch(58% 0.167 17.3)",
+          "oklch(70% 0.132 17.3)",
+          "oklch(82% 0.097 17.3)",
+          "oklch(95% 0.059 17.3)"
+        ]
+      },
+      "aviso": {
+        "role": "tertiary",
+        "displayName": "Âmbar de Aviso",
+        "dark": "#f0c95a",
+        "tonalRamp": [
+          "oklch(15% 0.036 80.6)",
+          "oklch(25% 0.054 80.6)",
+          "oklch(35% 0.072 80.6)",
+          "oklch(45% 0.09 80.6)",
+          "oklch(58% 0.103 80.6)",
+          "oklch(70% 0.081 80.6)",
+          "oklch(82% 0.059 80.6)",
+          "oklch(95% 0.036 80.6)"
+        ]
+      },
+      "g-amarelo": {
+        "role": "tertiary",
+        "displayName": "Amarelo Marca-Texto",
+        "dark": "rgb(255 225 77 / .30)",
+        "tonalRamp": [
+          "oklch(15% 0.054 97.5)",
+          "oklch(25% 0.082 97.5)",
+          "oklch(35% 0.109 97.5)",
+          "oklch(45% 0.136 97.5)",
+          "oklch(58% 0.155 97.5)",
+          "oklch(70% 0.122 97.5)",
+          "oklch(82% 0.09 97.5)",
+          "oklch(95% 0.054 97.5)"
+        ]
+      },
+      "g-verde": {
+        "role": "tertiary",
+        "displayName": "Grifo Verde",
+        "dark": "rgb(110 220 130 / .26)",
+        "tonalRamp": [
+          "oklch(15% 0.045 147.5)",
+          "oklch(25% 0.068 147.5)",
+          "oklch(35% 0.09 147.5)",
+          "oklch(45% 0.113 147.5)",
+          "oklch(58% 0.128 147.5)",
+          "oklch(70% 0.101 147.5)",
+          "oklch(82% 0.074 147.5)",
+          "oklch(95% 0.045 147.5)"
+        ]
+      },
+      "g-rosa": {
+        "role": "tertiary",
+        "displayName": "Grifo Rosa",
+        "dark": "rgb(255 120 145 / .28)",
+        "tonalRamp": [
+          "oklch(15% 0.037 8.5)",
+          "oklch(25% 0.055 8.5)",
+          "oklch(35% 0.073 8.5)",
+          "oklch(45% 0.092 8.5)",
+          "oklch(58% 0.104 8.5)",
+          "oklch(70% 0.083 8.5)",
+          "oklch(82% 0.061 8.5)",
+          "oklch(95% 0.037 8.5)"
+        ]
+      },
+      "g-lilas": {
+        "role": "tertiary",
+        "displayName": "Grifo Lilás",
+        "dark": "rgb(185 160 255 / .30)",
+        "tonalRamp": [
+          "oklch(15% 0.03 298.3)",
+          "oklch(25% 0.044 298.3)",
+          "oklch(35% 0.059 298.3)",
+          "oklch(45% 0.074 298.3)",
+          "oklch(58% 0.085 298.3)",
+          "oklch(70% 0.067 298.3)",
+          "oklch(82% 0.049 298.3)",
+          "oklch(95% 0.03 298.3)"
+        ]
+      },
+      "g-texto": {
+        "role": "neutral",
+        "displayName": "Texto sobre Grifo",
+        "dark": "#f3f4f6",
+        "tonalRamp": [
+          "oklch(15% 0.005 253)",
+          "oklch(25% 0.007 253)",
+          "oklch(35% 0.009 253)",
+          "oklch(45% 0.012 253)",
+          "oklch(58% 0.013 253)",
+          "oklch(70% 0.011 253)",
+          "oklch(82% 0.008 253)",
+          "oklch(95% 0.005 253)"
+        ]
+      },
+      "chao": {
+        "role": "neutral",
+        "displayName": "Chão Frio",
+        "dark": "#101317",
+        "tonalRamp": [
+          "oklch(15% 0.001 264.5)",
+          "oklch(25% 0.002 264.5)",
+          "oklch(35% 0.002 264.5)",
+          "oklch(45% 0.003 264.5)",
+          "oklch(58% 0.003 264.5)",
+          "oklch(70% 0.002 264.5)",
+          "oklch(82% 0.002 264.5)",
+          "oklch(95% 0.001 264.5)"
+        ]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "dark": "#171b20",
+        "tonalRamp": [
+          "oklch(15% 0.0 264)",
+          "oklch(25% 0.0 264)",
+          "oklch(35% 0.0 264)",
+          "oklch(45% 0.0 264)",
+          "oklch(58% 0.0 264)",
+          "oklch(70% 0.0 264)",
+          "oklch(82% 0.0 264)",
+          "oklch(95% 0.0 264)"
+        ]
+      },
+      "papel-2": {
+        "role": "neutral",
+        "displayName": "Papel Sombreado",
+        "dark": "#1c2127",
+        "tonalRamp": [
+          "oklch(15% 0.001 264)",
+          "oklch(25% 0.002 264)",
+          "oklch(35% 0.003 264)",
+          "oklch(45% 0.003 264)",
+          "oklch(58% 0.004 264)",
+          "oklch(70% 0.003 264)",
+          "oklch(82% 0.002 264)",
+          "oklch(95% 0.001 264)"
+        ]
+      },
+      "pauta": {
+        "role": "neutral",
+        "displayName": "Pauta",
+        "dark": "#2a3038",
+        "tonalRamp": [
+          "oklch(15% 0.004 260)",
+          "oklch(25% 0.006 260)",
+          "oklch(35% 0.008 260)",
+          "oklch(45% 0.01 260)",
+          "oklch(58% 0.011 260)",
+          "oklch(70% 0.009 260)",
+          "oklch(82% 0.007 260)",
+          "oklch(95% 0.004 260)"
+        ]
+      },
+      "pauta-forte": {
+        "role": "neutral",
+        "displayName": "Pauta Forte",
+        "dark": "#3c444f",
+        "tonalRamp": [
+          "oklch(15% 0.007 260)",
+          "oklch(25% 0.01 260)",
+          "oklch(35% 0.013 260)",
+          "oklch(45% 0.017 260)",
+          "oklch(58% 0.019 260)",
+          "oklch(70% 0.015 260)",
+          "oklch(82% 0.011 260)",
+          "oklch(95% 0.007 260)"
+        ]
+      },
+      "grafite": {
+        "role": "neutral",
+        "displayName": "Grafite",
+        "dark": "#e7e9ec",
+        "tonalRamp": [
+          "oklch(15% 0.005 253.1)",
+          "oklch(25% 0.007 253.1)",
+          "oklch(35% 0.009 253.1)",
+          "oklch(45% 0.012 253.1)",
+          "oklch(58% 0.013 253.1)",
+          "oklch(70% 0.011 253.1)",
+          "oklch(82% 0.008 253.1)",
+          "oklch(95% 0.005 253.1)"
+        ]
+      },
+      "fraco": {
+        "role": "neutral",
+        "displayName": "Fraco",
+        "dark": "#9aa4b1",
+        "tonalRamp": [
+          "oklch(15% 0.007 255)",
+          "oklch(25% 0.01 255)",
+          "oklch(35% 0.013 255)",
+          "oklch(45% 0.017 255)",
+          "oklch(58% 0.019 255)",
+          "oklch(70% 0.015 255)",
+          "oklch(82% 0.011 255)",
+          "oklch(95% 0.007 255)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "h1, um por página; 2rem/2.5rem abaixo de 48rem."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Números grandes do edital e das estatísticas, tabulares."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h2 de seção, 3rem acima."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3 e títulos da margem."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Toda a interface."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Enunciado e mensagem geral, até 68ch."
+      },
+      "reading-margin": {
+        "displayName": "Leitura na margem",
+        "purpose": "Citações e texto corrido na margem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulo das vozes, com ponto na cor da voz."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Origem, ajuda, detalhes, datas."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Código e comandos."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Só a marca Concursos."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-alta",
+        "value": "0 12px 32px rgb(13 22 40 / .18)",
+        "purpose": "Só o painel do menu do celular. No escuro: 0 12px 32px rgb(0 0 0 / .5)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "estado",
+        "value": ".15s",
+        "purpose": "Cor, borda e fundo de botões, campos e alternativas; giro da seta dos recolhíveis."
+      },
+      {
+        "name": "pressionar",
+        "value": "transform .08s, translateY(1px)",
+        "purpose": "Botão pressionado."
+      },
+      {
+        "name": "progresso",
+        "value": "width .3s",
+        "purpose": "Barra de progresso da sessão."
+      },
+      {
+        "name": "movimento-reduzido",
+        "value": "transition: none",
+        "purpose": "prefers-reduced-motion desliga todas as transições."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "estreito",
+        "value": "30rem"
+      },
+      {
+        "name": "grade",
+        "value": "40rem"
+      },
+      {
+        "name": "titulo",
+        "value": "48rem"
+      },
+      {
+        "name": "trilho",
+        "value": "64rem"
+      }
+    ],
+    "layout": {
+      "trilho": "240px",
+      "coluna": "minmax(0, 45rem)",
+      "margem": "18.5rem",
+      "vao": "3.5rem",
+      "topoCelular": "56px",
+      "pauta": "24px"
+    }
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação principal da tela, em tinta cheia.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"7 4 20 12 7 20 7 4\"/></svg> Estudar</button>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 1.15rem;border-radius:7px;border:1.5px solid var(--tinta);background:var(--tinta);color:var(--tinta-texto);font:650 1rem/1.2 var(--ui);text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .08s}.ds-btn:hover{background:var(--tinta-forte);border-color:var(--tinta-forte)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--caneta) 70%,transparent);outline-offset:2px}"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ações seguintes; o número dentro fica em fraco, nunca grifado.",
+      "html": "<button class=\"ds-btn ds-sec\">Revisar erros <span class=\"ds-num\">80</span></button>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 1.15rem;border-radius:7px;border:1.5px solid var(--tinta);background:var(--tinta);color:var(--tinta-texto);font:650 1rem/1.2 var(--ui);text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .08s}.ds-btn:hover{background:var(--tinta-forte);border-color:var(--tinta-forte)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--caneta) 70%,transparent);outline-offset:2px}.ds-sec{background:var(--papel);color:var(--tinta)}.ds-sec:hover{background:var(--papel-2);border-color:var(--tinta)}.ds-num{font-weight:500;color:var(--fraco);font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Botão da voz do aluno",
+      "kind": "button",
+      "refersTo": "button-voce",
+      "description": "Revela o que o aluno escreveu; lilás cheio quando aberto.",
+      "html": "<button class=\"ds-btn ds-voce\" aria-expanded=\"false\">Meu comentário</button>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 1.15rem;border-radius:7px;border:1.5px solid var(--tinta);background:var(--tinta);color:var(--tinta-texto);font:650 1rem/1.2 var(--ui);text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .08s}.ds-btn:hover{background:var(--tinta-forte);border-color:var(--tinta-forte)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--caneta) 70%,transparent);outline-offset:2px}.ds-voce{background:var(--voce-fundo);border-color:color-mix(in srgb,var(--voce) 45%,transparent);color:var(--voce)}.ds-voce:hover{border-color:var(--voce);background:var(--voce-fundo)}.ds-voce[aria-expanded=true]{background:var(--voce);color:var(--papel);border-color:var(--voce)}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto em papel com borda pauta-forte e foco em tinta.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Buscar questões\">",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-input{width:100%;min-height:44px;padding:.55rem .8rem;font:1rem/1.5rem var(--ui);color:var(--grafite);background:var(--papel);border:1.5px solid var(--pauta-forte);border-radius:7px;transition:border-color .15s,box-shadow .15s}.ds-input:hover{border-color:var(--fraco)}.ds-input:focus{border-color:var(--tinta);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--caneta) 25%,transparent)}"
+    },
+    {
+      "name": "Grifo (marca-texto)",
+      "kind": "custom",
+      "description": "A linguagem de estado: amarelo pendente, verde acerto, rosa erro (riscado), lilás o aluno; números não se riscam.",
+      "html": "<p class=\"ds-p\">Fazer <span class=\"ds-grifo\">6 listas</span> · <span class=\"ds-grifo ok\">Acerto</span> · <span class=\"ds-grifo erro\">Erro</span> · <span class=\"ds-grifo erro liso\">12</span> · <span class=\"ds-grifo voce\">15 perguntas abertas</span></p>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-grifo{--g:var(--g-amarelo);color:var(--g-texto);padding:.02em .38em;margin:0 -.06em;background:linear-gradient(100deg,var(--g) 0,var(--g) calc(100% - .3em),transparent calc(100% - .14em));border-radius:.55em .2em .65em .25em;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-grifo.ok{--g:var(--g-verde)}.ds-grifo.erro{--g:var(--g-rosa);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--erro) 65%,transparent)}.ds-grifo.voce{--g:var(--g-lilas)}.ds-grifo.liso{text-decoration:none}.ds-p{font:1.05rem/1.6rem var(--ui);color:var(--grafite)}"
+    },
+    {
+      "name": "Tarefa do dia",
+      "kind": "custom",
+      "refersTo": "tarefa",
+      "description": "Uma linha clicável da lista Para hoje, com caixa tinta e o objeto grifado.",
+      "html": "<ul class=\"ds-tarefas\"><li><a class=\"ds-tarefa\" href=\"#\"><span class=\"ds-caixa\"></span><span class=\"ds-t\">Fazer <span class=\"ds-grifo\">6 listas de fixação</span><small>1 é tarefa da correção</small></span><span class=\"ds-ir\">Fazer <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"9 6 15 12 9 18\"/></svg></span></a></li><li class=\"feita\"><a class=\"ds-tarefa\" href=\"#\"><span class=\"ds-caixa\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"5 12.5 10 17.5 19 7\"/></svg></span><span class=\"ds-t\"><span class=\"ds-o\">Ler a correção do ciclo 9</span><small>lida em 02/12</small></span><span class=\"ds-ir\">Abrir <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"9 6 15 12 9 18\"/></svg></span></a></li></ul>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-grifo{--g:var(--g-amarelo);color:var(--g-texto);padding:.02em .38em;margin:0 -.06em;background:linear-gradient(100deg,var(--g) 0,var(--g) calc(100% - .3em),transparent calc(100% - .14em));border-radius:.55em .2em .65em .25em;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-grifo.ok{--g:var(--g-verde)}.ds-grifo.erro{--g:var(--g-rosa);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--erro) 65%,transparent)}.ds-grifo.voce{--g:var(--g-lilas)}.ds-grifo.liso{text-decoration:none}.ds-tarefas{list-style:none;margin:0;padding:0;background:var(--papel);border:1px solid var(--pauta);border-radius:10px;overflow:hidden;font-family:var(--ui)}.ds-tarefa{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;gap:1rem;align-items:center;padding:1rem 1.25rem;min-height:72px;text-decoration:none;color:var(--grafite)}li+li .ds-tarefa{border-top:1px solid var(--pauta)}.ds-tarefa:hover{background:var(--papel-2)}.ds-caixa{width:1.25rem;height:1.25rem;border:2px solid var(--tinta);border-radius:4px;display:inline-grid;place-items:center}.ds-t{font-size:1.05rem;line-height:1.6rem}.ds-t small{display:block;font-size:.85rem;line-height:1.25rem;color:var(--fraco)}.ds-ir{color:var(--tinta);font-weight:650;font-size:.95rem;display:inline-flex;align-items:center;gap:.15rem}.feita .ds-caixa{background:var(--tinta);color:var(--tinta-texto)}.feita .ds-o{color:var(--fraco);text-decoration:line-through}.feita .ds-ir{color:var(--fraco);font-weight:500}"
+    },
+    {
+      "name": "Alternativa",
+      "kind": "custom",
+      "refersTo": "alternativa",
+      "description": "Opção de resposta; escolhida vira lilás (a voz do aluno); no gabarito, verde correta e rosa riscada errada.",
+      "html": "<div class=\"ds-alts\"><label class=\"ds-alt\"><input type=\"radio\" name=\"r\"><span class=\"ds-letra\">A</span><span class=\"ds-tx\">Options +FollowSymLinks</span></label><label class=\"ds-alt\"><input type=\"radio\" name=\"r\" checked><span class=\"ds-letra\">B</span><span class=\"ds-tx\">Options -Indexes</span></label><div class=\"ds-alt correta\"><span class=\"ds-letra\">C</span><span class=\"ds-tx\">Correta no gabarito</span></div><div class=\"ds-alt errada\"><span class=\"ds-letra\">D</span><span class=\"ds-tx\">Errada no gabarito</span></div></div>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-alts{display:grid;gap:.5rem;max-width:68ch}.ds-alt{position:relative;display:flex;align-items:flex-start;gap:.85rem;min-height:56px;padding:.75rem .95rem;border:1.5px solid var(--pauta);border-radius:10px;background:var(--papel);cursor:pointer;transition:border-color .15s,background-color .15s}.ds-alt:hover{border-color:var(--pauta-forte)}.ds-alt input{position:absolute;opacity:0;width:1px;height:1px}.ds-letra{flex:none;display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;border:1.5px solid var(--pauta-forte);font:700 .92rem/1 var(--ui);color:var(--fraco);background:var(--papel)}.ds-tx{flex:1;padding-top:.2rem;font:1rem/1.6rem var(--leitura);color:var(--grafite)}.ds-alt:has(input:checked){border-color:var(--voce);background:var(--voce-fundo)}.ds-alt:has(input:checked) .ds-letra{background:var(--voce);border-color:var(--voce);color:var(--papel)}.ds-alt:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--caneta) 70%,transparent);outline-offset:2px}.correta{border-color:color-mix(in srgb,var(--ok) 55%,transparent);cursor:default}.correta .ds-letra{background:var(--g-verde);border-color:transparent;color:var(--g-texto)}.errada{border-color:color-mix(in srgb,var(--erro) 50%,transparent);cursor:default}.errada .ds-letra{background:var(--g-rosa);border-color:transparent;color:var(--g-texto)}.errada .ds-tx{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--erro) 50%,transparent)}"
+    },
+    {
+      "name": "Vozes",
+      "kind": "card",
+      "refersTo": "voz-professor",
+      "description": "Fala do aluno em lilás e do professor em caneta azul, com borda inteira.",
+      "html": "<div class=\"ds-voz voce\"><p class=\"ds-rot\">Você escreveu</p><p class=\"ds-md\">Confundi -Indexes com DirectoryIndex.</p></div><div class=\"ds-voz prof\"><p class=\"ds-rot\">Prof. Marcus</p><p class=\"ds-md\">O sinal de menos remove a opção herdada.</p></div>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-voz{border-radius:10px;padding:.85rem 1.05rem .95rem;margin:.75rem 0;border:1px solid;max-width:68ch}.ds-rot{display:flex;align-items:center;gap:.45rem;margin:0 0 .35rem;font:650 .85rem/1.25rem var(--ui)}.ds-rot::before{content:'';width:.5rem;height:.5rem;border-radius:50%;background:currentColor}.ds-md{margin:0;font:1rem/1.65rem var(--leitura);color:var(--grafite)}.voce{background:var(--voce-fundo);border-color:color-mix(in srgb,var(--voce) 30%,transparent)}.voce .ds-rot{color:var(--voce)}.prof{background:var(--caneta-fundo);border-color:color-mix(in srgb,var(--caneta) 26%,transparent)}.prof .ds-rot{color:var(--caneta)}"
+    },
+    {
+      "name": "Trilho de navegação",
+      "kind": "nav",
+      "refersTo": "trilho-link",
+      "description": "Trilho tinta de 240px com grupos, item ativo com quadradinho amarelo e contadores.",
+      "html": "<nav class=\"ds-trilho\"><p class=\"ds-gt\">Praticar</p><a href=\"#\">Estudar</a><a href=\"#\" aria-current=\"page\"><span>Revisar erros</span><b class=\"ds-cont\">80</b></a><a href=\"#\"><span>Listas</span><b class=\"ds-cont\">6</b></a></nav>",
+      "css": ":host{--tinta:#16233b;--tinta-forte:#0d1628;--tinta-texto:#fff;--papel:#fff;--papel-2:#f8f9fb;--pauta:#e2e6ed;--pauta-forte:#c7cdd8;--grafite:#1e2329;--fraco:#5d6673;--caneta:#2350b8;--caneta-fundo:#f1f5fd;--voce:#6a46c2;--voce-fundo:#f5f0ff;--ok:#1d7a45;--erro:#c2364a;--g-amarelo:#ffe14d;--g-verde:#8ee69a;--g-rosa:#ffa3b3;--g-lilas:#d3c0ff;--g-texto:#1e2329;--ui:'Atkinson Hyperlegible Next',system-ui,sans-serif;--leitura:Literata,Georgia,serif;}.ds-trilho{width:240px;padding:1rem;background:#16233b;display:grid;gap:2px;font-family:var(--ui)}.ds-gt{margin:0 .6rem .2rem;font-size:.8rem;line-height:1.25rem;color:#8d9bb8}.ds-trilho a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:38px;padding:0 .6rem;border-radius:7px;color:#dbe3f2;text-decoration:none;font-weight:500}.ds-trilho a:hover{background:#22355a;color:#fff}.ds-trilho a:focus-visible{outline:3px solid color-mix(in srgb,var(--caneta) 70%,transparent);outline-offset:2px}.ds-trilho a[aria-current]{background:#22355a;color:#fff;font-weight:650}.ds-trilho a[aria-current]>span::before{content:'';display:inline-block;width:.5rem;height:.5rem;margin-right:.55rem;border-radius:2px;background:#ffe14d;transform:rotate(-8deg) translateY(-1px)}.ds-cont{min-width:1.4rem;padding:0 .45rem;border-radius:999px;text-align:center;font:700 .78rem/1.25rem var(--ui);font-variant-numeric:tabular-nums;background:#ffe14d;color:#16233b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Caderno de Erros",
+    "overview": "**Creative North Star: \"O Caderno de Erros\"**\n\nO estudo como um caderno de erros bem cuidado. Um trilho azul-tinta à esquerda é o lugar de navegar; o papel branco, sobre um chão frio levemente acinzentado, é o lugar de trabalhar; e o marca-texto é o sistema de estado. O que está pendente, o que deu certo, o que deu errado e o que é a voz do aluno aparecem como grifos inclinados, de bordas irregulares, por cima do texto, como num caderno de verdade. A interface recusa tanto o painel de cartões com métricas, que é o padrão da categoria, quanto o caderno creme com serifa, que seria o oposto previsível.\n\nA densidade é de ferramenta de leitura: uma coluna de medida fixa (até 45rem, texto de leitura a 68ch) e, quando a página pede, uma margem à direita que carrega placar, tema, origem, sumário ou a régua do ciclo. A largura extra da tela vai para a margem e nunca para alongar a linha. Tudo corre numa pauta de 24 px: a altura de linha da interface é 1.5rem e os títulos, números e espaçamentos são múltiplos ou metades dela.\n\nA cor é escassa e tem significado. O azul-tinta pertence ao que se aperta e ao trilho. O verde, o rosa e o amarelo são grifos de estado. O lilás é sempre o aluno e a caneta azul é sempre o professor, nas mesmas formas em todas as telas. O estado nunca depende só da cor: o erro também é riscado, a dúvida também é tracejada, a tarefa feita também tem a caixa marcada e o texto riscado.",
+    "keyCharacteristics": [
+      "Trilho tinta fixo de 240 px no computador; barra tinta no topo com menu no celular.",
+      "Papel branco com bordas de pauta finas (1px) sobre chão frio; quase sem sombra.",
+      "Grifo de marca-texto como linguagem de estado: amarelo pendente ou dúvida, verde acerto, rosa erro (riscado), lilás a voz do aluno.",
+      "Atkinson Hyperlegible Next na interface, Literata na leitura, JetBrains Mono no código.",
+      "Pauta de 24 px como ritmo vertical único.",
+      "Coluna de medida fixa; a largura que sobra vira margem.",
+      "Modo escuro completo por `prefers-color-scheme`, com grifos translúcidos."
+    ],
+    "rules": [
+      {
+        "name": "The Ink Is For Pressing Rule",
+        "body": "Superfície cheia ou texto em azul-tinta quer dizer que dá para apertar: botões, links, a caixa da tarefa. Títulos, números e rótulos ficam em grafite. A exceção são os traços finos de medida (barra de progresso, régua do ciclo), que são tinta porque são o risco da caneta de quem está fazendo, nunca superfícies.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Meanings Rule",
+        "body": "Verde é acerto, vermelho/rosa é erro, lilás é a voz do aluno, azul-caneta é o professor. Nenhuma dessas cores serve para outra coisa, nem para decorar.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grifo Is Never A Button Rule",
+        "body": "O grifo marca palavras e números; nunca é a superfície de um controle. Ele pode aparecer como texto dentro de uma linha clicável (a tarefa \"Fazer 6 listas de fixação\"), mas nunca como fundo de botão, e um botão nunca é amarelo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Who Speaks Reads In Serif Rule",
+        "body": "Enunciado, texto-base, alternativas, falas do aluno e do professor, mensagem geral e citações na margem são Literata. Botões, rótulos, números, tabelas e navegação são Atkinson. Um rótulo dentro de uma área de leitura volta para Atkinson.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Todo número que se compara (contadores, placar, números do edital, tabelas, mapa do simulado) usa algarismos tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Not Plastic Rule",
+        "body": "Cartões, tarefas, alternativas e campos não têm sombra. Separar é com pauta (1px) ou trocando papel por papel sombreado.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar azul-tinta (#16233b) só para o que se aperta, para o trilho e para os traços finos de medida.",
+      "Do grifar a palavra ou o número que importa numa frase, com a cor do estado: amarelo pendente ou dúvida, verde acerto, rosa erro, lilás o aluno.",
+      "Do repetir o estado pela forma: erro riscado, dúvida tracejada no mapa, tarefa feita com caixa marcada e texto riscado.",
+      "Do deixar sem risco todo número grifado em rosa (contagem de erros, placar): risca-se a palavra, nunca o número.",
+      "Do falar em Literata quando alguém fala (enunciado, alternativas, aluno, professor) e manter a interface em Atkinson Hyperlegible Next.",
+      "Do manter a coluna de leitura até 45rem (texto a 68ch) e mandar a largura extra para a margem de 18.5rem.",
+      "Do manter o ritmo na pauta de 24 px e na escala e1 a e6.",
+      "Do desenhar ícones e chevrons como SVG de traço que herdam a cor do texto.",
+      "Do garantir 44px de alvo de toque no celular."
+    ],
+    "donts": [
+      "Don't pôr um grifo como fundo de botão, nem fazer um botão amarelo, verde ou rosa.",
+      "Don't usar verde, rosa/vermelho, lilás ou azul-caneta fora dos seus significados.",
+      "Don't riscar números.",
+      "Don't pintar títulos, números ou rótulos em azul-tinta: quem não se aperta fica em grafite.",
+      "Don't usar faixa lateral colorida para as vozes: a borda é inteira.",
+      "Don't pôr sombra em cartões, tarefas, alternativas ou campos.",
+      "Don't montar a página como painel de cartões com métricas, nem como caderno creme com serifa em tudo.",
+      "Don't carregar fontes ou scripts de fora: tudo vem do próprio servidor."
+    ]
+  }
+}

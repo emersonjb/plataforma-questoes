@@ -153,7 +153,7 @@
 
 {% macro cabecalho(titulo, voltar=none, voltar_rotulo="Voltar", acima=none) %}
 <div class="cabecalho">
-  {% if voltar %}<a class="voltar" href="{{ voltar }}">← {{ voltar_rotulo }}</a>{% endif %}
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">{{ icone("seta-esquerda") }}{{ voltar_rotulo }}</a>{% endif %}
   {% if acima %}<p class="acima">{{ acima }}</p>{% endif %}
   <h1>{{ titulo }}</h1>
   {% if caller is defined %}<div class="subtitulo">{{ caller() }}</div>{% endif %}
@@ -208,6 +208,7 @@
 {% elif nome == "reticencias" %}<line x1="6" y1="12" x2="6.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/>
 {% elif nome == "seta-baixo" %}<polyline points="6 9 12 15 18 9"/>
 {% elif nome == "seta-direita" %}<polyline points="9 6 15 12 9 18"/>
+{% elif nome == "seta-esquerda" %}<polyline points="15 6 9 12 15 18"/>
 {% endif %}
 </svg>
 {% endmacro %}

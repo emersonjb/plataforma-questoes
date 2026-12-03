@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Versão {{ v.versao }} · {{ f.titulo }} · Concursos{% endblock %}
 {% block conteudo %}
-<p><a href="{{ f.base }}/historico?voltar={{ voltar|urlencode }}">← Histórico</a></p>
+<p><a href="{{ f.base }}/historico?voltar={{ voltar|urlencode }}" class="voltar-solto">Histórico</a></p>
 <h1>Versão {{ v.versao }}{% if v.atual %} <span class="selo novo">atual</span>{% endif %}</h1>
 <p class="fraco">{{ f.titulo }}{% if v.atualizada_em %} · {{ v.atualizada_em|dt }}{% endif %}</p>
 <div class="acoes">

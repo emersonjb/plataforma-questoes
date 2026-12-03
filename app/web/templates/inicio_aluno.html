@@ -1,63 +1,98 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icone %}
-{% macro pendencia(url, nome_icone, texto, detalhe, acao, classe="") %}
-<a class="pendencia {{ classe }}" href="{{ url }}">
-  <span class="pendencia-icone">{{ icone(nome_icone) }}</span>
-  <span class="pendencia-texto"><strong>{{ texto }}</strong><small>{{ detalhe }}</small></span>
-  <span class="pendencia-acao"><span class="pendencia-acao-texto">{{ acao }}</span>{{ icone("seta-direita") }}</span>
-</a>
+{% macro tarefa(url, detalhe, acao, feita=false) %}
+<li{% if feita %} class="feita"{% endif %}><a class="tarefa" href="{{ url }}">
+  <span class="caixa" aria-hidden="true">{% if feita %}{{ icone("certo") }}{% endif %}</span>
+  <span class="tarefa-texto"><span class="tarefa-o-que">{{ caller() }}</span>{% if feita %}<span class="oculto-visual"> (feito)</span>{% endif %}<small>{{ detalhe }}</small></span>
+  <span class="tarefa-ir"><span class="tarefa-ir-texto">{{ acao }}</span>{{ icone("seta-direita") }}</span>
+</a></li>
 {% endmacro %}
+{% block titulo %}Início · Concursos{% endblock %}
 {% block conteudo %}
-<div class="cabecalho"><h1>Olá, {{ conta.nome_exibicao }}</h1></div>
+<div class="cabecalho">
+  <h1>Olá, {{ conta.nome_exibicao }}</h1>
+  <p class="data-hoje">{{ hoje_extenso() }}</p>
+</div>
 
-{% set ns = namespace(itens=0) %}
-{% set pendencias %}
+{% set varios = editais|length > 1 %}
+{% macro de(titulo) %}{% if varios %} · {{ titulo }}{% endif %}{% endmacro %}
+{% set ns = namespace(itens=0, novas=0) %}
+{% set tarefas %}
 {% for s in sessoes_em_andamento %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/sessoes/%d" % s.id, "relogio", {"aberta": "Sessão de estudo", "erros": "Revisão de erros", "simulado": "Simulado", "fixacao": "Lista de fixação"}.get(s.tipo, "Sessão") ~ " em andamento", titulos.get(s.edital_id, ""), "Continuar", "andamento") }}
+  {% call tarefa("/sessoes/%d" % s.id, "começou em " ~ (s.iniciada_em|dt("%d/%m às %H:%M")) ~ de(titulos.get(s.edital_id, "")), "Continuar") %}Continuar a <span class="grifo">{{ {"aberta": "sessão de estudo", "erros": "revisão de erros", "simulado": "simulado", "fixacao": "lista de fixação"}.get(s.tipo, "sessão") }}</span> em andamento{% endcall %}
 {% endfor %}
 {% for e in editais %}{% set p = pend.get(e.id) %}{% if p %}
-  {% for c in p.correcoes_nao_lidas %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/revisoes/%d" % c.id, "correcao", "Correção do ciclo %d publicada" % c.ciclo_numero, e.titulo, "Ler", "correcao") }}
+  {% for c in p.correcoes_nao_lidas %}{% set ns.itens = ns.itens + 1 %}{% set ns.novas = ns.novas + 1 %}
+  {% call tarefa("/revisoes/%d" % c.id, "publicada em " ~ (c.publicada_em|dt("%d/%m às %H:%M")) ~ de(e.titulo), "Ler") %}Ler a <span class="grifo">correção do ciclo {{ c.ciclo_numero }}</span>{% endcall %}
   {% endfor %}
   {% if p.mensagens_novas_do_professor %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/editais/%d/conversa" % e.id, "conversa", p.mensagens_novas_do_professor|contagem("mensagem nova", "mensagens novas") ~ " do professor", e.titulo, "Ler") }}
+  {% call tarefa("/editais/%d/conversa" % e.id, "na conversa com " ~ (p.professor.nome_exibicao if p.professor else "o professor") ~ de(e.titulo), "Ler") %}Ler <span class="grifo">{{ p.mensagens_novas_do_professor|contagem("mensagem nova", "mensagens novas") }}</span> do professor{% endcall %}
   {% endif %}
-  {% if p.listas_a_fazer %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/editais/%d/listas" % e.id, "lista", (p.listas_a_fazer|length|contagem("lista de fixação", "listas de fixação")) ~ " a fazer" ~ (" (com tarefa)" if p.listas_a_fazer|selectattr("tarefa")|list else ""), e.titulo, "Fazer") }}
+  {% if p.listas_a_fazer %}{% set ns.itens = ns.itens + 1 %}{% set tarefas_l = p.listas_a_fazer|selectattr("tarefa")|list %}
+  {% call tarefa("/editais/%d/listas" % e.id, ((tarefas_l|length|contagem("é tarefa", "são tarefas") ~ " da correção: “" ~ (tarefas_l|map(attribute="titulo")|join("”, “")) ~ "”") if tarefas_l else "livres, no seu ritmo") ~ de(e.titulo), "Fazer") %}Fazer <span class="grifo">{{ p.listas_a_fazer|length|contagem("lista de fixação", "listas de fixação") }}</span>{% endcall %}
   {% endif %}
   {% if p.perguntas_a_responder %}{% set ns.itens = ns.itens + 1 %}
-  {{ pendencia("/revisoes", "pergunta", p.perguntas_a_responder|contagem("pergunta aberta", "perguntas abertas") ~ " a responder", e.titulo, "Responder") }}
+  {% call tarefa("/revisoes", "dos resumos do professor; vale nota na próxima correção" ~ de(e.titulo), "Responder") %}Responder <span class="grifo voce">{{ p.perguntas_a_responder|contagem("pergunta aberta", "perguntas abertas") }}</span>{% endcall %}
   {% endif %}
 {% endif %}{% endfor %}
+{% if ultima_correcao and ultima_correcao.lida_em and not ns.novas %}{% set ns.itens = ns.itens + 1 %}{% set uc = ultima_correcao %}
+  {% call tarefa("/revisoes/%d" % uc.id, "lida em " ~ (uc.lida_em|dt("%d/%m às %H:%M")), "Abrir", true) %}Ler a correção do ciclo {{ uc.ciclo.numero }}{% endcall %}
+{% endif %}
 {% endset %}
+
+<h2 class="primeiro">Para hoje</h2>
 {% if ns.itens %}
-<section class="cartao pendencias" aria-label="Para hoje">
-  <p class="titulo-cartao">Para hoje</p>
-  {{ pendencias }}
-</section>
+<ul class="tarefas" aria-label="Para hoje">{{ tarefas }}</ul>
+{% else %}
+<div class="tarefas tarefas-vazias">Nada pendente agora. Bom momento para uma sessão de estudo.</div>
 {% endif %}
 
-<div class="grade tres atalhos">
+{% set vencidas = contadores.get("/revisar", 0) %}
+<div class="atalhos">
   <a class="botao grande" href="/estudar">{{ icone("play") }} Estudar</a>
-  <a class="botao grande secundario" href="/revisar">Revisar erros</a>
+  <a class="botao grande secundario" href="/revisar">Revisar erros{% if vencidas %} <span class="num">{{ vencidas }}</span>{% endif %}</a>
   <a class="botao grande secundario" href="/simulados">Simulado</a>
 </div>
 
 <h2>Meus editais</h2>
-<div class="cartao">
-  {% if editais %}
-  <ul class="lista">
-    {% for e in editais %}
-    <li class="linha entre">
-      <div><a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a><br>
-        <span class="pequeno fraco">{{ filas[e.id].vencidas|contagem("revisão vencida", "revisões vencidas") }} · {{ filas[e.id].total }} na fila{% if not e.professor %} · sem professor{% endif %}
-          {% set p = pend.get(e.id) %}{% if p %}<br>Ciclo {{ p.ciclo_atual.numero }} fecha em {{ p.ciclo_atual.fim|dt("%d/%m") }}{% if p.ciclos_aguardando_correcao %} · {{ p.ciclos_aguardando_correcao|length|contagem("ciclo aguardando", "ciclos aguardando") }} correção{% endif %}{% endif %}</span></div>
-      <a class="botao secundario" href="/estudar?edital_id={{ e.id }}">Estudar</a>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="fraco">Você ainda não tem editais. <a href="/editais/novo">Crie um</a>, <a href="/editais/explorar">copie um existente</a> ou peça ao seu agente para incluir um edital.</p>
-  {% endif %}
-</div>
+{% if editais %}
+{% for e in editais %}
+<article class="edital-item">
+  <div class="edital-cab">
+    <div>
+      <a href="/editais/{{ e.id }}"><strong>{{ e.titulo }}</strong></a>
+      <p>{{ [e.banca, e.orgao]|select|join(" · ") }}{% if e.professor %}{% if e.banca or e.orgao %} · {% endif %}{{ e.professor.nome_exibicao }}{% else %} · sem professor{% endif %}</p>
+    </div>
+    <a class="botao secundario" href="/estudar?edital_id={{ e.id }}">Estudar</a>
+  </div>
+  <dl class="edital-numeros">
+    <div><dt>Revisões vencidas</dt><dd>{% if filas[e.id].vencidas %}<span class="grifo liso">{{ filas[e.id].vencidas }}</span>{% else %}0{% endif %}</dd></div>
+    <div><dt>Vencem em 7 dias</dt><dd>{{ filas[e.id].proximos_7_dias }}</dd></div>
+    <div><dt>Na fila</dt><dd>{{ filas[e.id].total }}</dd></div>
+  </dl>
+</article>
+{% endfor %}
+{% else %}
+<div class="cartao"><p class="fraco">Você ainda não tem editais. <a href="/editais/novo">Crie um</a>, <a href="/editais/explorar">copie um existente</a> ou peça ao seu agente para incluir um edital.</p></div>
+{% endif %}
+{% endblock %}
+
+{% block margem_rotulo %}O ciclo e a última correção{% endblock %}
+{% block margem %}
+{% for e in editais %}{% set p = pend.get(e.id) %}{% if p %}{% set f = p.ciclo_atual|andamento %}
+<section class="regua-ciclo">
+  <h3>Ciclo {{ p.ciclo_atual.numero }}{% if editais|length > 1 %} · <span class="fraco">{{ e.titulo }}</span>{% endif %}</h3>
+  <div class="regua" role="img" aria-label="Ciclo {{ (f * 100)|round|int }}% decorrido"><span class="feito" style="width: {{ (f * 100)|round|int }}%"></span><span class="hoje" style="left: {{ (f * 100)|round|int }}%"></span></div>
+  <div class="regua-datas"><span>{{ p.ciclo_atual.inicio|dt("%d/%m") }}</span><span>fecha {{ p.ciclo_atual.fim|dt("%d/%m, %H:%M") }}</span></div>
+  {% if p.ciclos_aguardando_correcao %}<p class="pequeno fraco">{{ p.ciclos_aguardando_correcao|length|contagem("ciclo aguardando", "ciclos aguardando") }} correção</p>{% endif %}
+</section>
+{% endif %}{% endfor %}
+{% if ultima_correcao %}{% set uc = ultima_correcao %}
+<section class="fala">
+  <h3>Ciclo {{ uc.ciclo.numero }} corrigido</h3>
+  <p class="pequeno fraco">{{ uc.ciclo.inicio|data }} a {{ uc.ciclo.fim|data }} · {{ uc.comentarios|length|contagem("comentário", "comentários") }}</p>
+  {% if uc.mensagem_geral_md %}<p class="voz-rotulo">{{ uc.professor.nome_exibicao }}</p><p>“{{ uc.mensagem_geral_md|previa(160)|replace('.…', '…') }}”</p>{% endif %}
+  <a href="/revisoes/{{ uc.id }}">Ler a correção</a>
+</section>
+{% endif %}
 {% endblock %}

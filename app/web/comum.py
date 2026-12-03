@@ -22,7 +22,7 @@ from app.markdown import previa, renderizar_bloco
 from app.services import config_global, contas
 from app.services.erros import ErroDominio, SemPermissao
 from app.services.questoes import descricao_origem
-from app.tempo import como_utc
+from app.tempo import agora, como_utc
 
 RAIZ = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(RAIZ / "templates"))
@@ -204,6 +204,27 @@ def contagem(n: int, um: str, varios: str) -> str:
     return f"{n} {plural(n, um, varios)}"
 
 
+def _filtro_andamento(ciclo: dict) -> float:
+    """Fração já decorrida de um ciclo (0 a 1), para a régua do ciclo no início."""
+    inicio, fim = como_utc(ciclo["inicio"]), como_utc(ciclo["fim"])
+    total = (fim - inicio).total_seconds()
+    return min(1.0, max(0.0, (agora() - inicio).total_seconds() / total)) if total > 0 else 1.0
+
+
+templates.env.filters["andamento"] = _filtro_andamento
+
+_DIAS = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
+_MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+
+
+@pass_context
+def _hoje_extenso(ctx) -> str:
+    """"Quinta-feira, 3 de dezembro", no fuso da instância."""
+    d = agora().astimezone(ZoneInfo(ctx.get("fuso", "America/Sao_Paulo")))
+    return f"{_DIAS[d.weekday()]}, {d.day} de {_MESES[d.month - 1]}"
+
+
+templates.env.globals["hoje_extenso"] = _hoje_extenso
 templates.env.filters["plural"] = plural
 templates.env.filters["contagem"] = contagem
 templates.env.filters["md"] = renderizar_bloco
@@ -216,6 +237,27 @@ templates.env.filters["data"] = _filtro_data
 templates.env.filters["pct"] = _filtro_pct
 templates.env.filters["num"] = _filtro_num
 templates.env.filters["tamanho"] = _filtro_tamanho
+
+
+def _contadores_aluno(db: Session, conta: Conta) -> dict[str, int]:
+    """Números do trilho de navegação do aluno (só leituras): revisões vencidas, listas a fazer,
+    correções não lidas e mensagens novas do professor."""
+    from sqlalchemy import select
+
+    from app.db.models import Ciclo, Correcao, Edital
+    from app.services import chat, listas, revisao
+
+    editais = list(db.scalars(select(Edital).where(Edital.aluno_id == conta.id, Edital.arquivado.is_(False))))
+    nao_lidas = db.scalars(
+        select(Correcao).join(Ciclo, Ciclo.id == Correcao.ciclo_id).join(Edital, Edital.id == Ciclo.edital_id)
+        .where(Edital.aluno_id == conta.id, Correcao.status == "publicada", Correcao.lida_em.is_(None))
+    ).all()
+    return {
+        "/revisar": sum(revisao.fila(db, conta.id, e)["vencidas"] for e in editais),
+        "/listas": sum(len(listas.a_fazer(db, conta, e)) for e in editais),
+        "/revisoes": len(nao_lidas),
+        "/conversas": sum(chat.novas_do_professor(db, e) for e in editais),
+    }
 
 
 def render(request: Request, nome: str, status_code: int = 200, **ctx: Any) -> HTMLResponse:
@@ -233,8 +275,14 @@ def render(request: Request, nome: str, status_code: int = 200, **ctx: Any) -> H
         "fuso": config_global.fuso(db) if db is not None else "America/Sao_Paulo",
         "flash": unquote(flash) if flash else None,
         "htmx": request.headers.get("hx-request") == "true",
+        "contadores": {},
         **ctx,
     }
+    if conta is not None and conta.papel == "aluno" and db is not None and not contexto["htmx"]:
+        try:
+            contexto["contadores"] = _contadores_aluno(db, conta)
+        except Exception:  # o trilho nunca derruba a página
+            contexto["contadores"] = {}
     resposta = templates.TemplateResponse(request, nome, contexto, status_code=status_code)
     if novo_csrf:
         resposta.set_cookie(COOKIE_CSRF, csrf, httponly=False, samesite="lax")
