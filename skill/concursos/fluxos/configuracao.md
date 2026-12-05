@@ -6,7 +6,7 @@
 2. O aluno precisa de uma conta de aluno e de um token de API: cria-se a conta em `<instancia>/cadastro` e o
    token aparece ao final do cadastro (ou em "Conta → Tokens de API").
 3. Oriente o registro da entrada MCP do aluno no cliente:
-   - Claude Code: `claude mcp add --transport http concursos-aluno <instancia>/mcp --header "Authorization: Bearer <token>"`
+   - Claude Code: `claude mcp add --transport http --scope user concursos-aluno <instancia>/mcp --header "Authorization: Bearer <token>"`
    - outros clientes: tipo *Streamable HTTP*, URL `<instancia>/mcp`, cabeçalho `Authorization: Bearer <token>`.
 4. Crie `~/.concursos/config.toml`:
 

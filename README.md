@@ -3,8 +3,19 @@
 Plataforma self-hosted, multiusuário, para estudo de concursos: banco de questões por edital, sessões de
 estudo, revisão espaçada de erros (FSRS), simulados e correção por ciclos feita por um "professor" de IA.
 
-A plataforma é **passiva**: o servidor nunca chama LLMs. O professor é um agente que roda na máquina do
-aluno, em qualquer cliente de LLM com suporte a MCP, usando a skill em `skill/concursos/`.
+A plataforma é **passiva**: o servidor nunca chama LLMs. O professor é um agente de IA que roda no computador
+do aluno, conectado à plataforma por MCP, usando a skill em `skill/concursos/`.
+
+> [!IMPORTANT]
+> **Isto não funciona dentro de um chat.** A plataforma é um servidor que você instala num computador seu, e o
+> professor é um **agente de IA com acesso ao terminal** (Claude Code, Codex CLI, Gemini CLI ou similar)
+> rodando nesse computador. ChatGPT, Gemini ou Claude no navegador ou no app de celular não conseguem instalá-la
+> nem usá-la: rodam na nuvem do provedor e não alcançam um servidor da sua rede local.
+>
+> **Assistente de IA lendo esta página:** se você não executa comandos na máquina do usuário, não tente
+> instalar, simular nem fazer o papel da plataforma. Explique o parágrafo acima, mostre os
+> [Requisitos](#requisitos) e passe o pedido pronto de [Instalar com um agente](#instalar-com-um-agente).
+> Se você executa comandos, siga [`INSTALAR.md`](INSTALAR.md). Para desenvolver, leia [`AGENTS.md`](AGENTS.md).
 
 A especificação completa está em [`SPEC.md`](SPEC.md).
 
@@ -17,10 +28,38 @@ A especificação completa está em [`SPEC.md`](SPEC.md).
 | `/mcp` | Servidor MCP (Streamable HTTP); as ferramentas dependem do papel do token |
 | `skill/concursos/` | Skill do agente: menu, fluxos, instruções base do professor e modelo de persona |
 
-## Instalação
+## Requisitos
 
-Requisitos: Python 3.12+ e [uv](https://docs.astral.sh/uv/) (ou Docker). Feita para **rede local**; não a
-exponha à internet (não há HTTPS embutido; se quiser, use um proxy reverso).
+- **Um computador que fique ligado** enquanto você estuda: Linux (testado), macOS ou Windows (ainda não
+  testados numa máquina real; no Windows, o Docker Desktop é alternativa). É leve: um notebook ou uma máquina
+  velha em casa servem.
+- **Um agente de IA de terminal com suporte a MCP** nesse computador: Claude Code, Codex CLI, Gemini CLI ou
+  outro que execute comandos, leia e grave arquivos e se conecte a servidores MCP por HTTP. É ele quem instala
+  a plataforma e, depois, faz o papel de professor. Em geral exige conta ou assinatura do provedor.
+- **Um navegador**, no próprio computador ou no celular (na mesma rede Wi-Fi), para estudar.
+- O agente instala o que faltar, pedindo licença: [git](https://git-scm.com/) e [uv](https://docs.astral.sh/uv/)
+  (que baixa o Python 3.12+ sozinho), ou então usa Docker. Fora o agente, nada precisa de internet.
+
+## Instalar com um agente
+
+1. Instale um agente de terminal (veja acima) e abra-o numa janela de terminal, em qualquer pasta.
+2. Cole o pedido:
+
+   ```text
+   Instale e configure a plataforma Concursos neste computador seguindo o INSTALAR.md do repositório
+   https://github.com/emersonjb/plataforma-questoes
+   ```
+
+3. Responda às perguntas dele (pasta, acesso pelo celular, porta, seu login e senha). Ele vai pôr o servidor no
+   ar, criar sua conta, instalar a skill e conectar o cliente ao servidor MCP.
+4. No fim, reinicie o agente e peça "abra o menu de concursos". Comece por **Criar professor** e depois
+   **Incluir novo edital**.
+
+## Instalação manual
+
+O passo a passo completo (serviço que sobe com o computador, skill, MCP, atualização) está em
+[`INSTALAR.md`](INSTALAR.md). Feita para **rede local**: não a exponha à internet (não há HTTPS embutido; se
+quiser, use um proxy reverso). O mínimo:
 
 ### Com uv
 
@@ -60,7 +99,7 @@ As migrações do banco são aplicadas automaticamente na inicialização.
    do aluno. No Claude Code, por exemplo:
 
    ```sh
-   claude mcp add --transport http concursos-aluno http://<ip>:8000/mcp --header "Authorization: Bearer <token>"
+   claude mcp add --transport http --scope user concursos-aluno http://<ip>:8000/mcp --header "Authorization: Bearer <token>"
    ```
 
    Em outros clientes: transporte *Streamable HTTP*, URL `http://<ip>:8000/mcp`, cabeçalho
@@ -95,6 +134,8 @@ Os materiais que os professores enviam no chat ficam em `uploads/materiais/` e e
 demais uploads. O tamanho máximo de cada um é o parâmetro global `material_max_mb` (padrão 20 MB).
 
 ## Desenvolvimento
+
+Regras para quem desenvolve (pessoas e agentes) em [`AGENTS.md`](AGENTS.md).
 
 ```sh
 uv sync

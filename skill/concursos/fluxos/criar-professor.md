@@ -16,7 +16,7 @@
    ```
 
 5. **Oriente o aluno a registrar a entrada MCP** no cliente dele, com o token do passo 3:
-   - Claude Code: `claude mcp add --transport http concursos-prof-<slug> <instancia>/mcp --header "Authorization: Bearer <token>"`
+   - Claude Code: `claude mcp add --transport http --scope user concursos-prof-<slug> <instancia>/mcp --header "Authorization: Bearer <token>"`
    - outros clientes (configuração manual): tipo *Streamable HTTP*, URL `<instancia>/mcp`, cabeçalho
      `Authorization: Bearer <token>`.
    Não grave o token em nenhum arquivo desta pasta. Depois de registrar, pode ser preciso reiniciar o cliente.

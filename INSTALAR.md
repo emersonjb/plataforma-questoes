@@ -1,0 +1,327 @@
+# Instalação por um agente de IA
+
+Este arquivo é para **agentes de IA que executam comandos** na máquina do usuário (Claude Code, Codex CLI,
+Gemini CLI e similares). Siga os passos na ordem. Converse com o usuário em pt-BR (ou na língua dele).
+
+> **Sem terminal?** Se você não consegue executar comandos na máquina do usuário (ChatGPT, Gemini ou Claude
+> no navegador ou no app de celular), **pare aqui**. Não tente instalar, simular nem fazer o papel da
+> plataforma. Explique ao usuário que ele precisa de um agente de terminal com suporte a MCP rodando no
+> computador onde a plataforma vai ficar, e passe a ele a seção "Requisitos" e o pedido pronto de
+> "Instalar com um agente" do [`README.md`](README.md).
+
+## O que você vai montar
+
+- Um **servidor** (Python, FastAPI, SQLite) que fica no ar no computador do usuário. Ele serve a interface web
+  (onde o aluno estuda, no computador ou no celular), a API REST e um servidor **MCP** em `/mcp`.
+- A **skill** `skill/concursos/`, instalada no seu cliente: é com ela que você (ou outro agente) faz o papel de
+  professor depois. A plataforma nunca chama IA: todo o trabalho de IA é do agente.
+- A conta do **aluno**, a entrada MCP `concursos-aluno` no seu cliente e o arquivo `~/.concursos/config.toml`.
+
+As contas de professor e os editais **não** fazem parte da instalação: são criados depois, pela skill
+(fluxos "Criar professor" e "Incluir novo edital").
+
+## Regras
+
+- **Peça licença** antes de instalar software no sistema (git, uv, Docker), de criar serviços que sobem com o
+  computador e de mexer em firewall.
+- **Nunca grave tokens** em arquivos do repositório, da skill ou em `~/.concursos/`. Eles só vão para a
+  configuração MCP do cliente. Senhas, nem lá: mostre ao usuário uma vez e pronto.
+- **Nunca exponha a instância à internet** (redirecionamento de porta, túnel, IP público). Ela foi feita para
+  rede local e não tem HTTPS.
+- **Nunca apague nem sobrescreva** um diretório de dados (`dados/`), `~/.concursos/` ou uma skill instalada
+  sem confirmação explícita.
+- Se um passo falhar, leia o erro, tente corrigir uma vez e, se não der, relate ao usuário com a saída.
+
+## Passo 0 — Já existe uma instalação?
+
+Confira antes de começar:
+
+- `~/.concursos/config.toml` existe? Se sim, há uma instalação; a linha `instancia = "..."` diz onde.
+- Algo responde em `http://127.0.0.1:8000/entrar` (`curl -s -o /dev/null -w '%{http_code}' ...`)?
+- Você já está dentro de um clone deste repositório (existe `app/main.py` e `skill/concursos/SKILL.md`)?
+
+Se houver instalação, pergunte se o usuário quer **atualizá-la** (vá para "Atualizar", no fim) ou fazer outra
+separada (outra pasta, outra porta, outro diretório de dados).
+
+## Passo 1 — Perguntas (faça todas de uma vez)
+
+1. **Pasta** do repositório. Padrão: `~/plataforma-questoes`.
+2. **Acesso pelo celular** ou por outro computador da rede? Se sim, o servidor escuta em todas as interfaces
+   (`CONCURSOS_HOST=0.0.0.0`, o padrão). Se não, só no próprio computador (`CONCURSOS_HOST=127.0.0.1`).
+3. **Porta.** Padrão: `8000`.
+4. **Conta do aluno:** login (3 a 64 caracteres: minúsculas, dígitos, `.`, `-`, `_`; começa com letra ou
+   dígito), nome de exibição e senha (mínimo 8 caracteres). O aluno também pode preferir criar a conta ele
+   mesmo no navegador; nesse caso, peça o token que aparece ao final do cadastro.
+5. **Manter no ar** como serviço que sobe com o computador (recomendado) ou ligar à mão quando for estudar?
+
+Daqui em diante, `<repo>` é a pasta absoluta do repositório, `<dados>` é `<repo>/dados`, `<porta>` é a porta e
+`<url>` é `http://127.0.0.1:<porta>`.
+
+## Passo 2 — Pré-requisitos
+
+- **git**: `git --version`.
+- **uv**: `uv --version`. Se faltar, peça licença e instale pelo instalador oficial
+  (Linux e macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`; Windows:
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`; veja
+  <https://docs.astral.sh/uv/>). Não é preciso instalar Python à parte: o uv baixa um Python 3.12+ se o sistema
+  não tiver.
+- **Sistema:** testado em Linux. macOS e Windows nativo devem funcionar, mas não foram testados numa máquina
+  real (os testes automáticos passam simulando o Windows sem banco de fusos horários). No Windows, veja as notas
+  abaixo; Docker Desktop é a alternativa (veja "Alternativa: Docker").
+
+### Notas para Windows
+
+Os comandos deste arquivo estão em sintaxe de shell Unix. No PowerShell:
+
+- Git, se faltar: `winget install --id Git.Git -e`.
+- Variáveis de ambiente: em vez de `VAR=valor comando`, rode antes `$env:VAR = "valor"` (vale para a sessão do
+  terminal). Rodando de dentro de `<repo>` com os padrões (dados em `<repo>\dados`, porta 8000), nem é preciso.
+- Python do ambiente: `<repo>\.venv\Scripts\python.exe` (no lugar de `<repo>/.venv/bin/python`).
+- `~` é a pasta do usuário (`$HOME`): `~/.concursos` vira `$HOME\.concursos`; `~/.claude/skills` vira
+  `$HOME\.claude\skills`.
+- Use `curl.exe`, não `curl` (no Windows PowerShell 5, `curl` é outro comando).
+
+Se o seu cliente roda comandos no Git Bash (o Claude Code no Windows, por exemplo), a sintaxe Unix funciona, mas
+o Python do ambiente continua em `.venv/Scripts/python.exe`.
+
+**WSL2** também funciona (siga como Linux), mas o acesso pelo celular exige o modo de rede espelhado do WSL
+(`networkingMode=mirrored`) e o WSL precisa estar ligado. Prefira o Windows nativo ou o Docker Desktop.
+
+## Passo 3 — Código e dependências
+
+```sh
+git clone https://github.com/emersonjb/plataforma-questoes.git <repo>   # pule se já estiver no clone
+cd <repo>
+uv sync --frozen --no-dev
+```
+
+## Passo 4 — Administrador
+
+Gere uma senha e crie o admin. O admin só serve para gerenciar contas e parâmetros na web; o aluno não precisa
+dele no dia a dia.
+
+```sh
+uv run python -c "import secrets; print(secrets.token_urlsafe(12))"
+CONCURSOS_DATA_DIR=<dados> uv run python -m app.cli criar-admin admin --senha '<senha-gerada>'
+```
+
+O comando cria o banco e aplica as migrações. Anote a senha para o relatório final.
+
+## Passo 5 — Pôr o servidor no ar
+
+Antes, confira que a porta está livre (o `curl` do passo 0 não pode responder nessa porta).
+
+### Linux, como serviço (recomendado)
+
+Crie `~/.config/systemd/user/concursos.service`, com caminhos absolutos:
+
+```ini
+[Unit]
+Description=Concursos (plataforma de estudos)
+
+[Service]
+WorkingDirectory=<repo>
+Environment=CONCURSOS_DATA_DIR=<dados>
+Environment=CONCURSOS_HOST=0.0.0.0
+Environment=CONCURSOS_PORT=<porta>
+ExecStart=<repo>/.venv/bin/python -m app.main
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+(Use `CONCURSOS_HOST=127.0.0.1` se o usuário não quiser acesso pela rede.)
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now concursos.service
+```
+
+Para o serviço subir no boot mesmo sem o usuário entrar na sessão, ofereça `loginctl enable-linger $USER`
+(pode pedir senha de administrador do sistema). Logs: `journalctl --user -u concursos -f`.
+
+### macOS, como serviço (não testado)
+
+Crie `~/Library/LaunchAgents/local.concursos.plist` com `ProgramArguments` = `<repo>/.venv/bin/python`, `-m`,
+`app.main`; `WorkingDirectory` = `<repo>`; `EnvironmentVariables` com `CONCURSOS_DATA_DIR`, `CONCURSOS_HOST` e
+`CONCURSOS_PORT`; `RunAtLoad` e `KeepAlive` verdadeiros; `StandardOutPath` e `StandardErrorPath` =
+`<dados>/servidor.log`. Carregue com `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.concursos.plist`.
+
+### Windows, subindo com o login (não testado em Windows real)
+
+Crie `<dados>\iniciar.cmd` (só ASCII no arquivo):
+
+```bat
+@echo off
+title Concursos - servidor (fechar esta janela desliga a plataforma)
+cd /d "<repo>"
+set CONCURSOS_DATA_DIR=<dados>
+set CONCURSOS_HOST=0.0.0.0
+set CONCURSOS_PORT=<porta>
+".venv\Scripts\python.exe" -m app.main >> "<dados>\servidor.log" 2>&1
+```
+
+Ponha um atalho minimizado na pasta Inicializar do usuário e ligue agora:
+
+```powershell
+$atalho = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\Concursos.lnk")
+$atalho.TargetPath = "<dados>\iniciar.cmd"
+$atalho.WorkingDirectory = "<repo>"
+$atalho.WindowStyle = 7
+$atalho.Save()
+Start-Process "<dados>\iniciar.cmd" -WindowStyle Minimized
+```
+
+O servidor fica numa janela minimizada chamada "Concursos"; fechá-la desliga a plataforma, e ela volta no
+próximo login. Com `CONCURSOS_HOST=0.0.0.0`, o Firewall do Windows pode perguntar se libera o Python: oriente o
+usuário a liberar **só em redes privadas**. Para o celular alcançar o servidor, a rede Wi-Fi precisa estar
+marcada como privada no Windows. Log: `<dados>\servidor.log`.
+
+### À mão (Linux e macOS, não sobrevive a reinício)
+
+```sh
+cd <repo>
+CONCURSOS_DATA_DIR=<dados> CONCURSOS_PORT=<porta> nohup .venv/bin/python -m app.main >> <dados>/servidor.log 2>&1 &
+```
+
+Para parar: `kill -TERM <pid>` do processo `python -m app.main` **cujo diretório é `<repo>`** (pode haver outras
+instâncias na máquina; não mate pelo nome).
+
+### Conferir
+
+Espere alguns segundos e confira `200` em:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' <url>/entrar
+```
+
+## Passo 6 — Conta do aluno
+
+Pela API (o cadastro já vem aberto numa instalação nova). Para não brigar com aspas e acentos em nenhum shell,
+salve este script num arquivo temporário, preencha os valores e rode com `uv run python <arquivo>` de dentro de
+`<repo>`:
+
+```python
+import json, urllib.request
+
+URL = "<url>"
+dados = {"papel": "aluno", "login": "<login>", "nome_exibicao": "<nome>", "senha": "<senha>"}
+req = urllib.request.Request(URL + "/api/v1/cadastro", data=json.dumps(dados).encode(),
+                             headers={"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(req)))
+```
+
+Apague o arquivo depois (ele tem a senha). A resposta traz `"token": "cq_..."`. **O token aparece uma única vez**: guarde-o só na memória da conversa até o
+passo 8. Se perder, o aluno gera outro na web, em "Conta → Tokens de API".
+
+## Passo 7 — Instalar a skill
+
+A skill é a pasta `<repo>/skill/concursos` inteira (`SKILL.md`, `fluxos/`, instruções e modelo de persona).
+Instale **uma cópia** na pasta de skills de usuário do seu cliente:
+
+| Cliente | Como |
+|---|---|
+| Claude Code | `cp -r <repo>/skill/concursos ~/.claude/skills/` (Windows: `Copy-Item -Recurse <repo>\skill\concursos $HOME\.claude\skills\`) |
+| Gemini CLI | `gemini skills install <repo>/skill/concursos --scope user` |
+| Codex CLI | copie para a pasta de skills de usuário do Codex (`~/.codex/skills/` ou `~/.agents/skills/`, conforme a versão; confira a documentação) |
+| Outro com suporte a skills (`SKILL.md`) | copie para a pasta de skills de usuário dele |
+| Sem suporte a skills | não copie; no relatório, diga ao usuário para começar as sessões de estudo pedindo "leia `<repo>/skill/concursos/SKILL.md` e siga" |
+
+Se já existir uma skill `concursos` instalada, compare (`diff -r`) e pergunte antes de substituir.
+
+## Passo 8 — Registrar o servidor MCP do aluno
+
+Uma entrada chamada `concursos-aluno`, transporte **Streamable HTTP**, URL `<url>/mcp`, cabeçalho
+`Authorization: Bearer <token>`. Registre no **escopo de usuário**, para ela valer em qualquer pasta, e não só
+na do repositório:
+
+| Cliente | Como |
+|---|---|
+| Claude Code | `claude mcp add --transport http --scope user concursos-aluno <url>/mcp --header "Authorization: Bearer <token>"` |
+| Gemini CLI | `gemini mcp add --scope user --transport http concursos-aluno <url>/mcp -H "Authorization: Bearer <token>"` |
+| Codex CLI | em `~/.codex/config.toml`, uma seção `[mcp_servers.concursos-aluno]` com `url = "<url>/mcp"` e o cabeçalho (`http_headers` ou `bearer_token_env_var`, conforme a versão; confira `codex mcp add --help`) |
+| Outro | o mecanismo de servidores MCP remotos do cliente, com os dados acima |
+
+Se não souber o comando exato do seu cliente, consulte a ajuda dele (`<cliente> mcp --help`) em vez de adivinhar.
+Na dúvida, mostre ao usuário a URL e o cabeçalho para ele registrar.
+
+## Passo 9 — `~/.concursos/config.toml`
+
+Se não existir, crie (sem token):
+
+```toml
+instancia = "http://<ip-ou-127.0.0.1>:<porta>"
+servidor_mcp_aluno = "concursos-aluno"
+```
+
+Use o IP da rede local (Linux: `hostname -I`; macOS: `ipconfig getifaddr en0`; Windows: `ipconfig`, linha
+"Endereço IPv4" do adaptador Wi-Fi ou Ethernet) se o acesso pela rede foi
+escolhido, ou `127.0.0.1` se não. Se o arquivo já existir, não sobrescreva: mostre a diferença e pergunte.
+
+## Passo 10 — Verificar o MCP
+
+Seu próprio cliente normalmente só enxerga uma entrada MCP nova depois de reiniciado. Verifique o servidor
+direto, com o token: salve o script num arquivo temporário e rode `uv run python <arquivo> <url> <token>` de
+dentro de `<repo>`.
+
+```python
+import json, sys, urllib.request
+
+URL, TOKEN = sys.argv[1], sys.argv[2]
+
+def chamar(corpo):
+    req = urllib.request.Request(URL + "/mcp", data=json.dumps(corpo).encode(), headers={
+        "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream"})
+    return urllib.request.urlopen(req).read().decode()
+
+chamar({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18",
+       "capabilities": {}, "clientInfo": {"name": "instalador", "version": "0"}}})
+chamar({"jsonrpc": "2.0", "method": "notifications/initialized"})
+print(chamar({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "status", "arguments": {}}}))
+```
+
+A saída deve trazer `"papel":"aluno"` e o login criado. `HTTP Error 401` = token errado.
+
+## Passo 11 — Relatório ao usuário
+
+Em poucas linhas:
+
+- Endereço para estudar: `<url>` e, se houver acesso pela rede, `http://<ip>:<porta>` (no celular, na mesma
+  rede Wi-Fi). Se o firewall do sistema estiver ativo (`ufw`, `firewalld`), avise que pode ser preciso liberar a
+  porta; não mexa nele sem licença.
+- Login do aluno; login `admin` e a senha gerada (para guardar num gerenciador de senhas).
+- Como ligar, desligar e ver o log (o serviço criado, a janela minimizada no Windows, ou o comando à mão).
+- **Próximos passos:** reiniciar o cliente de IA (no Claude Code, basta `/mcp` ou abrir uma sessão nova) e
+  pedir "abra o menu de concursos". Pela skill: **Criar professor** (cria a conta do professor, a persona e a
+  segunda entrada MCP) e depois **Incluir novo edital**.
+
+## Alternativa: Docker
+
+Se o usuário preferir Docker (no Windows, Docker Desktop):
+
+```sh
+cd <repo>
+CONCURSOS_ADMIN_LOGIN=admin CONCURSOS_ADMIN_SENHA='<senha-gerada>' docker compose up -d --build
+```
+
+O contêiner reinicia sozinho (`restart: unless-stopped`), escuta na porta 8000 e guarda os dados em `<repo>/dados`.
+Para outra porta, ajuste `ports` em `docker-compose.yml`. Os passos 6 a 11 são iguais. Comandos de operação:
+`docker compose exec concursos uv run python -m app.cli <comando>`.
+
+## Atualizar uma instalação existente
+
+1. Backup, com o servidor no ar:
+   `mkdir -p <dados>/backups && CONCURSOS_DATA_DIR=<dados> uv run python -m app.cli backup <dados>/backups/antes-de-atualizar-$(date +%Y%m%d-%H%M%S).tar.gz`.
+2. Antes de puxar o código, compare a skill instalada com a do repositório (`diff -r`). Se forem diferentes, o
+   usuário pode tê-la editado: pergunte antes de substituir no passo 5.
+3. Pare o servidor (`systemctl --user stop concursos`; no Windows, feche a janela "Concursos"; à mão,
+   `kill -TERM` no processo certo).
+4. `git pull --ff-only && uv sync --frozen --no-dev`.
+5. Religue e confira `200` em `<url>/entrar`. As migrações do banco rodam sozinhas na subida, com cópia
+   automática do banco antes; se a subida falhar, mostre o log ao usuário e não tente "consertar" o banco.
+6. Copie a skill de novo (passo 7). Se a atualização trouxe ferramentas MCP novas, o cliente precisa reconectar
+   (reiniciar ou `/mcp`) para enxergá-las.
+
+`~/.concursos/` (configuração e personas dos professores) não é tocado por atualizações.
