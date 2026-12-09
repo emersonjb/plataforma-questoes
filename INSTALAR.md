@@ -1,13 +1,17 @@
 # Instalação por um agente de IA
 
-Este arquivo é para **agentes de IA que executam comandos** na máquina do usuário (Claude Code, Codex CLI,
-Gemini CLI e similares). Siga os passos na ordem. Converse com o usuário em pt-BR (ou na língua dele).
+Este arquivo é para **agentes de IA que executam comandos** na máquina do usuário: Claude Code (no terminal ou
+no app Claude para computador, aba Code), Codex (CLI ou app), Gemini CLI e similares. Siga os passos na ordem.
+Converse com o usuário em pt-BR (ou na língua dele). Ele pode não ter familiaridade com terminal: explique em
+linguagem simples o que cada comando faz antes de pedir autorização, e não peça que ele digite comandos se
+você mesmo pode executá-los.
 
-> **Sem terminal?** Se você não consegue executar comandos na máquina do usuário (ChatGPT, Gemini ou Claude
-> no navegador ou no app de celular), **pare aqui**. Não tente instalar, simular nem fazer o papel da
-> plataforma. Explique ao usuário que ele precisa de um agente de terminal com suporte a MCP rodando no
-> computador onde a plataforma vai ficar, e passe a ele a seção "Requisitos" e o pedido pronto de
-> "Instalar com um agente" do [`README.md`](README.md).
+> **Não executa comandos?** Se você não consegue executar comandos na máquina do usuário (a conversa comum do
+> ChatGPT, do Gemini ou do Claude, no navegador, no celular ou no app), **pare aqui**. Não tente instalar,
+> simular nem fazer o papel da plataforma. Explique ao usuário que ele precisa de um agente que trabalhe no
+> computador onde a plataforma vai ficar; o mais simples, sem terminal, é o app Claude para computador na aba
+> **Code** ou o app do Codex. Passe a ele a seção "Requisitos" e o pedido pronto de "Instalar com um agente"
+> do [`README.md`](README.md).
 
 ## O que você vai montar
 
@@ -222,9 +226,9 @@ Instale **uma cópia** na pasta de skills de usuário do seu cliente:
 
 | Cliente | Como |
 |---|---|
-| Claude Code | `cp -r <repo>/skill/concursos ~/.claude/skills/` (Windows: `Copy-Item -Recurse <repo>\skill\concursos $HOME\.claude\skills\`) |
+| Claude Code (terminal ou app Claude, aba Code) | `cp -r <repo>/skill/concursos ~/.claude/skills/` (Windows: `Copy-Item -Recurse <repo>\skill\concursos $HOME\.claude\skills\`) |
 | Gemini CLI | `gemini skills install <repo>/skill/concursos --scope user` |
-| Codex CLI | copie para a pasta de skills de usuário do Codex (`~/.codex/skills/` ou `~/.agents/skills/`, conforme a versão; confira a documentação) |
+| Codex (CLI ou app) | copie para a pasta de skills de usuário do Codex (`~/.codex/skills/` ou `~/.agents/skills/`, conforme a versão; confira a documentação) |
 | Outro com suporte a skills (`SKILL.md`) | copie para a pasta de skills de usuário dele |
 | Sem suporte a skills | não copie; no relatório, diga ao usuário para começar as sessões de estudo pedindo "leia `<repo>/skill/concursos/SKILL.md` e siga" |
 
@@ -238,9 +242,9 @@ na do repositório:
 
 | Cliente | Como |
 |---|---|
-| Claude Code | `claude mcp add --transport http --scope user concursos-aluno <url>/mcp --header "Authorization: Bearer <token>"` |
+| Claude Code (terminal ou app Claude, aba Code) | `claude mcp add --transport http --scope user concursos-aluno <url>/mcp --header "Authorization: Bearer <token>"`. Se o comando `claude` não estiver disponível (comum no app), acrescente a entrada em `mcpServers`, no nível de cima de `~/.claude.json`: `"concursos-aluno": {"type": "http", "url": "<url>/mcp", "headers": {"Authorization": "Bearer <token>"}}`. Faça uma cópia do arquivo antes e preserve o resto dele |
 | Gemini CLI | `gemini mcp add --scope user --transport http concursos-aluno <url>/mcp -H "Authorization: Bearer <token>"` |
-| Codex CLI | em `~/.codex/config.toml`, uma seção `[mcp_servers.concursos-aluno]` com `url = "<url>/mcp"` e o cabeçalho (`http_headers` ou `bearer_token_env_var`, conforme a versão; confira `codex mcp add --help`) |
+| Codex (CLI ou app) | em `~/.codex/config.toml`, uma seção `[mcp_servers.concursos-aluno]` com `url = "<url>/mcp"` e o cabeçalho (`http_headers` ou `bearer_token_env_var`, conforme a versão; confira `codex mcp add --help`) |
 | Outro | o mecanismo de servidores MCP remotos do cliente, com os dados acima |
 
 Se não souber o comando exato do seu cliente, consulte a ajuda dele (`<cliente> mcp --help`) em vez de adivinhar.
@@ -293,9 +297,10 @@ Em poucas linhas:
   porta; não mexa nele sem licença.
 - Login do aluno; login `admin` e a senha gerada (para guardar num gerenciador de senhas).
 - Como ligar, desligar e ver o log (o serviço criado, a janela minimizada no Windows, ou o comando à mão).
-- **Próximos passos:** reiniciar o cliente de IA (no Claude Code, basta `/mcp` ou abrir uma sessão nova) e
-  pedir "abra o menu de concursos". Pela skill: **Criar professor** (cria a conta do professor, a persona e a
-  segunda entrada MCP) e depois **Incluir novo edital**.
+- **Próximos passos:** abrir uma sessão nova do agente (no Claude Code do terminal, `/mcp` também serve; nos
+  apps, uma sessão nova, ou reiniciar o app se a entrada não aparecer) e pedir "abra o menu de concursos".
+  Pela skill: **Criar professor** (cria a conta do professor, a persona e a segunda entrada MCP) e depois
+  **Incluir novo edital**.
 
 ## Alternativa: Docker
 

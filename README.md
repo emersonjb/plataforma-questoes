@@ -7,10 +7,12 @@ A plataforma é **passiva**: o servidor nunca chama LLMs. O professor é um agen
 do aluno, conectado à plataforma por MCP, usando a skill em `skill/concursos/`.
 
 > [!IMPORTANT]
-> **Isto não funciona dentro de um chat.** A plataforma é um servidor que você instala num computador seu, e o
-> professor é um **agente de IA com acesso ao terminal** (Claude Code, Codex CLI, Gemini CLI ou similar)
-> rodando nesse computador. ChatGPT, Gemini ou Claude no navegador ou no app de celular não conseguem instalá-la
-> nem usá-la: rodam na nuvem do provedor e não alcançam um servidor da sua rede local.
+> **Isto não funciona num chat comum.** A plataforma é um servidor que você instala num computador seu, e o
+> professor é um **agente de IA que trabalha nesse computador**: executa comandos, lê e grava arquivos e se
+> conecta à plataforma. Não precisa de terminal: o app **Claude** para computador (aba **Code**) e o app do
+> **Codex** fazem tudo pela janela do app. A conversa comum do ChatGPT, do Gemini ou do Claude, no navegador, no
+> celular ou no app, não consegue instalá-la nem usá-la: roda na nuvem do provedor e não alcança um servidor da
+> sua rede local.
 >
 > **Assistente de IA lendo esta página:** se você não executa comandos na máquina do usuário, não tente
 > instalar, simular nem fazer o papel da plataforma. Explique o parágrafo acima, mostre os
@@ -33,16 +35,22 @@ A especificação completa está em [`SPEC.md`](SPEC.md).
 - **Um computador que fique ligado** enquanto você estuda: Linux (testado), macOS ou Windows (ainda não
   testados numa máquina real; no Windows, o Docker Desktop é alternativa). É leve: um notebook ou uma máquina
   velha em casa servem.
-- **Um agente de IA de terminal com suporte a MCP** nesse computador: Claude Code, Codex CLI, Gemini CLI ou
-  outro que execute comandos, leia e grave arquivos e se conecte a servidores MCP por HTTP. É ele quem instala
-  a plataforma e, depois, faz o papel de professor. Em geral exige conta ou assinatura do provedor.
+- **Um agente de IA** nesse computador, que execute comandos, leia e grave arquivos e se conecte a servidores
+  MCP. É ele quem instala a plataforma e, depois, faz o papel de professor. Em geral exige conta ou assinatura
+  do provedor. O caminho mais simples, sem terminal:
+  - o app **Claude** para computador ([claude.ai/download](https://claude.ai/download)), na aba **Code** (é o
+    Claude Code dentro do app);
+  - ou o app do **Codex**, da OpenAI.
+
+  Quem já usa terminal pode usar o Claude Code, o Codex CLI, o Gemini CLI ou outro agente equivalente.
 - **Um navegador**, no próprio computador ou no celular (na mesma rede Wi-Fi), para estudar.
 - O agente instala o que faltar, pedindo licença: [git](https://git-scm.com/) e [uv](https://docs.astral.sh/uv/)
   (que baixa o Python 3.12+ sozinho), ou então usa Docker. Fora o agente, nada precisa de internet.
 
 ## Instalar com um agente
 
-1. Instale um agente de terminal (veja acima) e abra-o numa janela de terminal, em qualquer pasta.
+1. Instale um agente (veja acima) e abra uma sessão nova. No app Claude, use a aba **Code**; se ele pedir uma
+   pasta, escolha qualquer uma (a pasta pessoal serve). No terminal, abra o agente em qualquer pasta.
 2. Cole o pedido:
 
    ```text
@@ -50,9 +58,11 @@ A especificação completa está em [`SPEC.md`](SPEC.md).
    https://github.com/emersonjb/plataforma-questoes
    ```
 
-3. Responda às perguntas dele (pasta, acesso pelo celular, porta, seu login e senha). Ele vai pôr o servidor no
-   ar, criar sua conta, instalar a skill e conectar o cliente ao servidor MCP.
-4. No fim, reinicie o agente e peça "abra o menu de concursos". Comece por **Criar professor** e depois
+3. Responda às perguntas dele (pasta, acesso pelo celular, porta, seu login e senha) e autorize os comandos que
+   ele pedir para rodar. Ele vai pôr o servidor no ar, criar sua conta, instalar a skill e conectar o agente ao
+   servidor MCP.
+4. No fim, abra uma sessão nova do agente e peça "abra o menu de concursos". É nessa mesma ferramenta (o app ou
+   o terminal) que você vai conversar com o professor daqui em diante. Comece por **Criar professor** e depois
    **Incluir novo edital**.
 
 ## Instalação manual

@@ -12,9 +12,11 @@ skill em `skill/concursos/`. Produto e interface: somente pt-BR.
   isso é trabalho da skill: leia `skill/concursos/SKILL.md` e siga. Se o servidor MCP `concursos-aluno` não
   estiver disponível no seu cliente, a instalação não foi feita ou não terminou: veja `INSTALAR.md`.
 - **Desenvolver** (mudar código, interface, banco) → regras abaixo.
-- **Você não executa comandos** (chat web ou app) → não dá para instalar nem usar a plataforma daqui. Explique
-  ao usuário que é preciso um agente de terminal com suporte a MCP no computador onde ela vai rodar e indique
-  as seções "Requisitos" e "Instalar com um agente" do [`README.md`](README.md).
+- **Você não executa comandos** (a conversa comum de um chat, na web, no celular ou no app) → não dá para
+  instalar nem usar a plataforma daqui. Explique ao usuário que é preciso um agente que trabalhe no computador
+  onde ela vai rodar (executar comandos, ler e gravar arquivos, conectar-se a MCP). Não precisa de terminal: o
+  mais simples é o app Claude para computador, na aba Code, ou o app do Codex. Indique as seções "Requisitos" e
+  "Instalar com um agente" do [`README.md`](README.md).
 
 ## Desenvolvimento
 
