@@ -65,6 +65,22 @@ A especificação completa está em [`SPEC.md`](SPEC.md).
    o terminal) que você vai conversar com o professor daqui em diante. Comece por **Criar professor** e depois
    **Incluir novo edital**.
 
+## Atualizar
+
+A plataforma não se atualiza sozinha. Para trazer as novidades do repositório, abra uma sessão do mesmo agente
+que você usa para estudar (no app Claude, a aba **Code**) e cole:
+
+```text
+Atualize a plataforma Concursos instalada neste computador seguindo a seção "Atualizar uma instalação
+existente" do INSTALAR.md do repositório https://github.com/emersonjb/plataforma-questoes
+```
+
+O agente mostra o que mudou e pede sua confirmação. Depois faz uma cópia de segurança, desliga o servidor por
+cerca de um minuto, atualiza o código e o religa. O banco é ajustado sozinho na subida, com outra cópia automática
+antes. Seus dados, professores, personas e tokens continuam como estavam. No fim, abra uma sessão nova do
+agente para ele enxergar as novidades. Para saber se há novidades, veja os commits recentes no GitHub ou
+simplesmente peça a atualização: se não houver nada novo, o agente avisa e para.
+
 ## Instalação manual
 
 O passo a passo completo (serviço que sobe com o computador, skill, MCP, atualização) está em
@@ -135,7 +151,8 @@ uv run python -m app.cli recalcular                   # refaz resultados, simula
 Com Docker, prefixe com `docker compose exec concursos` (ou `docker compose run --rm concursos` para
 `restaurar`, com o serviço parado). Use sempre o mesmo `CONCURSOS_DATA_DIR` do servidor.
 
-**Atualizações:** as migrações do banco rodam sozinhas quando o servidor sobe. Antes de aplicar uma migração
+**Atualizações** (o passo a passo está em [Atualizar](#atualizar) e no [`INSTALAR.md`](INSTALAR.md)): as
+migrações do banco rodam sozinhas quando o servidor sobe. Antes de aplicar uma migração
 pendente, o servidor copia o banco para `<CONCURSOS_DATA_DIR>/backups/antes-de-<revisão>-<data>.db`; se a cópia
 falhar, a migração não é aplicada e o servidor não sobe. As cópias não são apagadas sozinhas. Mesmo assim, faça
 um `backup` antes de atualizar.

@@ -317,16 +317,40 @@ Para outra porta, ajuste `ports` em `docker-compose.yml`. Os passos 6 a 11 são 
 
 ## Atualizar uma instalação existente
 
-1. Backup, com o servidor no ar:
-   `mkdir -p <dados>/backups && CONCURSOS_DATA_DIR=<dados> uv run python -m app.cli backup <dados>/backups/antes-de-atualizar-$(date +%Y%m%d-%H%M%S).tar.gz`.
-2. Antes de puxar o código, compare a skill instalada com a do repositório (`diff -r`). Se forem diferentes, o
-   usuário pode tê-la editado: pergunte antes de substituir no passo 5.
-3. Pare o servidor (`systemctl --user stop concursos`; no Windows, feche a janela "Concursos"; à mão,
-   `kill -TERM` no processo certo).
-4. `git pull --ff-only && uv sync --frozen --no-dev`.
-5. Religue e confira `200` em `<url>/entrar`. As migrações do banco rodam sozinhas na subida, com cópia
-   automática do banco antes; se a subida falhar, mostre o log ao usuário e não tente "consertar" o banco.
-6. Copie a skill de novo (passo 7). Se a atualização trouxe ferramentas MCP novas, o cliente precisa reconectar
-   (reiniciar ou `/mcp`) para enxergá-las.
+O usuário normalmente só diz "atualize a plataforma". Explique em poucas palavras o que vai acontecer (cópia de
+segurança, servidor fora do ar por um minuto, dados e professores preservados) e siga os passos. As regras do
+início deste arquivo continuam valendo.
 
-`~/.concursos/` (configuração e personas dos professores) não é tocado por atualizações.
+1. **Achar a instalação.** A linha `instancia` de `~/.concursos/config.toml` diz o endereço. A pasta `<repo>` é
+   o `WorkingDirectory` do serviço (Linux: `systemctl --user cat concursos`; macOS: o `.plist` em
+   `~/Library/LaunchAgents`; Windows: o `cd /d` de `<dados>\iniciar.cmd`) ou, com Docker, a pasta do
+   `docker-compose.yml`. Sem pista, pergunte ao usuário. `<dados>` é o `CONCURSOS_DATA_DIR` do serviço.
+2. **Ver o que há de novo.** `git -C <repo> status --short` deve vir vazio: se houver mudanças locais, pare e
+   pergunte (o usuário ou outro agente pode ter mexido no código). Depois, `git -C <repo> fetch` e
+   `git -C <repo> log --oneline HEAD..origin/main`. Nada listado: já está atualizada; diga isso e pare. Se houver
+   novidades, resuma-as ao usuário em linguagem simples, a partir das mensagens dos commits, e confirme antes de
+   continuar.
+3. **Backup**, com o servidor no ar, de dentro de `<repo>`:
+   `mkdir -p <dados>/backups && CONCURSOS_DATA_DIR=<dados> uv run python -m app.cli backup <dados>/backups/antes-de-atualizar-$(date +%Y%m%d-%H%M%S).tar.gz`
+   (no Windows, veja as notas do passo 2: crie a pasta e escreva a data no nome à mão). Com Docker:
+   `docker compose exec concursos uv run python -m app.cli backup /dados/antes-de-atualizar.tar.gz` (fica em
+   `<repo>/dados`; renomeie com a data depois, se quiser guardar vários).
+   Confira que o arquivo foi criado e não está vazio. Sem backup, não continue.
+4. **Skill.** Compare a skill instalada com a do repositório **antes de puxar o código** (`diff -r`). Se forem
+   diferentes, o usuário pode tê-la editado: pergunte antes de substituir no passo 7.
+5. **Parar o servidor:** `systemctl --user stop concursos`; macOS: `launchctl bootout gui/$(id -u)/local.concursos`;
+   Windows: feche a janela "Concursos" (ou encerre o processo `python -m app.main` cujo diretório é `<repo>`);
+   à mão: `kill -TERM` no processo certo (veja o passo 5). Com Docker, pule: o passo seguinte recria o contêiner.
+6. **Código e religar:** `git -C <repo> pull --ff-only`, depois, de dentro de `<repo>`, `uv sync --frozen --no-dev`
+   e religue (`systemctl --user start concursos`; macOS: `launchctl bootstrap` como no passo 5; Windows:
+   `Start-Process "<dados>\iniciar.cmd" -WindowStyle Minimized`). Com Docker: `git pull --ff-only` e
+   `docker compose up -d --build`. Confira `200` em `<url>/entrar`. As migrações do banco rodam sozinhas na
+   subida, com cópia automática do banco antes; se a subida falhar, mostre o log ao usuário e não tente
+   "consertar" o banco (o backup do passo 3 permite voltar com `app.cli restaurar`, com o servidor parado).
+7. **Skill de novo:** copie como no passo 7 da instalação (com a confirmação do passo 4, se for o caso).
+8. **Relatório:** o que mudou (o resumo do passo 2), onde ficou o backup e o próximo passo: abrir uma sessão
+   nova do agente (ou reiniciar o app; no Claude Code do terminal, `/mcp` também serve), para ele enxergar
+   ferramentas e instruções novas.
+
+`~/.concursos/` (configuração e personas dos professores), os tokens e o diretório de dados não são tocados por
+atualizações.
