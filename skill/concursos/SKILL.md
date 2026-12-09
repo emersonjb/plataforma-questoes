@@ -68,4 +68,47 @@ correspondente e, antes de escrever qualquer coisa para o aluno, leia a persona 
 - Erros das ferramentas chegam como `Erro (codigo): mensagem`. Leia a mensagem, corrija a chamada e tente de
   novo; se for `conflito_de_versao` numa ficha, releia a ficha (ou a seção) antes de editar de novo. Em
   `edicao_invalida`, nenhuma operação foi gravada: a mensagem diz qual falhou e lista as seções existentes.
+  Falha da própria plataforma (não da sua chamada): veja a seção 4.
 - Ao terminar um fluxo, relate ao aluno em poucas linhas o que foi feito.
+
+## 4. Erros do sistema: relato para o mantenedor
+
+Um **erro do sistema** é uma falha da plataforma, e não um pedido inválido. Exemplos:
+- resposta de ferramenta fora do formato `Erro (codigo): mensagem` (erro interno, rastro de exceção, resposta
+  vazia ou truncada);
+- erro de servidor (HTTP 500) ou página de erro que o aluno descreve no site;
+- uma ferramenta que contradiz a própria descrição ou estas instruções, mesmo com a chamada correta;
+- dados que não batem (uma gravação confirmada que não aparece na leitura, contagens impossíveis).
+
+Erros `Erro (codigo): mensagem` de validação ou de conflito (`invalido`, `conflito_de_versao`, `fora_de_ordem`…)
+não são erros do sistema: corrija a chamada e siga. Plataforma sem resposta: primeiro veja se o servidor está
+ligado (o aluno abre o endereço de `instancia` no navegador); se estiver desligado, não é erro do sistema.
+
+Quando for erro do sistema e uma nova tentativa, com a chamada conferida, não resolver:
+
+1. **Não tente consertar a plataforma** (código, banco, arquivos do servidor) nem contorne gravando dados por
+   outro caminho.
+2. **Escreva o relato** em pt-BR, no modelo abaixo, e mostre-o ao aluno num bloco de código, pronto para copiar.
+   Se puder gravar arquivos, salve também em `~/.concursos/relatos/erro-<AAAAMMDD-HHMM>.md` e diga onde ficou.
+3. **Peça ao aluno que envie o relato ao mantenedor do projeto**: abrindo uma issue em
+   <https://github.com/emersonjb/plataforma-questoes/issues/new> (é preciso conta no GitHub) ou pelo canal
+   que ele já usa com o mantenedor. Não abra a issue você mesmo, salvo se ele pedir.
+4. Se o resto do fluxo não depende do que falhou, ofereça continuar; senão, pare e diga o que ficou pendente.
+
+**Nunca ponha no relato:** tokens (`cq_…`), senhas, a chave secreta, o conteúdo escrito pelo aluno (comentários,
+resumos, respostas, mensagens), o texto das fichas e das personas, nomes ou logins de pessoas. Ids numéricos
+(questão, ciclo, sessão, edital) podem ficar: ajudam a reproduzir e não identificam ninguém. Se a mensagem de
+erro trouxer algum desses dados, substitua por `[removido]`.
+
+```markdown
+## Relato de erro — plataforma Concursos
+
+**Data:** <data e hora>
+**O que estava sendo feito:** <fluxo e passo, em uma frase>
+**O que aconteceu:** <o que se esperava × o que veio>
+**Mensagem de erro (literal):**
+<trecho relevante, num bloco de código>
+**Como reproduzir:** <ferramenta ou comando e os argumentos, sem conteúdo pessoal>
+**Ambiente:** agente/cliente de IA <nome>; sistema <Linux, macOS ou Windows>; versão da plataforma <commit, se souber>
+**O que já foi tentado:** <tentativas e resultado>
+```

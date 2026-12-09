@@ -11,6 +11,9 @@ skill em `skill/concursos/`. Produto e interface: somente pt-BR.
 - **Estudar** (corrigir ciclos, conversar com o professor, gerar questões, incluir edital, criar professor…) →
   isso é trabalho da skill: leia `skill/concursos/SKILL.md` e siga. Se o servidor MCP `concursos-aluno` não
   estiver disponível no seu cliente, a instalação não foi feita ou não terminou: veja `INSTALAR.md`.
+- **Erro do sistema que você não resolve** (instalando, atualizando ou estudando) → não conserte a plataforma por
+  conta própria: escreva o relato de erro (modelo em `INSTALAR.md`, "Relato de erro", e na skill, "Erros do
+  sistema") e peça ao usuário que o envie ao mantenedor.
 - **Desenvolver** (mudar código, interface, banco) → regras abaixo.
 - **Você não executa comandos** (a conversa comum de um chat, na web, no celular ou no app) → não dá para
   instalar nem usar a plataforma daqui. Explique ao usuário que é preciso um agente que trabalhe no computador

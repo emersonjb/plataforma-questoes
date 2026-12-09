@@ -34,7 +34,9 @@ As contas de professor e os editais **não** fazem parte da instalação: são c
   rede local e não tem HTTPS.
 - **Nunca apague nem sobrescreva** um diretório de dados (`dados/`), `~/.concursos/` ou uma skill instalada
   sem confirmação explícita.
-- Se um passo falhar, leia o erro, tente corrigir uma vez e, se não der, relate ao usuário com a saída.
+- Se um passo falhar, leia o erro e tente corrigir uma vez. Se não der, **não force** (não apague dados, não
+  edite o código da plataforma, não rode comandos destrutivos para "destravar"): escreva o relato de erro
+  descrito em "Relato de erro", no fim deste arquivo, e peça ao usuário que o envie ao mantenedor.
 
 ## Passo 0 — Já existe uma instalação?
 
@@ -345,8 +347,9 @@ início deste arquivo continuam valendo.
    e religue (`systemctl --user start concursos`; macOS: `launchctl bootstrap` como no passo 5; Windows:
    `Start-Process "<dados>\iniciar.cmd" -WindowStyle Minimized`). Com Docker: `git pull --ff-only` e
    `docker compose up -d --build`. Confira `200` em `<url>/entrar`. As migrações do banco rodam sozinhas na
-   subida, com cópia automática do banco antes; se a subida falhar, mostre o log ao usuário e não tente
-   "consertar" o banco (o backup do passo 3 permite voltar com `app.cli restaurar`, com o servidor parado).
+   subida, com cópia automática do banco antes; se a subida falhar, não tente "consertar" o banco: escreva o
+   relato de erro (veja "Relato de erro"), com as linhas do log, e peça ao usuário que o envie ao mantenedor. O
+   backup do passo 3 permite voltar com `app.cli restaurar`, com o servidor parado, se o usuário quiser.
 7. **Skill de novo:** copie como no passo 7 da instalação (com a confirmação do passo 4, se for o caso).
 8. **Relatório:** o que mudou (o resumo do passo 2), onde ficou o backup e o próximo passo: abrir uma sessão
    nova do agente (ou reiniciar o app; no Claude Code do terminal, `/mcp` também serve), para ele enxergar
@@ -354,3 +357,34 @@ início deste arquivo continuam valendo.
 
 `~/.concursos/` (configuração e personas dos professores), os tokens e o diretório de dados não são tocados por
 atualizações.
+
+## Relato de erro
+
+Quando um passo falhar e você não resolver com uma correção simples (dependência que não instala, servidor que
+não sobe, migração que falha, `500` na conferência, MCP que não responde com o token certo):
+
+1. Escreva o relato em pt-BR, no modelo abaixo, e mostre-o ao usuário num bloco de código, pronto para copiar.
+   Salve também em `~/.concursos/relatos/erro-<AAAAMMDD-HHMM>.md` (crie a pasta se faltar) e diga onde ficou.
+2. Peça ao usuário que o envie ao **mantenedor do projeto**: abrindo uma issue em
+   <https://github.com/emersonjb/plataforma-questoes/issues/new> (é preciso conta no GitHub) ou pelo canal que
+   ele já usa com o mantenedor. Não abra a issue você mesmo, salvo se ele pedir.
+3. Diga em que estado a instalação ficou (o que já está pronto, o que falta, se o servidor está no ar) e o que
+   o usuário pode fazer enquanto isso.
+
+**Nunca ponha no relato:** tokens (`cq_…`), senhas, o conteúdo de `<dados>/secret_key`, dados pessoais (nome,
+login, e-mail) nem conteúdo do aluno. Caminhos com o nome do usuário viram `~` ou `<repo>`. Se a mensagem de
+erro trouxer algum desses dados, substitua por `[removido]`.
+
+```markdown
+## Relato de erro — plataforma Concursos (instalação/atualização)
+
+**Data:** <data e hora>
+**Passo:** <ex.: Passo 5 — Pôr o servidor no ar (Linux, como serviço)>
+**Comando:** <o comando exato, com os dados sensíveis removidos>
+**Saída (literal):**
+<trecho relevante, num bloco de código>
+**Log do servidor:** <últimas linhas relevantes de `<dados>/servidor.log` ou `journalctl --user -u concursos`, se houver>
+**Ambiente:** sistema <e versão>; agente/cliente de IA <nome>; instalação <serviço, à mão ou Docker>;
+versão da plataforma <`git -C <repo> rev-parse --short HEAD`>; uv <`uv --version`>
+**O que já foi tentado:** <tentativas e resultado>
+```

@@ -866,6 +866,7 @@ O texto de cada prompt instrui o agente a ler os arquivos locais (config e perso
 ~/.concursos/
   config.toml
   professores/<slug>/persona.md
+  relatos/erro-<data>.md        ← relatos de erro do sistema, para o aluno enviar ao mantenedor
 ```
 
 ```toml
