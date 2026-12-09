@@ -1,6 +1,6 @@
 # SPEC — Plataforma de Estudos para Concursos
 
-Versão 0.14 · 03/12/2026
+Versão 0.15 · 09/12/2026
 
 > **Para o agente de código:** implemente por fases (§16). Todas as decisões estão confirmadas (§14). Valores padrão (percentuais, limiares, pesos) devem ficar em configuração ou numa única função de serviço, fáceis de ajustar.
 
@@ -55,6 +55,9 @@ Plataforma self-hosted, multiusuário, para estudo de concursos. É composta de:
 | **Material** | Arquivo enviado pelo professor ao aluno num edital, com nome e descrição; anexado a uma mensagem ou posto direto na área de materiais. |
 | **Lista de fixação** | Lista ordenada de questões do banco do edital que o professor monta para o aluno fixar um tema. *Livre* (disponível na hora) ou *tarefa* de uma correção (análoga às perguntas abertas). |
 | **Execução** | Cada vez que uma lista de fixação fica disponível para o aluno resolver. A primeira nasce com a lista; as seguintes, só quando o professor a reabre. |
+| **Controle de tempo** | Opção do edital que mostra o tempo gasto por questão: cronômetro na questão, tempo no gabarito, seção de tempo nas estatísticas e tempo no material do professor (§6.14). O tempo é medido sempre; a opção só decide se aparece. |
+| **Tempo-alvo** | Tempo por questão que o aluno quer respeitar na prova. Por padrão, a duração do simulado dividida pelo total de questões (§6.14.1). |
+| **Acerto relâmpago** | Acerto convicto numa questão já vista, dado em bem menos tempo que a primeira resposta. Sinal de possível resposta decorada, para o professor (§6.14.6). |
 | **Questão irmã** | Questão nova que cobra o mesmo conceito de uma questão já vista muitas vezes pelo aluno, com outra aparência, para testar se ele aprendeu o conceito ou decorou a resposta. Vai para uma lista de fixação própria (§10.5). |
 | **Pedido de ajuda** | Solicitação do aluno a um professor para um edital. Ao ser aceito, vincula o professor ao edital. |
 | **Convite** | Código gerado pelo administrador que permite cadastro quando o cadastro aberto está desativado. |
@@ -178,7 +181,7 @@ Campos principais; tipos e índices a cargo da implementação. `*_md` = Markdow
 
 ### Editais
 
-- **edital**: aluno_id (dono), titulo, orgao, cargo, banca, ano, descricao_md, texto_original_md (conteúdo extraído do edital pelo agente), observacoes_aluno_md (ex.: temas a excluir, pedidos), formato_prova (JSON: tipos de questão, nº de alternativas, estilo da banca), professor_id (nulo), ciclo_intervalo_dias, pct_revisao_em_sessao (int 0–100, padrão 30; teto, 0 desliga), regras_simulado (JSON, §6.4), copiado_de_edital_id (nulo), arquivado.
+- **edital**: aluno_id (dono), titulo, orgao, cargo, banca, ano, descricao_md, texto_original_md (conteúdo extraído do edital pelo agente), observacoes_aluno_md (ex.: temas a excluir, pedidos), formato_prova (JSON: tipos de questão, nº de alternativas, estilo da banca), professor_id (nulo), ciclo_intervalo_dias, pct_revisao_em_sessao (int 0–100, padrão 30; teto, 0 desliga), regras_simulado (JSON, §6.4), copiado_de_edital_id (nulo), arquivado, controle_tempo (bool, padrão falso, §6.14), tempo_alvo_s (int, nulo = derivado das regras do simulado, §6.14.1).
 - **no_edital**: edital_id, pai_id (nulo = raiz), codigo (ex.: "3.2.1", opcional), titulo, descricao_md, ordem, qtd_questoes_prova (nulo), peso_pontuacao (nulo, padrão 1), excluido (bool: tema mantido para fidelidade ao edital, mas fora de sessões/simulados).
 - **pedido_ajuda**: aluno_id, professor_id, edital_id, mensagem, status (`pendente|aceito|recusado|cancelado`), respondido_em.
 
@@ -210,8 +213,8 @@ Vale para enunciados, alternativas, textos-base, resumos, comentários, resposta
 ### Estudo
 
 - **sessao**: aluno_id, edital_id, tipo (`aberta|erros|simulado|fixacao`), parametros (JSON: nós, quantidade, `toda_a_fila` na sessão de erros), avisos (JSON: falta de questões, complementos), status (`em_andamento|encerrada|expirada`), iniciada_em, encerrada_em, prazo_em (simulado), regras_snapshot (simulado), resultado (JSON, simulado; recalculável).
-- **sessao_questao**: sessao_id, questao_id (único por sessão), ordem, motivo_selecao (`revisao_vencida|nao_respondida|mais_antiga|complemento|antecipada`).
-- **tentativa**: aluno_id, questao_id, sessao_id, resposta (letra | `C` | `E` | `branco` | texto para discursiva), duvidosa (bool), comentario_aluno (texto, nulo), respondida_em (no simulado: momento do envio final), tempo_gasto_s, **resultado** (`acerto|erro|branco|anulada|pendente`; derivado e recalculável), nota_discursiva (0–100, nulo), ciclo_id.
+- **sessao_questao**: sessao_id, questao_id (único por sessão), ordem, motivo_selecao (`revisao_vencida|nao_respondida|mais_antiga|complemento|antecipada`), no_id e rascunho_* (simulado), rascunho_tempo_s (int, nulo; simulado: tempo somado das visitas à questão, §6.14.2).
+- **tentativa**: aluno_id, questao_id, sessao_id, resposta (letra | `C` | `E` | `branco` | texto para discursiva), duvidosa (bool), comentario_aluno (texto, nulo), respondida_em (no simulado: momento do envio final), tempo_gasto_s (nulo = sem medida; §6.14.2), **resultado** (`acerto|erro|branco|anulada|pendente`; derivado e recalculável), nota_discursiva (0–100, nulo), ciclo_id.
 - **cartao_revisao** (FSRS): aluno_id, questao_id (único por questão), estado_fsrs (JSON), proxima_em, ativo.
 - **recurso**: aluno_id, questao_id, tentativa_id (nulo), sessao_id, texto_md, status (`pendente|deferido_gabarito|deferido_anulacao|indeferido`), resposta_md, professor_id, respondido_em.
 
@@ -250,6 +253,10 @@ Todas são tabelas novas: a feature não altera nenhuma tabela existente (§11, 
 - `sessao.tipo` ganha o valor `fixacao`. A coluna já é texto: o esquema não muda. `sessao.parametros` guarda `lista_id` e `execucao_id`.
 
 Também aqui só há tabelas novas: nenhuma tabela existente é alterada.
+
+### Controle de tempo
+
+- `edital.controle_tempo`, `edital.tempo_alvo_s` e `sessao_questao.rascunho_tempo_s` são colunas novas em tabelas existentes, acrescentadas com `ALTER TABLE ... ADD COLUMN` (nulas ou com valor padrão constante), que no SQLite não recria a tabela. Nenhuma coluna existente muda. `tentativa.tempo_gasto_s` já existia e passa a ser preenchida também no simulado.
 
 ---
 
@@ -308,7 +315,7 @@ O aluno escolhe: edital; um ou mais nós (a seleção inclui a subárvore) ou "t
 #### 6.3.4 Fluxo por questão (aberta e erros)
 
 1. Aluno escolhe a resposta, marca ou não **duvidosa**, opcionalmente escreve **comentário**.
-2. Envia → tentativa gravada → gabarito exibido imediatamente.
+2. Envia → tentativa gravada, com o tempo gasto (§6.14.2) → gabarito exibido imediatamente (com o tempo, se o controle de tempo estiver ligado, §6.14.3).
 3. Pode abrir **recurso** imediatamente.
 4. Próxima questão.
 
@@ -344,7 +351,8 @@ O aluno escolhe: edital; um ou mais nós (a seleção inclui a subárvore) ou "t
 - Cronômetro no servidor (`prazo_em`); sem pausa. Ao expirar, encerramento automático com o que foi salvo (`expirada`).
 - Respostas, duvidosa e comentário salvos progressivamente (autosave via HTMX), editáveis até o envio final; gabarito oculto até o fim.
 - Questões podem ficar em branco se `permitir_branco`.
-- No envio: tentativas consolidadas (`respondida_em` = envio), resultado calculado (total, por nó, acertos/erros/brancos/anuladas, tempo, comparação com nota de corte).
+- O tempo de cada questão é somado a cada visita (§6.14.2); com o controle de tempo ligado, o cronômetro mostra também o tempo na questão e o ritmo (§6.14.3).
+- No envio: tentativas consolidadas (`respondida_em` = envio, `tempo_gasto_s` = tempo somado da questão), resultado calculado (total, por nó, acertos/erros/brancos/anuladas, tempo, comparação com nota de corte).
 - Após o envio: tela de resultado com gabarito, e o aluno pode abrir **recursos** sobre quaisquer questões do simulado.
 - Tentativas de simulado alimentam FSRS e ciclos como qualquer outra. Branco conta como erro para FSRS.
 
@@ -399,7 +407,7 @@ A plataforma **não decide** prioridades; ela classifica e entrega dados. No pac
 - `acerto_duvidoso` — comentado se o volume de erros for leve o bastante (decisão do professor);
 - `acerto_convicto` — normalmente sem comentário. Por isso, no pacote, vem **resumido** (sem o texto da questão), salvo quando o aluno deixou comentário; o professor pede a versão completa quando quiser comentar acertos convictos (§8, "Pacote de correção").
 
-Para cada questão o pacote também traz: comentários anteriores do professor sobre ela (indica erro repetido → novo comentário, mais didático) e a taxa de acerto histórica do aluno nos nós da questão (indica onde ser breve ou didático).
+Para cada questão o pacote também traz: comentários anteriores do professor sobre ela (indica erro repetido → novo comentário, mais didático), a taxa de acerto histórica do aluno nos nós da questão (indica onde ser breve ou didático) e quantas vezes o aluno já a respondeu antes. Cada tentativa traz ainda a marca de acerto relâmpago (§6.14.6) e, com o controle de tempo ligado, o tempo gasto (§6.14.5).
 
 ### 6.10 Fichas
 
@@ -454,7 +462,8 @@ Por edital, com filtro de período (§6.11.1) e de tentativas (§6.11.4):
 - volume de questões por dia;
 - fila FSRS (vencidas hoje, próximos 7 dias);
 - histórico de simulados (nota, por nó, vs. nota de corte);
-- notas de resumos e de perguntas abertas ao longo do tempo.
+- notas de resumos e de perguntas abertas ao longo do tempo;
+- com o controle de tempo ligado, a seção **Tempo** (§6.14.4).
 
 O período vale para todas as seções, menos a fila FSRS, que é sempre a de hoje. "Questões por dia" mostra os últimos 30 dias do período escolhido. O filtro de tentativas vale só para as seções feitas de tentativas avulsas (§6.11.4).
 
@@ -616,6 +625,72 @@ O professor decide se a mantém.
 - **Arquivar** (a qualquer momento): a lista sai das pendências do aluno e vai para o histórico. Uma execução pendente vira `interrompida`: a sessão em andamento é encerrada e as respostas já dadas ficam. **Desarquivar** devolve a lista sem execução pendente; para disponibilizá-la de novo, o professor a reabre.
 - **Excluir:** só antes de o aluno começar. Uma tarefa só pode ser excluída enquanto a correção estiver em elaboração; depois de publicada, a correção não muda, então arquive.
 
+### 6.14 Controle de tempo
+
+Opção por edital para o aluno desenvolver o controle de tempo de prova: ver quanto demora por questão, comparar com o tempo que terá na prova e saber em que temas o tempo pesa e como ele se relaciona com os acertos.
+
+#### 6.14.1 Opção e tempo-alvo
+
+- `controle_tempo` (padrão desligado), na configuração do edital (web, REST, MCP `configurar_edital`), editável pelo aluno a qualquer momento.
+- **A medição é sempre feita** (§6.14.2); a opção decide **só o que aparece**: o cronômetro e o ritmo (§6.14.3), o tempo no gabarito e no resultado do simulado, a seção Tempo das estatísticas (§6.14.4) e o tempo no material do professor (§6.14.5). Ao ligar, o histórico já medido aparece inteiro. Ao desligar, nada é apagado.
+- **Tempo-alvo por questão:** `tempo_alvo_s` quando preenchido; vazio, `regras_simulado.duracao_min × 60 ÷ regras_simulado.total_questoes`, arredondado ao segundo (ex.: 195 min / 50 questões = 3:54; 300 min / 170 = 1:46). Um alvo só, para todos os tipos objetivos. O alvo vigente vale para todo o histórico (não é guardado por tentativa).
+- **Discursivas** ficam fora de toda medida agregada (estatísticas, ritmo, acerto relâmpago); o tempo delas aparece só na própria tentativa.
+
+#### 6.14.2 Medição
+
+- **Sessões aberta, de erros e de lista:** o navegador conta o tempo em que a questão está na tela, da abertura da página ao envio da resposta, **pausando enquanto a aba está oculta** (`visibilitychange`). O tempo de leitura do gabarito não conta. Pular uma questão e voltar a ela recomeça a contagem (limitação aceita).
+- **Simulado:** o tempo de cada questão é somado a cada visita (o simulado permite ir e voltar), com a mesma pausa. A cada salvamento (autosave ou navegação) o navegador envia o tempo acumulado desde o último envio, e o servidor soma em `sessao_questao.rascunho_tempo_s`. No envio final, vira `tentativa.tempo_gasto_s`; questão nunca aberta fica sem medida. O que estava na tela quando o tempo do simulado acabou pode ficar sem ser somado (limitação aceita).
+- **REST e MCP:** `tempo_gasto_s` continua opcional em `POST /sessoes/{id}/respostas`; sem ele, a tentativa fica sem medida.
+- **Medidas válidas:** as tentativas com `tempo_gasto_s` entre 1 s e **15 min** (`tempo_max_valido_s`, padrão 900). As de mais de 15 min (aba esquecida, sobretudo antes da pausa) e as sem medida ficam fora das medidas agregadas; a página informa quantas medidas valem e quantas foram descartadas. Valores padrão numa única função de serviço, como os demais.
+
+#### 6.14.3 Na questão
+
+Só com o controle de tempo ligado.
+
+- **Sessões aberta, de erros e de lista:** cronômetro crescente (`m:ss`) na linha de progresso do topo (visível também no celular), discreto. Passado o tempo-alvo, ganha o grifo amarelo. Nunca encerra, bloqueia ou avisa por som.
+- **Gabarito:** a faixa do resultado mostra o tempo gasto e o alvo ("2:10 · alvo 1:46"), com o grifo amarelo quando passou do alvo.
+- **Simulado:** além da contagem regressiva, o tempo nesta questão (com o mesmo grifo) e o **ritmo**: `respondidas × alvo − tempo decorrido`, mostrado como "3 min adiantado" ou "5 min atrasado" (em minutos inteiros; "no ritmo" entre −1 e +1 min). Respondidas = questões com resposta no rascunho, inclusive branco marcado.
+- **Resultado do simulado:** o tempo de cada questão no gabarito e, no topo, a mediana por questão e quantas passaram do alvo.
+
+#### 6.14.4 Estatísticas: seção Tempo
+
+Só com o controle de tempo ligado. Respeita o período (§6.11.1) e o filtro Novas/Revisão (§6.11.4), que aqui pesa muito: a revisão é bem mais rápida, porque a questão já é conhecida. Entram as tentativas com medida válida, de questões objetivas, com resultado de acerto ou erro (branco conta como erro; anuladas e pendentes ficam fora, como em §6.11). A medida central é a **mediana**, e não a média, para não ser puxada por poucos tempos longos.
+
+- **Topo da seção:** mediana por questão ao lado do alvo; percentual de questões dentro do alvo; medidas válidas (e descartadas, se houver).
+- **Tempo por tema**, em árvore, agregando a subárvore como a taxa de acerto: Tema, Medidas, Mediana, Mediana nos acertos, Mediana nos erros, Acima do alvo (%).
+- **Tempo × acerto por tema** (a classificação por área), com rápido = tempo ≤ alvo:
+  - **Rápido e certo:** domínio;
+  - **Lento e certo:** sabe, mas precisa ganhar ritmo;
+  - **Rápido e errado:** precipitação ou pegadinha;
+  - **Lento e errado:** não sabe; na prova, candidato a pular e voltar no fim.
+
+  Colunas: Tema, Medidas e os quatro quadrantes, em quantidade ou percentual sobre as medidas do tema (a mesma opção "Mostrar" da matriz de confiança, §6.11.3, e as mesmas regras de percentual). A duvidosa não entra aqui: a confiança já tem a sua matriz.
+- As duas tabelas são ordenáveis como a matriz de confiança (§6.11.3: dentro de cada nível, Total fixo no topo, ordenação no servidor), cada uma com seu parâmetro na URL. Mediana de tema sem medidas: vazia, e fica por último ao ordenar.
+- **Evolução por ciclo:** coluna "Tempo mediano".
+- A seção aparece também na visão do aluno do professor.
+- **REST:** `GET /editais/{id}/estatisticas` traz o bloco `tempo` (alvo, totais, por nó, quadrantes, mediana por ciclo) quando a opção está ligada; desligada, `tempo: null`.
+
+#### 6.14.5 Professor e agente
+
+Com o controle de tempo ligado:
+
+- **Pacote de correção:** cada tentativa traz `tempo_gasto_s` (inclusive os acertos convictos resumidos) e o pacote traz o alvo e o bloco de tempo por nó.
+- **`atividade_recente`:** o tempo de cada tentativa.
+- **`estatisticas_aluno`:** o bloco `tempo` (alvo, mediana, dentro do alvo e, por nó, mediana e quadrantes), sem filtros, como o resto da ferramenta.
+
+Desligada, nenhum desses campos de tempo aparece: o professor não comenta ritmo de quem não pediu.
+
+#### 6.14.6 Acerto relâmpago (sinal de resposta decorada)
+
+- **Acerto relâmpago** é uma tentativa que reúne tudo isto:
+  - não é a primeira do aluno na questão (§6.11.4);
+  - acerto convicto (sem duvidosa), em questão objetiva;
+  - tempo válido de **até 15 s** (`relampago_teto_s`) **e** de no máximo **1/3** (`relampago_fracao`) do tempo de referência. A referência é o tempo da primeira tentativa da questão ou, se ela não tiver medida válida, o tempo-alvo.
+- Serve ao professor, como sinal para as questões irmãs (§10.5): quem responde uma questão já vista em muito menos tempo do que levou na primeira vez provavelmente a reconheceu. Um relâmpago isolado é sinal fraco (questões curtas se leem depressa); repetido na mesma questão, ou junto de outro sinal, é forte.
+- **Independe da opção de controle de tempo:** não mostra tempo ao aluno nem pressupõe que ele queira trabalhar o ritmo. É só um sinal ao professor, como a contagem de tentativas.
+- Onde aparece: no pacote de correção, em cada tentativa (inclusive nos acertos convictos resumidos), `acerto_relampago` (bool), com `tentativas_anteriores` (quantas vezes o aluno já respondeu a questão antes desta); em `atividade_recente`, a mesma marca em cada tentativa. Não aparece nas páginas do aluno.
+- Calibração com os dados de 09/12/2026: dos 553 acertos convictos de revisão com medida válida, 128 seriam relâmpagos, em 81 questões. Teto e fração ficam na mesma função de valores padrão, para ajuste.
+
 ---
 
 ## 7. Interface web
@@ -647,12 +722,12 @@ Organização comum a todas as páginas:
 ### Aluno
 
 - **Início**: a data de hoje e "Para hoje" como lista de tarefas (sessões em andamento, correções publicadas não lidas, perguntas abertas a responder, listas de fixação a fazer, mensagens novas do professor), cada uma com o número que importa grifado e uma linha de detalhe; a última correção, já lida, aparece marcada e riscada. Atalhos "Estudar", "Revisar erros" (com as vencidas), "Simulado"; os editais com revisões vencidas, vencendo em 7 dias e na fila. Na margem, a régua do ciclo atual (início, hoje, fechamento) e um resumo da última correção (período, comentários, trecho da mensagem do professor).
-- **Editais**: meus editais; explorar editais da instância; criar (formulário manual simples) e copiar; árvore; configuração (intervalo de ciclo, % de revisão em sessão, regras de simulado); professor atual e pedido de ajuda.
-- **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado). Na sessão, a margem traz o placar (respondidas, acertos, erros) e o tema, a origem e o motivo da questão (revisão).
+- **Editais**: meus editais; explorar editais da instância; criar (formulário manual simples) e copiar; árvore; configuração (intervalo de ciclo, % de revisão em sessão, regras de simulado, controle de tempo e tempo-alvo, com o alvo derivado mostrado como dica quando o campo está vazio); professor atual e pedido de ajuda.
+- **Estudar** (sessão aberta), **Revisar erros**, **Simulados** (iniciar, em andamento, histórico/resultado). Na sessão, a margem traz o placar (respondidas, acertos, erros) e o tema, a origem e o motivo da questão (revisão). Com o controle de tempo ligado, o cronômetro da questão, o tempo no gabarito e, no simulado, o ritmo (§6.14.3).
 - **Resumos**: enviar e listar, com nota e feedback.
 - **Revisões**: correções publicadas por ciclo (mensagem geral, comentários por questão na ordem dada pelo professor, notas), resumos do professor, perguntas abertas para responder e listas de fixação da correção (tarefas). Um sumário com atalhos para cada parte, na margem (no celular, abaixo do título). Em cada comentário por questão (e em cada discursiva avaliada), um botão destacado **"Meu comentário"** mostra o comentário que o aluno escreveu ao responder, quando houver; outro botão, "Ver questão", mostra a questão com o gabarito. Os dois começam fechados. Na visão do professor, o primeiro botão se chama "Comentário do aluno".
 - **Recursos**: meus recursos e respostas.
-- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), tentativas (todas, novas ou revisão), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
+- **Estatísticas**: período (Tudo, 7/30/90 dias, personalizado ou um ciclo), tentativas (todas, novas ou revisão), barra dividida pela confiança e matriz de confiança em quantidade ou percentual, ordenável (§6.11); com o controle de tempo ligado, a seção Tempo (§6.14.4). Nas notas de perguntas abertas, um botão "Ver questão" mostra a pergunta, o resumo de onde veio, a resposta e o feedback, com link para a correção.
 - **Fichas**: ficha geral (editável) e fichas dos editais (leitura). Cada ficha tem **Histórico** (§6.10.5): lista das versões (número, data, autor, tamanho e variação), ver uma versão, "Comparar com a anterior" (diferença por linha, sem JavaScript) e, na ficha geral, "Restaurar esta versão", com confirmação.
 - **Conversa com o professor** (por edital, §6.12): conversa aberta em destaque e conversas anteriores separadas (legíveis); formulário com "Pré-visualizar"; botão "Encerrar conversa"; marca "via agente"; materiais anexados com link de download. A página se atualiza periodicamente (HTMX, a cada 15 s, só enquanto aberta).
 - **Materiais** (por edital): lista com nome, descrição e data; download.
@@ -665,7 +740,7 @@ Organização comum a todas as páginas:
 - **Pedidos de ajuda** (aceitar/recusar).
 - **Alunos e editais vinculados**.
 - **Pendências**: ciclos aguardando correção, recursos pendentes, conversas encerradas a tratar, mensagens do aluno sem resposta.
-- **Visão do aluno por edital**: estatísticas, erros recentes, tentativas com comentários, resumos, respostas abertas, fichas (com o mesmo Histórico do aluno, restauração das duas).
+- **Visão do aluno por edital**: estatísticas (com a seção Tempo, se o aluno ligou o controle de tempo), erros recentes, tentativas com comentários, resumos, respostas abertas, fichas (com o mesmo Histórico do aluno, restauração das duas).
 - **Banco de questões do edital**: CRUD, textos-base, upload de imagens, importar de outros editais, alterar gabarito, anular.
 - **Correção de ciclo** (editor equivalente ao fluxo via MCP), incluindo criar uma lista de fixação como tarefa da correção.
 - **Listas de fixação**:
@@ -695,7 +770,7 @@ Organização comum a todas as páginas:
 |---|---|
 | Contas | `POST /cadastro`, `GET /eu`, `GET/POST/DELETE /tokens`, `PUT /eu/senha` |
 | Admin | `GET/PATCH /admin/config`, `POST/GET /admin/convites`, `GET/PATCH /admin/contas` |
-| Editais | `GET /editais` (todos, filtros), `POST /editais`, `GET/PATCH /editais/{id}`, `POST /editais/{id}/copiar`, `GET/PUT /editais/{id}/arvore`, operações em `/editais/{id}/nos` |
+| Editais | `GET /editais` (todos, filtros), `POST /editais`, `GET/PATCH /editais/{id}` (inclui `controle_tempo` e `tempo_alvo_s`, com o alvo efetivo na leitura), `POST /editais/{id}/copiar`, `GET/PUT /editais/{id}/arvore`, operações em `/editais/{id}/nos` |
 | Pedidos | `POST /pedidos`, `GET /pedidos` (como aluno ou professor), `POST /pedidos/{id}/aceitar` · `/recusar` · `/cancelar` |
 | Questões | `GET /editais/{id}/questoes` (filtros por nó, tipo, origem), `POST /editais/{id}/questoes` (lote), `GET/PATCH /questoes/{id}`, `POST /questoes/{id}/gabarito`, `POST /questoes/{id}/anular`, `GET /questoes/busca` (todos os editais), `POST /editais/{id}/questoes/importar`, `/editais/{id}/textos-base`, `POST /assets` (multipart) |
 | Estudo | `POST /sessoes`, `GET /sessoes/{id}`, `POST /sessoes/{id}/respostas`, `POST /sessoes/{id}/encerrar`, `GET /editais/{id}/revisoes` |
@@ -703,7 +778,7 @@ Organização comum a todas as páginas:
 | Resumos | `POST/GET /resumos`, `PATCH /resumos/{id}`, `POST /respostas-abertas` |
 | Ciclos/correção | `GET /pendencias` (professor), `GET /ciclos/{id}/pacote`, `POST /ciclos/{id}/correcao`, `POST /correcoes/{id}/comentarios` (lote), `POST /correcoes/{id}/avaliacoes` (lote: resumos, respostas abertas, discursivas), `POST /correcoes/{id}/resumos-professor`, `POST /correcoes/{id}/publicar`, `GET /correcoes` (aluno) |
 | Fichas | `GET/PUT/PATCH /alunos/{id}/ficha`, `GET/PUT/PATCH /editais/{id}/ficha` (PUT com `reducao_intencional`; PATCH com `operacoes`, §6.10.3), `GET .../ficha/secoes` (árvore), `GET .../ficha/secao?caminho=...` (repetível), `GET .../ficha/versoes`, `GET .../ficha/versoes/{versao}`, `POST .../ficha/versoes/{versao}/restaurar` |
-| Estatísticas | `GET /editais/{id}/estatisticas`, `GET /editais/{id}/atividade-recente` (professor, §9) |
+| Estatísticas | `GET /editais/{id}/estatisticas` (bloco `tempo`, §6.14.4), `GET /editais/{id}/atividade-recente` (professor, §9) |
 | Chat | `GET /editais/{id}/chat` (resumo: conversa aberta, mensagens sem resposta, mensagens novas para o aluno, conversas recentes), `GET /editais/{id}/conversas`, `GET /editais/{id}/mensagens` (por conversa, paginado por número), `POST /editais/{id}/mensagens` (com `chave_idempotencia`; o professor pode anexar `materiais` e informa `em_resposta_a`, §6.12.2), `POST /conversas/{id}/encerrar`, `POST /conversas/{id}/tratar` (professor) |
 | Listas de fixação | `GET/POST /editais/{id}/listas` (POST com `correcao_id` opcional: tarefa), `GET/PATCH/DELETE /listas/{id}` (PATCH: título, descrição, questões, arquivada), `POST /listas/{id}/reabrir` (professor), `POST /listas/{id}/iniciar` (aluno: cria ou retoma a sessão da execução pendente; as respostas usam `POST /sessoes/{id}/respostas`) |
 | Materiais | `GET/POST /editais/{id}/materiais` (POST multipart: `arquivo`, `nome`, `descricao_md`), `POST /editais/{id}/materiais/preparar` (devolve a URL de envio), `POST /materiais/envio/{token}` (sem Bearer; uso único), `PATCH/DELETE /materiais/{id}`, `GET /materiais/{id}/arquivo` (download) |
@@ -715,8 +790,9 @@ Organização comum a todas as páginas:
 `GET /ciclos/{id}/pacote` devolve, numa chamada, tudo o que o professor precisa:
 - dados do ciclo;
 - tentativas agrupadas por categoria (§6.9), cada uma com questão completa (Markdown bruto, com referências `asset:<id>`), resposta, duvidosa, comentário do aluno e comentários anteriores do professor. A questão traz só o necessário para corrigir: conteúdo, gabarito, padrão de resposta, temas e origem preenchida (sem datas, autor ou cópia de origem);
-  - exceção: `acerto_convicto` sem comentário do aluno vem **resumido**: tentativa, sessão, lista de origem, data, resposta, id e temas da questão e o número de comentários anteriores. O parâmetro `acertos_convictos_completos=true` devolve todos completos. Os assets listados são só os das questões completas;
-- estatísticas por nó;
+  - cada tentativa traz também `tentativas_anteriores` e `acerto_relampago` (§6.14.6) e, com o controle de tempo ligado, `tempo_gasto_s` (§6.14.5);
+  - exceção: `acerto_convicto` sem comentário do aluno vem **resumido**: tentativa, sessão, lista de origem, data, resposta, id e temas da questão, o número de comentários anteriores e os campos do item acima. O parâmetro `acertos_convictos_completos=true` devolve todos completos. Os assets listados são só os das questões completas;
+- estatísticas por nó (com o controle de tempo ligado, o alvo e o tempo por nó);
 - resumos do aluno a avaliar;
 - respostas abertas a avaliar, com a pergunta e o resumo de origem;
 - discursivas pendentes;
@@ -741,7 +817,7 @@ Organização comum a todas as páginas:
 
 - `status`: pendências do aluno, editais, professores vinculados; por edital, conversa aberta, mensagens novas do professor e listas de fixação a fazer.
 - `listar_editais`, `ver_edital`.
-- `criar_edital` (com árvore completa e regras), `copiar_edital`, `editar_arvore`, `configurar_edital`.
+- `criar_edital` (com árvore completa e regras), `copiar_edital`, `editar_arvore`, `configurar_edital` (inclui `controle_tempo` e `tempo_alvo_s`).
 - `cadastrar_professor`: chama o cadastro; exige convite se o cadastro estiver fechado; retorna token.
 - `enviar_pedido_ajuda`, `cancelar_pedido`.
 - `ler_ficha_geral`, `escrever_ficha_geral`, `editar_ficha_geral` (operações de §6.10.3).
@@ -759,14 +835,14 @@ Organização comum a todas as páginas:
 - As escritas de ficha devolvem só os metadados e as seções afetadas (§6.10.4).
 - `listar_secoes_ficha(edital_id, ficha)` e `ler_secao_ficha(edital_id, ficha, secoes)`, com `ficha` = `geral` ou `edital` (§6.10.2).
 - `historico_ficha(edital_id, ficha, versao?)`: sem `versao`, lista as versões guardadas (versão, data, autor, tamanho); com `versao`, devolve o texto dela, para recuperar um trecho com `editar_ficha_*`.
-- `estatisticas_aluno`.
+- `estatisticas_aluno` (com o bloco `tempo` quando o controle de tempo está ligado, §6.14.5).
 - `buscar_questoes` (instância), `importar_questoes`, `criar_questoes` (lote, com classificação e origem), `editar_questao`, `alterar_gabarito`, `anular_questao`, `enviar_imagem` (base64 → asset), `criar_texto_base`.
 - `editar_arvore`.
 - `ler_conversa`: sem `conversa_id`, devolve o resumo do chat (conversa aberta, mensagens sem resposta, conversas recentes com status) e as mensagens da conversa aberta, ou da última; com `conversa_id` e `antes_de`, pagina o histórico. Mensagens do aluno em `conteudo_do_aluno`; anexos com id, nome e URL de download.
 - `registrar_resposta`: grava a mensagem do professor, com `chave_idempotencia`, `em_resposta_a` (o número devolvido por `registrar_mensagem`; vazio só para tomar a iniciativa, §6.12.2) e `materiais` (ids) opcionais.
 - `encerrar_conversa`, `marcar_conversa_tratada`.
 - `preparar_material` (URL de envio, ou `conteudo_texto`/`conteudo_base64`, §6.12.5), `listar_materiais`, `editar_material`, `excluir_material`.
-- `atividade_recente(edital_id, questao_id?, no_id?, limite?)`: tentativas recentes do aluno no edital (questão completa, resposta, resultado, duvidosa, comentário do aluno, comentários anteriores do professor), resumos e respostas abertas recentes com notas e feedback, e a mensagem geral das últimas correções publicadas. Com `questao_id`, todas as tentativas do aluno naquela questão. Serve à conversa e a qualquer outro fluxo. Tentativas feitas numa lista indicam a lista de origem.
+- `atividade_recente(edital_id, questao_id?, no_id?, limite?)`: tentativas recentes do aluno no edital (questão completa, resposta, resultado, duvidosa, comentário do aluno, comentários anteriores do professor), resumos e respostas abertas recentes com notas e feedback, e a mensagem geral das últimas correções publicadas. Com `questao_id`, todas as tentativas do aluno naquela questão. Serve à conversa e a qualquer outro fluxo. Tentativas feitas numa lista indicam a lista de origem. Cada tentativa traz `acerto_relampago` (§6.14.6) e, com o controle de tempo ligado, `tempo_gasto_s`.
 - `criar_lista_fixacao(edital_id, titulo, descricao_md?, questoes, correcao_id?)`: com `correcao_id`, a lista é tarefa daquela correção. Devolve a lista e os avisos (§6.13.6).
 - `editar_lista_fixacao(lista_id, titulo?, descricao_md?, questoes?, arquivada?)`: `questoes` substitui a lista inteira (só antes de o aluno começar). Devolve os avisos.
 - `excluir_lista_fixacao`, `reabrir_lista_fixacao` (informa há quantos dias a última execução foi concluída).
@@ -839,7 +915,7 @@ O **aceite de pedido de ajuda** é feito pelo agente com o token do professor:
 **Corrigir ciclo** (para cada ciclo pendente, em ordem cronológica):
 1. `pacote_correcao`; ler persona + instruções base + fichas.
 2. `iniciar_correcao` (ou retomar uma em elaboração).
-3. Decidir o escopo segundo §6.9 e a persona. Procurar temas no zero (material de referência) e acertos suspeitos de resposta decorada (questões irmãs), pelos sinais de §10.5.
+3. Decidir o escopo segundo §6.9 e a persona. Procurar temas no zero (material de referência) e acertos suspeitos de resposta decorada (questões irmãs), pelos sinais de §10.5, entre eles o acerto relâmpago. Com o controle de tempo ligado, olhar também o ritmo (§10.5).
 4. Comentar tentativas (erro repetido → mais didático).
 5. Avaliar resumos, respostas abertas e discursivas (0–100 + feedback).
 6. Responder recursos pendentes (alterar gabarito/anular quando deferido).
@@ -936,14 +1012,19 @@ Ao final, relatar ao aluno, em poucas linhas, o que foi feito.
   - levar a sério os avisos de questão respondida recentemente;
   - reabrir só quando a lista não estiver fresca na memória do aluno (em regra, pelo menos 3 semanas depois da conclusão) e explicar isso ao aluno se ele pedir antes.
 - Questões irmãs (contra a resposta decorada): questões muito repetidas correm o risco de ser respondidas de memória. Para as que merecem, o professor gera irmãs (§10.4) e monta com elas uma lista de fixação própria, separada das listas comuns.
-  - Candidatas: acertos em questões que o aluno já viu várias vezes. No pacote, `sessao_tipo` `erros` ou `comentarios_anteriores` marcam questões já erradas; `atividade_recente(questao_id)` dá o histórico e a questão completa.
-  - Sinais (um forte ou dois juntos bastam): acerto em questão já errada e vista 3 vezes ou mais; acerta a repetida, mas vai mal nas inéditas do mesmo tema (o sinal mais forte); comentário do aluno que revela lembrança ("lembrei que era C", "já vi essa"); resposta fácil de guardar sem entender (resultado de conta, letra, prazo).
+  - Candidatas: acertos em questões que o aluno já viu várias vezes. No pacote, `tentativas_anteriores` diz quantas vezes ele já a respondeu, e `sessao_tipo` `erros` ou `comentarios_anteriores` marcam questões já erradas; `atividade_recente(questao_id)` dá o histórico e a questão completa.
+  - Sinais (um forte ou dois juntos bastam): acerto em questão já errada e vista 3 vezes ou mais; acerto relâmpago (§6.14.6) repetido na mesma questão (um relâmpago isolado é sinal fraco, porque questões curtas se leem depressa; conta como forte só junto de outro sinal); acerta a repetida, mas vai mal nas inéditas do mesmo tema (o sinal mais forte); comentário do aluno que revela lembrança ("lembrei que era C", "já vi essa"); resposta fácil de guardar sem entender (resultado de conta, letra, prazo).
   - Ficam de fora: questões vistas uma ou duas vezes; temas em que o aluno também acerta as inéditas; originais já testadas com acerto nas irmãs há pouco tempo (a ficha do edital registra).
   - Tamanho: intensiva, até 20 questões, de 2 a 4 irmãs por original. Se as candidatas renderem menos de 5 irmãs, anotá-las na ficha do edital e juntar com as seguintes. No máximo uma lista de irmãs por correção ou conversa.
   - Na correção, é tarefa dela; na conversa, livre, quando o aluno disser que decorou questões ou o professor perceber os sinais nos dados que consultou.
   - Título `Questões irmãs — <tema>` (ou `Irmãs — ciclo N`, se misturar temas); a descrição explica o objetivo (ver se o aluno aprendeu o conceito, e não a questão), sem indicar as originais.
   - Registro: na ficha do edital, cada original com suas irmãs (ex.: `Q123 → Q301, Q302 (ciclo 8)`), pois o sistema não guarda o vínculo. Na correção seguinte, irmã errada quer dizer conceito não aprendido: comentário franco e o tema volta aos pontos fracos; irmãs certas tiram a original de suspeita por um tempo.
   - A original não é reapresentada fora da fila de revisão.
+- Ritmo (só com o controle de tempo ligado, §6.14): o tempo ajuda a ler os erros e orienta a estratégia de prova.
+  - Na correção, comentar o ritmo quando ele explicar algo: temas lentos e certos (sabe, precisa automatizar: lista de fixação curta, no nível da banca), rápidos e errados (precipitação ou pegadinha: apontar o que foi lido às pressas), lentos e errados (não sabe: na prova, pular e voltar no fim; no estudo, é ponto fraco comum). Comparar com o alvo e, quando fizer diferença, com as questões novas, porque a revisão é sempre mais rápida.
+  - Não cobrar velocidade em tema no zero: primeiro aprender, depois acelerar.
+  - Na ficha do edital, conclusões sobre o ritmo, não números (as medianas estão nas estatísticas): na folha do tema, quando o tempo for parte da situação ("acerta, mas leva o dobro do alvo"); em "Padrões de erro", o que atravessa temas ("erra por pressa nas questões longas").
+  - Sem o controle de tempo ligado, não falar de ritmo nem sugerir ligá-lo, salvo se o aluno perguntar.
 
 ### 10.6 Modelo de persona (`persona-modelo.md`)
 
@@ -997,11 +1078,12 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
   - chat (§6.12): numeração sequencial; ordem (`em_resposta_a` obrigatório havendo mensagem do aluno pendente, recusa de número inexistente ou que não é o mais recente, iniciativa só sem pendências, idempotência verificada antes da ordem); idempotência (mesma chave não duplica; chave com outro conteúdo → 409); origem pela via; uma conversa aberta por edital; mensagem após encerramento abre nova conversa; mensagens sem resposta (inclusive em conversa encerrada); mensagens novas para o aluno (ignora origem `agente`, zera ao abrir a página); tratamento só de conversa encerrada; edital sem professor e arquivado; troca de professor (herança e perda de acesso); privacidade (outros alunos, outros professores e admin não veem);
   - materiais: limite de tamanho, URL de envio (uso único, expiração, limpeza sob demanda), cabeçalhos de download (`attachment`, `octet-stream`, `nosniff`), anexo a mensagem, edição, exclusão (arquivo apagado só sem outro uso);
   - `atividade_recente`: conteúdo e restrição ao edital vinculado.
+  - controle de tempo (§6.14): alvo derivado e explícito; campos de tempo só com a opção ligada (estatísticas, REST, pacote, `atividade_recente`, `estatisticas_aluno`), e o histórico inteiro ao ligar; medidas válidas (limites de 1 s e 15 min, sem medida, discursivas, anuladas e pendentes fora); mediana (inclusive com número par de medidas) e agregação pela subárvore sem contar a tentativa duas vezes; quadrantes (alvo exato conta como rápido, branco como erro) e percentuais; ordenação das duas tabelas com temas sem medidas; filtro Novas/Revisão e período; soma do tempo do simulado entre visitas, cópia para a tentativa no envio e questão nunca aberta sem medida; ritmo do simulado; acerto relâmpago (cada condição, referência pela primeira tentativa e pelo alvo quando ela não tem medida, independência da opção, acertos convictos resumidos) e `tentativas_anteriores`.
   - estatísticas por tentativas (§6.11.4): primeira tentativa em todo o histórico (questão respondida antes do período é revisão nele), desempate pelo id, Novas + Revisão = Todas, filtro nas seções certas e fora da fila, dos simulados e das notas, parâmetro mantido nos links da página e na REST.
   - listas de fixação (§6.13): livre visível na hora e tarefa só após a publicação; avisos de questão respondida recentemente, em fila ou em outra lista; reserva fora de sessões abertas (inclusive a cota de revisão), de erros e simulados, e seu fim; resolução na ordem, com gabarito imediato, sair e voltar, conclusão automática e sessão que não é encerrada por outras; tentativas na fila de revisão, no ciclo e no pacote; reabertura só pelo professor, nova execução que não é tarefa; edição antes e depois de o aluno começar; arquivar (execução interrompida) e desarquivar; regras de exclusão; questão anulada; permissões e troca de professor.
 - Migrações: banco na revisão anterior com dados → migração → dados intactos; backup automático criado antes de migrar e ausente em banco novo ou já atualizado; falha na cópia impede a migração.
 - API e MCP: listagem de ferramentas por papel; fluxo completo de correção via MCP; fluxo "Conversar agora" com os servidores do aluno e do professor (autoria, origem, idempotência em nova tentativa, encerramento, tratamento).
-- Web: fluxo de sessão aberta e de simulado (testes de rota com HTMX); listas de fixação (criação a partir do banco e do editor de correção, resolução, placar, avisos e páginas que mostram tipos de sessão); chat (envio, atualização periódica, encerrar, marcar como tratada) e materiais (envio, download, exclusão).
+- Web: fluxo de sessão aberta e de simulado (testes de rota com HTMX); controle de tempo (cronômetro, tempo no gabarito e ritmo só com a opção ligada; envio do tempo do simulado no autosave e na navegação; seção Tempo com parâmetros mantidos nos links); listas de fixação (criação a partir do banco e do editor de correção, resolução, placar, avisos e páginas que mostram tipos de sessão); chat (envio, atualização periódica, encerrar, marcar como tratada) e materiais (envio, download, exclusão).
 
 ---
 
@@ -1016,6 +1098,7 @@ acertos_duvidosos: comentar apenas se houver até 5 erros no ciclo
 - Histórico de versões de resumos.
 - Estado de rascunho de questões.
 - Listas de fixação: reabertura pelo próprio aluno; nota própria da lista; resolução de listas pelo agente em nome do aluno.
+- Controle de tempo: limite por questão que encerra ou bloqueia; alvo por tipo de questão ou por tema; medida do tempo de leitura do gabarito; alvo guardado por tentativa.
 - Chat: professor "online" permanente; processos locais que esperam mensagens ou disparam o agente por script; envio de arquivos pelo aluno; controle de tipo de arquivo; edição ou exclusão de mensagens; encerramento automático de conversas.
 
 ---
@@ -1121,7 +1204,7 @@ Decisões da v0.8 (questões irmãs, 19/11/2026):
 - Só skill, sem mudança no sistema: a lista de irmãs é uma lista de fixação comum, e o vínculo entre original e irmãs fica na ficha do edital.
 - Intensiva: até 20 questões, de 2 a 4 irmãs por original; com menos de 5 irmãs, as candidatas ficam anotadas para a próxima. No máximo uma por correção (tarefa) ou conversa (livre).
 - Na conversa, a lista de irmãs pode nascer por iniciativa do professor, e não só a pedido do aluno.
-- Limitação aceita por enquanto: o pacote não traz o número de tentativas anteriores. Uma questão com cartão que voltou numa sessão aberta, pela cota de revisão, e nunca foi comentada não aparece marcada. Se fizer falta, acrescentar essa contagem ao pacote.
+- Limitação aceita por enquanto: o pacote não traz o número de tentativas anteriores. Uma questão com cartão que voltou numa sessão aberta, pela cota de revisão, e nunca foi comentada não aparece marcada. Se fizer falta, acrescentar essa contagem ao pacote. (Resolvida na v0.15: `tentativas_anteriores`, §6.14.6.)
 
 
 Decisões da v0.9 (revisão de design, 20/11/2026):
@@ -1181,6 +1264,19 @@ Decisões da v0.14 (redesenho "Caderno de erros", 03/12/2026):
 - Fica para depois: "questão X de Y" na tarefa da sessão em andamento (exigiria consulta nova por sessão) e as linhas de pauta visíveis do caderno.
 - `PRODUCT.md` (produto) e `DESIGN.md` (sistema visual) passam a ser referência para mudanças de interface.
 
+Decisões da v0.15 (controle de tempo, 09/12/2026):
+
+- Ponto de partida: o tempo por questão já era medido nas sessões aberta, de erros e de lista (1.928 tentativas até 09/12/2026), mas não aparecia em lugar nenhum; o simulado só tinha o tempo total. Havia ruído: o relógio contava com a aba em segundo plano (16 tentativas acima de 15 min, uma de 15 h).
+- Opção `controle_tempo` por edital, desligada por padrão. A medição continua sempre; a opção decide só o que aparece, ao aluno e ao professor. Ao ligar, o histórico já medido aparece inteiro (§6.14.1).
+- Tempo-alvo derivado das regras do simulado (duração ÷ total de questões), substituível por um valor do aluno. Um alvo só para os tipos objetivos; discursivas fora das medidas agregadas.
+- Medida: pausa com a aba oculta; mediana em vez de média; medidas acima de 15 min ou sem tempo ficam fora, com a contagem informada (§6.14.2).
+- Na questão: cronômetro crescente e discreto, que só ganha o grifo amarelo após o alvo, sem encerrar nem bloquear; tempo e alvo no gabarito (§6.14.3).
+- Simulado: tempo por questão somado entre visitas (é o mais próximo das condições da prova) e ritmo (adiantado/atrasado em relação ao alvo).
+- Estatísticas: seção Tempo com mediana, tempo por tema e a classificação por área em quatro quadrantes (rápido/lento × certo/errado), no molde da matriz de confiança; mediana por ciclo; período e filtro Novas/Revisão valem (§6.14.4).
+- Professor: tempo no pacote, em `atividade_recente` e em `estatisticas_aluno`, só com a opção ligada; a skill orienta comentar o ritmo e registrar conclusões (não números) na ficha.
+- Acerto relâmpago (o "bônus" pedido): acerto convicto de revisão em até 15 s e até 1/3 do tempo da primeira resposta, como sinal de resposta decorada para as questões irmãs. Independe da opção, por ser só um sinal ao professor, sem mostrar tempo ao aluno (§6.14.6). Junto vai `tentativas_anteriores` no pacote, que resolve a limitação registrada na v0.8.
+- Banco: três colunas novas por `ADD COLUMN` (`edital.controle_tempo`, `edital.tempo_alvo_s`, `sessao_questao.rascunho_tempo_s`), que no SQLite não recria a tabela; nenhuma coluna existente muda. Preferível a uma tabela nova só para dois campos de configuração e um acumulador do rascunho.
+
 ---
 
 ## 15. Pendências
@@ -1229,3 +1325,9 @@ As demais interpretações da v0.1–v0.3 foram confirmadas e estão em §14.
     6. Implantação, com backup completo antes (`backup` da CLI), e reestruturação das fichas atuais no formato padrão por um agente separado com a persona do professor e a skill nova. O resultado vai para um arquivo, é validado item a item pela lista do que só a ficha guarda (§10.5) e só depois é gravado.
 17. **Estatísticas por tentativas** (§6.11.4): filtro Todas/Novas/Revisão. Serviço (marcação da primeira tentativa de cada questão em todo o histórico e filtro nas seções), REST (`tentativas`), rota e template (seletor ao lado do período, parâmetro mantido nos links), com testes (§12). Sem migração; desenvolvido em worktree separado.
 18. **Redesenho "Caderno de erros"** (§7, `DESIGN.md`): CSS reescrito com tokens e fontes servidas localmente; casca nova (trilho com contadores no desktop, barra com menu no celular, coluna de margem); Início (tarefas com grifo, régua do ciclo, última correção), sessão (placar e dados da questão na margem, escolha em lilás, gabarito com grifos) e correção (sumário na margem, comentários em seções). As demais páginas herdam o visual sem reorganização. Contadores e data no `render` comum; última correção no início. Testes ajustados às frases novas do início. Sem migração; desenvolvido em worktree separado, conferido no computador, no celular e no modo escuro sobre uma cópia do banco.
+19. **Controle de tempo** (§6.14), em etapas, cada uma com seus testes; desenvolvido em worktree separado:
+    1. Migração `0005`, com as três colunas novas por `ADD COLUMN`, teste a partir da `0004` com dados (tabelas intactas, colunas novas nulas ou com o padrão) e ensaio numa cópia do banco real.
+    2. Serviços: alvo efetivo, medidas válidas, mediana, tempo por nó, quadrantes, mediana por ciclo, ordenação, soma do tempo do simulado e cópia no envio, ritmo, acerto relâmpago e `tentativas_anteriores`; valores padrão numa única função.
+    3. REST e MCP (configuração do edital, bloco `tempo` nas estatísticas, campos no pacote, em `atividade_recente` e em `estatisticas_aluno`).
+    4. Web: configuração do edital, medição com pausa (sessões e simulado), cronômetro, tempo no gabarito, ritmo e resultado do simulado, seção Tempo (aluno e visão do professor). Conferida no computador, no celular e no modo escuro sobre uma cópia do banco.
+    5. Skill (instruções base: ritmo e acerto relâmpago nas irmãs; fluxo 1).
