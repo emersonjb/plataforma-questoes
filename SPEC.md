@@ -639,8 +639,8 @@ Opção por edital para o aluno desenvolver o controle de tempo de prova: ver qu
 #### 6.14.2 Medição
 
 - **Sessões aberta, de erros e de lista:** o navegador conta o tempo em que a questão está na tela, da abertura da página ao envio da resposta, **pausando enquanto a aba está oculta** (`visibilitychange`). O tempo de leitura do gabarito não conta. Pular uma questão e voltar a ela recomeça a contagem (limitação aceita).
-- **Simulado:** o tempo de cada questão é somado a cada visita (o simulado permite ir e voltar), com a mesma pausa. A cada salvamento (autosave ou navegação) o navegador envia o tempo acumulado desde o último envio, e o servidor soma em `sessao_questao.rascunho_tempo_s`. No envio final, vira `tentativa.tempo_gasto_s`; questão nunca aberta fica sem medida. O que estava na tela quando o tempo do simulado acabou pode ficar sem ser somado (limitação aceita).
-- **REST e MCP:** `tempo_gasto_s` continua opcional em `POST /sessoes/{id}/respostas`; sem ele, a tentativa fica sem medida.
+- **Simulado:** o tempo de cada questão é somado a cada visita (o simulado permite ir e voltar), com a mesma pausa. A cada salvamento (autosave ou navegação) e no envio final, o navegador envia o tempo acumulado desde o último envio, e o servidor soma em `sessao_questao.rascunho_tempo_s`; ao sair da página por um link (mapa de questões) ou escondê-la, o resto vai por `sendBeacon` para `POST /simulados/{id}/tempo` (web), que ignora em silêncio o simulado já encerrado. Uma visita nunca soma mais que a duração do simulado. No envio final, vira `tentativa.tempo_gasto_s`; questão nunca aberta fica sem medida. O que estava na tela quando o tempo do simulado acabou pode ficar sem ser somado (limitação aceita).
+- **REST e MCP:** `tempo_gasto_s` continua opcional em `POST /sessoes/{id}/respostas`; sem ele, a tentativa fica sem medida. No simulado, é o tempo desde o último envio, somado ao da questão.
 - **Medidas válidas:** as tentativas com `tempo_gasto_s` entre 1 s e **15 min** (`tempo_max_valido_s`, padrão 900). As de mais de 15 min (aba esquecida, sobretudo antes da pausa) e as sem medida ficam fora das medidas agregadas; a página informa quantas medidas valem e quantas foram descartadas. Valores padrão numa única função de serviço, como os demais.
 
 #### 6.14.3 Na questão
@@ -649,7 +649,7 @@ Só com o controle de tempo ligado.
 
 - **Sessões aberta, de erros e de lista:** cronômetro crescente (`m:ss`) na linha de progresso do topo (visível também no celular), discreto. Passado o tempo-alvo, ganha o grifo amarelo. Nunca encerra, bloqueia ou avisa por som.
 - **Gabarito:** a faixa do resultado mostra o tempo gasto e o alvo ("2:10 · alvo 1:46"), com o grifo amarelo quando passou do alvo.
-- **Simulado:** além da contagem regressiva, o tempo nesta questão (com o mesmo grifo) e o **ritmo**: `respondidas × alvo − tempo decorrido`, mostrado como "3 min adiantado" ou "5 min atrasado" (em minutos inteiros; "no ritmo" entre −1 e +1 min). Respondidas = questões com resposta no rascunho, inclusive branco marcado.
+- **Simulado:** além da contagem regressiva, o tempo nesta questão (com o mesmo grifo) e o **ritmo**: `respondidas × alvo − tempo decorrido`, mostrado como "3 min adiantado" ou "5 min atrasado" (em minutos inteiros; "no ritmo" entre −1 e +1 min). Respondidas = questões com resposta no rascunho (o branco marcado não se distingue de não respondida e não conta). O ritmo acompanha o autosave.
 - **Resultado do simulado:** o tempo de cada questão no gabarito e, no topo, a mediana por questão e quantas passaram do alvo.
 
 #### 6.14.4 Estatísticas: seção Tempo

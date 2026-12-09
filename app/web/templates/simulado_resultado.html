@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, form_recurso, cabecalho %}
+{% from "_macros.html" import questao_corpo, gabarito_comentado, selo_resultado, form_recurso, cabecalho, tempo_gasto %}
 {% block titulo %}Resultado do simulado · Concursos{% endblock %}
 {% block conteudo %}
 {% call cabecalho("Resultado do simulado", "/simulados", "Simulados") %}
@@ -17,6 +17,8 @@
   {% if res.anuladas %}<span class="selo">{{ res.anuladas|contagem("anulada", "anuladas") }}</span>{% endif %}
   {% if res.pendentes %}<span class="selo aviso">{{ res.pendentes|contagem("discursiva aguardando", "discursivas aguardando") }} correção</span>{% endif %}
   {% if res.tempo_s is not none %}<span class="selo">tempo: {{ res.tempo_s // 3600 }}h{{ "%02d"|format(res.tempo_s % 3600 // 60) }}</span>{% endif %}
+  {% if tempo_ligado and resumo_tempo and resumo_tempo.medidas %}<span class="selo">mediana por questão: {{ resumo_tempo.mediana_s|mmss }}{% if alvo_tempo %} (alvo {{ alvo_tempo|mmss }}){% endif %}</span>
+  {% if alvo_tempo %}<span class="selo{% if resumo_tempo.acima_do_alvo %} aviso{% endif %}">{{ resumo_tempo.acima_do_alvo|contagem("questão passou", "questões passaram") }} do alvo</span>{% endif %}{% endif %}
   {% if res.atingiu_corte is not none %}<span class="selo {{ 'ok' if res.atingiu_corte else 'erro' }}">nota de corte {{ res.nota_corte|num }}: {{ "atingida" if res.atingiu_corte else "não atingida" }}</span>{% endif %}
 </p>
 
@@ -48,6 +50,7 @@
 {% set t = tentativas.get(i.questao_id) %}
 <details class="cartao" id="q{{ i.questao_id }}">
   <summary><span class="fraco">{{ i.ordem }}.</span> {% if t %}{{ selo_resultado(t.resultado) }}{% endif %} {% if t and t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+    {% if tempo_ligado and t %}<span class="pequeno">{{ tempo_gasto(t, alvo_da_questao(i.questao.tipo, alvo_tempo), false) }}</span>{% endif %}
     <span class="pequeno">{{ i.questao.enunciado_md|previa(70) }}</span></summary>
   {{ questao_corpo(i.questao) }}
   {{ gabarito_comentado(i.questao, t) }}

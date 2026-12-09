@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import Form, Request
 
-from app.services import editais, pedidos, permissoes
+from app.services import controle_tempo, editais, pedidos, permissoes
 from app.services.erros import ErroDominio, Invalido
 from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, contagem, erro_de_formulario, novo_router, redirecionar, render
 
@@ -133,6 +133,7 @@ def _contexto_edital(db, conta, edital) -> dict[str, Any]:
         "vinculado": permissoes.eh_professor_vinculado(conta, edital),
         "pedidos_pendentes": pedidos_pendentes,
         "tipos_questao": editais.TIPOS_QUESTAO,
+        "alvo_derivado_s": controle_tempo.alvo_derivado(editais.normalizar_regras_simulado(edital.regras_simulado)),
     }
 
 
@@ -154,6 +155,22 @@ def copiar(
 def arquivar(db: Db, conta: AlunoWeb, edital_id: int, arquivado: Annotated[str, Form()]):
     editais.atualizar(db, conta, edital_id, {"arquivado": arquivado == "1"})
     return redirecionar(f"/editais/{edital_id}", "Edital arquivado." if arquivado == "1" else "Edital reativado.")
+
+
+def _tempo_alvo(texto: str) -> int | None:
+    """Tempo-alvo digitado como "1:45" (min:s) ou em segundos ("105"); vazio = derivado (§6.14.1)."""
+    texto = texto.strip()
+    if not texto:
+        return None
+    try:
+        if ":" in texto:
+            minutos, segundos = texto.split(":", 1)
+            if not minutos.strip().isdigit() or not segundos.strip().isdigit() or int(segundos) > 59:
+                raise ValueError
+            return int(minutos) * 60 + int(segundos)
+        return int(texto)
+    except ValueError as e:
+        raise Invalido("Tempo-alvo: use minutos e segundos, como 1:45, ou deixe vazio") from e
 
 
 @router.get("/editais/{edital_id}/config")
@@ -179,6 +196,8 @@ async def config_salvar(request: Request, db: Db, conta: AlunoWeb, edital_id: in
             "ciclo_intervalo_dias": _inteiro(str(f.get("ciclo_intervalo_dias", "")), "Intervalo do ciclo"),
             "pct_revisao_em_sessao": _inteiro(str(f.get("pct_revisao_em_sessao", "")), "% de revisão"),
             "limiar_acerto_discursiva": _inteiro(str(f.get("limiar_acerto_discursiva", "")), "Limiar de acerto"),
+            "controle_tempo": f.get("controle_tempo") == "on",
+            "tempo_alvo_s": _tempo_alvo(str(f.get("tempo_alvo", ""))),
             "regras_simulado": {
                 "duracao_min": _inteiro(str(f.get("duracao_min", "")), "Duração"),
                 "total_questoes": _inteiro(str(f.get("total_questoes", "")), "Total de questões"),

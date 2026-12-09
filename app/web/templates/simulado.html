@@ -3,18 +3,25 @@
 {% block titulo %}Simulado · Concursos{% endblock %}
 {% block conteudo %}
 {% set q = item.questao %}
+{% set alvo_q = alvo_da_questao(q.tipo, alvo_tempo) %}
 <div class="cronometro" data-restante="{{ estado.restante_s }}" role="timer" aria-live="off">
   <span>⏱ <span data-relogio>--:--:--</span></span>
+  {% if tempo_ligado %}
+  <span class="relogio-questao pequeno" data-relogio-questao data-alvo="{{ alvo_q or '' }}" data-base="{{ item.rascunho_tempo_s or 0 }}" title="Tempo nesta questão{% if alvo_q %}; alvo {{ alvo_q|mmss }}{% endif %}">Nesta: <span data-relogio>{{ (item.rascunho_tempo_s or 0)|mmss }}</span></span>
+  {% if alvo_tempo %}<span class="ritmo pequeno" data-ritmo data-alvo="{{ alvo_tempo }}" data-respondidas="{{ estado.respondidas }}" data-decorrido="{{ decorrido_s }}" title="Questões respondidas × alvo, comparado ao tempo decorrido">{{ ritmo }}</span>{% endif %}
+  {% endif %}
   <span class="pequeno">{{ n }} / {{ estado.total }}</span>
 </div>
 {% for a in sessao.avisos %}{% if a.tipo == "falta_de_questoes" and n == 1 %}<div class="alerta aviso">{{ a.mensagem }}</div>{% endif %}{% endfor %}
 
 <form method="post" action="/simulados/{{ sessao.id }}/rascunho" class="cartao"
       hx-post="/simulados/{{ sessao.id }}/rascunho" hx-trigger="change, keyup changed delay:1s from:find textarea"
-      hx-target="#salvo" hx-swap="innerHTML">
+      hx-target="#salvo" hx-swap="innerHTML"
+      data-cronometrar="simulado" data-tempo-url="/simulados/{{ sessao.id }}/tempo">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="questao_id" value="{{ q.id }}">
   <input type="hidden" name="n" value="{{ n }}">
+  <input type="hidden" name="tempo_s" value="">
   {{ questao_corpo(q) }}
   {{ campos_resposta(q, item.rascunho_resposta, com_branco=true) }}
   <label class="opcao"><input type="checkbox" name="duvidosa" {% if item.rascunho_duvidosa %}checked{% endif %}> Estou em dúvida</label>
@@ -40,6 +47,8 @@
   <form method="post" action="/simulados/{{ sessao.id }}/enviar" class="espaco-acima"
         onsubmit="return confirm('Enviar o simulado? Depois do envio as respostas não podem ser alteradas.')">
     <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="questao_id" value="{{ q.id }}">
+    <input type="hidden" name="tempo_s" value="">
     <button class="botao perigo bloco" type="submit">Enviar simulado</button>
   </form>
 </details>

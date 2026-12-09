@@ -312,6 +312,10 @@ def estatisticas_pagina(
     mostrar: str = "",
     ordem: str = "tema",
     sentido: str = "",
+    ordem_tempo: str = "tema",
+    sentido_tempo: str = "",
+    ordem_quad: str = "tema",
+    sentido_quad: str = "",
     dias: str = "",  # nome antigo do filtro de período (links salvos)
 ):
     edital = editais.obter(db, conta, edital_id)
@@ -333,11 +337,26 @@ def estatisticas_pagina(
     mantidos = {"periodo": filtro["periodo"], "tentativas": tentativas, "confianca": "1" if confianca else "", "mostrar": "percentual" if percentuais else ""}
     if filtro["periodo"] == "personalizado":
         mantidos |= {"de": filtro["de"].isoformat() if filtro["de"] else "", "ate": filtro["ate"].isoformat() if filtro["ate"] else ""}
+
+    # tabelas da seção Tempo (§6.14.4): ordenadas como a matriz, cada uma com seus parâmetros
+    tabelas_tempo: dict[str, tuple[str, str]] = {}
+    tempo_ordenado: dict[str, list] = {}
+    for nome, o, sd, colunas in (
+        ("tempo", ordem_tempo, sentido_tempo, estatisticas.COLUNAS_TEMPO),
+        ("quad", ordem_quad, sentido_quad, estatisticas.COLUNAS_QUADRANTES),
+    ):
+        o = o if o in colunas else "tema"
+        sd = sd if sd in ("asc", "desc") else ("asc" if o == "tema" else "desc")
+        tabelas_tempo[nome] = (o, sd)
+        if (o, sd) != ("tema", "asc"):
+            mantidos |= {f"ordem_{nome}": o, f"sentido_{nome}": sd}
+        if dados["tempo"]:
+            tempo_ordenado[nome] = estatisticas.ordenar_nos_tempo(dados["tempo"]["nos"], o, sd == "desc", percentuais)
     mantidos = {k: v for k, v in mantidos.items() if v}
 
-    def _link(params: dict[str, str], coluna: str, sentido_: str) -> str:
+    def _link(params: dict[str, str], coluna: str, sentido_: str, ancora: str = "matriz") -> str:
         params = {**params, **({} if (coluna, sentido_) == ("tema", "asc") else {"ordem": coluna, "sentido": sentido_})}
-        return ("?" + urlencode(params) if params else "?") + "#matriz"
+        return ("?" + urlencode(params) if params else "?") + "#" + ancora
 
     def link_ordem(coluna: str) -> str:
         """Primeiro clique: sentido padrão da coluna; clicar de novo na coluna atual inverte."""
@@ -345,10 +364,20 @@ def estatisticas_pagina(
         novo = ("desc" if sentido == "asc" else "asc") if coluna == ordem else padrao_col
         return _link(mantidos, coluna, novo)
 
-    def link_modo(modo: str) -> str:
+    def link_modo(modo: str, ancora: str = "matriz") -> str:
         """Quantidade ("") ou percentual, mantendo período, confiança e ordenação."""
         params = {k: v for k, v in mantidos.items() if k != "mostrar"} | ({"mostrar": modo} if modo else {})
-        return _link(params, ordem, sentido)
+        return _link(params, ordem, sentido, ancora)
+
+    def link_ordem_tempo(tabela: str, coluna: str) -> str:
+        """Como `link_ordem`, para as tabelas da seção Tempo ("tempo" ou "quad")."""
+        o, sd = tabelas_tempo[tabela]
+        padrao_col = "asc" if coluna == "tema" else "desc"
+        novo = ("desc" if sd == "asc" else "asc") if coluna == o else padrao_col
+        params = {k: v for k, v in mantidos.items() if k not in (f"ordem_{tabela}", f"sentido_{tabela}")}
+        if (coluna, novo) != ("tema", "asc"):
+            params |= {f"ordem_{tabela}": coluna, f"sentido_{tabela}": novo}
+        return _link(params, ordem, sentido, "tempo-por-tema" if tabela == "tempo" else "tempo-acerto")
 
     return render(
         request,
@@ -364,6 +393,9 @@ def estatisticas_pagina(
         matriz=matriz,
         link_ordem=link_ordem,
         link_modo=link_modo,
+        link_ordem_tempo=link_ordem_tempo,
+        tabelas_tempo=tabelas_tempo,
+        tempo_ordenado=tempo_ordenado,
         percentuais=percentuais,
         mantidos=mantidos,
         um_segundo=timedelta(seconds=1),

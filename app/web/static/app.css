@@ -101,7 +101,8 @@ code, pre, .mono, textarea.mono { font-family: var(--mono); font-size: .88em; }
 
 /* ------------------------------------------------------------------ o grifo (a assinatura) */
 /* Marca-texto inclinado, de bordas irregulares; a cor diz o que aconteceu e a forma repete para quem não vê cor. */
-.grifo, .selo.ok, .selo.erro, .selo.aviso, .selo.novo, .faixa-resultado strong, .numero.ok b, .numero.erro b {
+.grifo, .selo.ok, .selo.erro, .selo.aviso, .selo.novo, .faixa-resultado strong, .numero.ok b, .numero.erro b,
+.relogio-questao.passou [data-relogio], .ritmo.atrasado {
   --g: var(--g-amarelo);
   color: var(--g-texto);
   /* paralelogramo de marca-texto: bordas inclinadas com paradas secas (sem rampa, sem fiapo) */
@@ -109,7 +110,7 @@ code, pre, .mono, textarea.mono { font-family: var(--mono); font-size: .88em; }
   border-radius: .35em .15em .4em .2em;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.grifo { padding: .02em .38em; margin: 0 -.06em; }
+.grifo, .relogio-questao.passou [data-relogio], .ritmo.atrasado { padding: .02em .38em; margin: 0 -.06em; }
 .grifo.ok, .selo.ok, .faixa-resultado.acerto strong, .numero.ok b { --g: var(--g-verde); }
 .grifo.erro, .selo.erro, .faixa-resultado.erro strong, .numero.erro b { --g: var(--g-rosa); }
 .grifo.erro, .selo.erro, .faixa-resultado.erro strong { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--erro) 65%, transparent); }
@@ -337,6 +338,16 @@ label.opcao.duvida:has(input:checked) { background: color-mix(in srgb, var(--g-a
 .progresso { height: 4px; border-radius: 2px; background: var(--pauta); overflow: hidden; }
 .progresso > span { display: block; height: 100%; background: var(--tinta); border-radius: 2px; transition: width .3s; }
 .placar { display: inline-flex; gap: .4rem; align-items: center; font-variant-numeric: tabular-nums; }
+
+/* Controle de tempo (§6.14): cronômetro da questão, tempo no gabarito e ritmo do simulado */
+.relogio-questao, .tempo-gasto, .ritmo { display: inline-flex; align-items: center; gap: .3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.relogio-questao .icone, .tempo-gasto .icone { width: 1rem; height: 1rem; color: var(--fraco); }
+.tempo-gasto { font-size: .95rem; font-weight: 600; }
+.cronometro { flex-wrap: wrap; }
+.legenda-quadrantes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--e2) var(--e4); margin: var(--e3) 0; }
+.legenda-quadrantes dt { font-weight: 650; }
+.legenda-quadrantes dd { margin: 0; color: var(--fraco); }
+.cronometro .relogio-questao, .cronometro .ritmo { font-weight: 600; }
 
 /* Vozes: o aluno em lilás, o professor em caneta azul; borda inteira, nada de faixa lateral */
 .voz { border-radius: var(--raio); padding: .85rem 1.05rem .95rem; margin: var(--e3) 0; border: 1px solid; max-width: var(--medida); }

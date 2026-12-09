@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.api.comum import Aluno, ContaAtual, Db, Professor, novo_router
 from app.services import permissoes, recursos, revisao, sessoes, simulado
@@ -60,7 +60,9 @@ class RespostaIn(BaseModel):
     resposta: str | None = None
     duvidosa: bool = False
     comentario: str | None = None
-    tempo_gasto_s: int | None = None
+    tempo_gasto_s: int | None = Field(
+        None, description="Segundos na questão. Simulado: tempo desde o último envio, somado ao da questão (§6.14.2)"
+    )
 
 
 @router.post(
@@ -72,8 +74,9 @@ def responder(sessao_id: int, dados: RespostaIn, aluno: Aluno, db: Db) -> dict[s
     sessao = sessoes.obter(db, aluno, sessao_id)
     if sessao.tipo == "simulado":
         return simulado.salvar_rascunho(
-            db, aluno, sessao_id, dados.questao_id, resposta=dados.resposta, duvidosa=dados.duvidosa, comentario=dados.comentario
-        )
+            db, aluno, sessao_id, dados.questao_id, resposta=dados.resposta, duvidosa=dados.duvidosa, comentario=dados.comentario,
+            tempo_s=dados.tempo_gasto_s,  # no simulado, somado ao tempo da questão (§6.14.2)
+        )  # fmt: skip
     tentativa = sessoes.responder(
         db,
         aluno,

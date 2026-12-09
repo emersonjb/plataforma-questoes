@@ -213,13 +213,19 @@
 </svg>
 {% endmacro %}
 
-{% macro faixa_resultado(t, extra="") %}
+{% macro tempo_gasto(t, alvo=none, mostrar_alvo=true) %}
+{#- Tempo gasto e alvo (§6.14.3): grifo amarelo quando passou do alvo. #}
+{%- if t.tempo_gasto_s is not none %}<span class="tempo-gasto" title="Tempo gasto nesta questão{% if alvo %}; alvo {{ alvo|mmss }}{% endif %}">{{ icone("relogio") }}<span class="oculto-visual">Tempo: </span>{% if alvo and t.tempo_gasto_s > alvo %}<span class="grifo liso">{{ t.tempo_gasto_s|mmss }}</span>{% else %}{{ t.tempo_gasto_s|mmss }}{% endif %}{% if alvo and mostrar_alvo %} <span class="fraco">· alvo {{ alvo|mmss }}</span>{% endif %}</span>{% endif -%}
+{% endmacro %}
+
+{% macro faixa_resultado(t, extra="", com_tempo=false, alvo=none) %}
 {# Faixa no topo do cartão de uma questão respondida. #}
 {% set r = {"acerto": ("acerto", "certo", "Acerto"), "erro": ("erro", "x", "Erro"), "branco": ("branco", "traco", "Em branco"), "anulada": ("anulada", "anulada", "Anulada"), "pendente": ("pendente", "reticencias", "Aguardando correção")}.get(t.resultado, ("", "", t.resultado)) %}
 <div class="faixa-resultado {{ r[0] }}">
   <span class="faixa-simbolo" aria-hidden="true">{% if r[1] %}{{ icone(r[1]) }}{% endif %}</span>
   <strong>{{ r[2] }}</strong>
   {% if t.duvidosa %}<span class="selo aviso">duvidosa</span>{% endif %}
+  {% if com_tempo %}{{ tempo_gasto(t, alvo) }}{% endif %}
   {% if extra %}<span class="faixa-extra">{{ extra }}</span>{% endif %}
 </div>
 {% endmacro %}

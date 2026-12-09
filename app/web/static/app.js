@@ -52,15 +52,88 @@
   tique();
 })();
 
-// Tempo gasto por questão nas sessões abertas.
+// Tempo na questão (SPEC §6.14.2): conta só enquanto a aba está visível.
+// Sessões aberta, de erros e de lista: vai com a resposta. Simulado: o tempo de cada visita é somado
+// no servidor; vai no autosave, na navegação, no envio e, ao sair ou esconder a página, por sendBeacon.
 (function () {
   var form = document.querySelector("form[data-cronometrar]");
   if (!form) return;
-  var inicio = Date.now();
-  form.addEventListener("submit", function () {
-    var campo = form.querySelector("input[name=tempo_gasto_s]");
-    if (campo) campo.value = Math.round((Date.now() - inicio) / 1000);
+  var simulado = form.getAttribute("data-cronometrar") === "simulado";
+  var acumulado = 0; // ms já contados desde o último envio
+  var desde = document.hidden ? null : Date.now();
+  function decorrido() { return acumulado + (desde !== null ? Date.now() - desde : 0); }
+  function pausar() { if (desde !== null) { acumulado += Date.now() - desde; desde = null; } }
+  // Simulado: entrega os segundos inteiros contados e guarda o resto para o próximo envio.
+  var entregue = 0;
+  function tomar() {
+    var total = decorrido();
+    var s = Math.floor(total / 1000);
+    acumulado = total - s * 1000;
+    if (desde !== null) desde = Date.now();
+    entregue += s;
+    return s;
+  }
+  function beacon() {
+    var s = tomar();
+    if (s < 1 || !navigator.sendBeacon) return;
+    var dados = new FormData();
+    dados.append("csrf", form.querySelector("input[name=csrf]").value);
+    dados.append("questao_id", form.querySelector("input[name=questao_id]").value);
+    dados.append("tempo_s", String(s));
+    navigator.sendBeacon(form.getAttribute("data-tempo-url"), dados);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { pausar(); if (simulado) beacon(); }
+    else if (desde === null) desde = Date.now();
   });
+  if (simulado) {
+    window.addEventListener("pagehide", beacon);
+    form.addEventListener("submit", function () { form.querySelector("input[name=tempo_s]").value = tomar(); });
+    form.addEventListener("htmx:configRequest", function (ev) { ev.detail.parameters.tempo_s = tomar(); });
+    var envio = document.querySelector("form[action$='/enviar'] input[name=tempo_s]");
+    if (envio) envio.form.addEventListener("submit", function () { envio.value = tomar(); });
+  } else {
+    form.addEventListener("submit", function () {
+      form.querySelector("input[name=tempo_gasto_s]").value = Math.round(decorrido() / 1000);
+    });
+  }
+
+  // Cronômetro da questão (só com o controle de tempo ligado): grifo amarelo depois do alvo.
+  var relogio = document.querySelector("[data-relogio-questao]");
+  var ritmo = document.querySelector("[data-ritmo]");
+  if (!relogio && !ritmo) return;
+  var base = relogio ? parseInt(relogio.getAttribute("data-base") || "0", 10) : 0;
+  var alvo = relogio ? parseInt(relogio.getAttribute("data-alvo") || "0", 10) : 0;
+  var mostrador = relogio ? relogio.querySelector("[data-relogio]") : null;
+  var carga = Date.now();
+  function mmss(s) {
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function textoRitmo(folga) {
+    if (Math.abs(folga) <= 60) return "no ritmo";
+    return Math.floor(Math.abs(folga) / 60) + " min " + (folga > 0 ? "adiantado" : "atrasado");
+  }
+  function tique() {
+    if (relogio) {
+      var s = base + entregue + Math.floor(decorrido() / 1000);
+      mostrador.textContent = mmss(s);
+      relogio.classList.toggle("passou", alvo > 0 && s > alvo);
+    }
+    if (ritmo) {
+      var folga = parseInt(ritmo.getAttribute("data-respondidas"), 10) * parseInt(ritmo.getAttribute("data-alvo"), 10)
+        - (parseInt(ritmo.getAttribute("data-decorrido"), 10) + Math.floor((Date.now() - carga) / 1000));
+      ritmo.textContent = textoRitmo(folga);
+      ritmo.classList.toggle("atrasado", folga < -60);
+    }
+    setTimeout(tique, 1000);
+  }
+  // O autosave devolve quantas questões estão respondidas: o ritmo acompanha.
+  document.addEventListener("htmx:afterSwap", function (ev) {
+    var n = ev.target.querySelector && ev.target.querySelector("[data-respondidas]");
+    if (n && ritmo) ritmo.setAttribute("data-respondidas", n.getAttribute("data-respondidas"));
+  });
+  tique();
 })();
 
 // Botões que mostram e escondem um painel (ex.: "Meu comentário" na correção).

@@ -38,6 +38,8 @@ class EditalIn(BaseModel):
     pct_revisao_em_sessao: int | None = None
     limiar_acerto_discursiva: int | None = None
     regras_simulado: dict[str, Any] | None = None
+    controle_tempo: bool | None = None
+    tempo_alvo_s: int | None = Field(None, description="Tempo-alvo por questão, em segundos; nulo = duração do simulado ÷ total de questões")
     arvore: list[NoIn] = []
 
 
@@ -56,6 +58,8 @@ class EditalPatch(BaseModel):
     pct_revisao_em_sessao: int | None = None
     limiar_acerto_discursiva: int | None = None
     regras_simulado: dict[str, Any] | None = None
+    controle_tempo: bool | None = None
+    tempo_alvo_s: int | None = Field(None, description="Tempo-alvo por questão, em segundos; nulo = duração do simulado ÷ total de questões")
     arquivado: bool | None = None
 
 

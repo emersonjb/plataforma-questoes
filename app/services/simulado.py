@@ -305,13 +305,16 @@ def salvar_rascunho(
     resposta: Any = None,
     duvidosa: bool = False,
     comentario: str | None = None,
+    tempo_s: Any = None,
 ) -> dict[str, Any]:
-    """Salvamento progressivo: resposta, duvidosa e comentário ficam editáveis até o envio final."""
+    """Salvamento progressivo: resposta, duvidosa e comentário ficam editáveis até o envio final.
+    `tempo_s`: segundos na questão desde o último envio de tempo, somados ao dela (§6.14.2)."""
     sessao = _do_aluno(db, aluno, sessao_id)
     _exigir_em_andamento(db, sessao)
     item = next((i for i in sessao.itens if i.questao_id == questao_id), None)
     if item is None:
         raise NaoEncontrado("Esta questão não faz parte do simulado")
+    _somar_ao_item(sessao, item, tempo_s)
     normalizada = sessoes.normalizar_resposta(item.questao, resposta, permitir_branco=True)
     item.rascunho_resposta = None if normalizada == "branco" else normalizada
     item.rascunho_duvidosa = bool(duvidosa)
@@ -328,10 +331,45 @@ def salvar_rascunho(
     }
 
 
-def enviar(db: Session, aluno: Conta, sessao_id: int) -> Sessao:
-    """Envio final: consolida as tentativas e calcula o resultado."""
+def _tempo_valido(tempo_s: Any) -> int | None:
+    if isinstance(tempo_s, bool) or not isinstance(tempo_s, int) or tempo_s <= 0:
+        return None
+    return tempo_s
+
+
+def _somar_ao_item(sessao: Sessao, item: SessaoQuestao, tempo_s: Any) -> None:
+    """Soma o tempo de uma visita à questão. Nenhuma visita passa da duração do simulado."""
+    tempo_s = _tempo_valido(tempo_s)
+    if tempo_s is None:
+        return
+    teto = int((sessao.prazo_em - sessao.iniciada_em).total_seconds()) if sessao.prazo_em else tempo_s
+    item.rascunho_tempo_s = (item.rascunho_tempo_s or 0) + min(tempo_s, max(teto, 0))
+
+
+def somar_tempo(db: Session, aluno: Conta, sessao_id: int, questao_id: int, tempo_s: Any) -> bool:
+    """Tempo de uma visita enviado ao sair da página (§6.14.2). Simulado já encerrado ou expirado:
+    ignora em silêncio (o envio chega depois, por exemplo quando o tempo acabou). True se somou."""
+    sessao = _do_aluno(db, aluno, sessao_id)
+    if _expirar_se_preciso(db, sessao) or sessao.status != "em_andamento":
+        return False
+    item = next((i for i in sessao.itens if i.questao_id == questao_id), None)
+    if item is None:
+        raise NaoEncontrado("Esta questão não faz parte do simulado")
+    antes = item.rascunho_tempo_s
+    _somar_ao_item(sessao, item, tempo_s)
+    db.flush()
+    return item.rascunho_tempo_s != antes
+
+
+def enviar(db: Session, aluno: Conta, sessao_id: int, questao_id: int | None = None, tempo_s: Any = None) -> Sessao:
+    """Envio final: consolida as tentativas e calcula o resultado. `questao_id` e `tempo_s`: o tempo
+    da questão que estava na tela, somado antes de consolidar."""
     sessao = _do_aluno(db, aluno, sessao_id)
     _exigir_em_andamento(db, sessao)
+    if questao_id is not None:
+        item = next((i for i in sessao.itens if i.questao_id == questao_id), None)
+        if item is not None:
+            _somar_ao_item(sessao, item, tempo_s)
     regras = sessao.regras_snapshot or {}
     em_branco = sum(1 for i in sessao.itens if i.rascunho_resposta is None)
     if em_branco and not regras.get("permitir_branco", True):
@@ -359,6 +397,7 @@ def _finalizar(db: Session, sessao: Sessao, momento: datetime, status: str) -> N
                 duvidosa=item.rascunho_duvidosa,
                 comentario_aluno=item.rascunho_comentario,
                 respondida_em=momento,  # no simulado: momento do envio final
+                tempo_gasto_s=item.rascunho_tempo_s,  # soma das visitas; nunca aberta = sem medida
                 resultado=sessoes.calcular_resultado(questao, resposta, None, edital.limiar_acerto_discursiva),
                 ciclo_id=ciclo.id,
             )
@@ -468,6 +507,7 @@ def sessao_dict(db: Session, sessao: Sessao, detalhada: bool = True) -> dict[str
                     "resposta": item.rascunho_resposta,
                     "duvidosa": item.rascunho_duvidosa,
                     "comentario": item.rascunho_comentario,
+                    "tempo_s": item.rascunho_tempo_s,
                 }
             else:
                 t = tentativas.get(item.questao_id)

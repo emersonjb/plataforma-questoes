@@ -16,7 +16,9 @@ from tests import fabrica
 TABELAS_CHAT = {"conversa", "mensagem", "material", "leitura_chat"}
 TABELAS_LISTAS = {"lista_fixacao", "lista_fixacao_questao", "execucao_lista"}
 TABELAS_FICHAS = {"ficha_versao"}
-ULTIMA = "0004"
+# 0005: colunas novas (ADD COLUMN) em tabelas existentes, com o valor que as linhas antigas recebem
+COLUNAS_TEMPO = {"edital": (0, None), "sessao_questao": (None,)}
+ULTIMA = "0005"
 
 
 def test_migracoes_produzem_o_esquema_dos_modelos(tmp_path):
@@ -40,12 +42,14 @@ def _banco_com_dados(tmp_path, revisao: str) -> str:
     """Banco na `revisao` com contas, edital, questões, estudo, resumo e fichas (e chat, a partir da 0002).
 
     Os dados entram pelos serviços que só usam tabelas daquela revisão; a sessão de estudo é montada
-    à mão porque a seleção de questões já consulta tabelas de revisões posteriores.
+    à mão porque a seleção de questões já consulta tabelas de revisões posteriores. Como os modelos
+    já têm as colunas da última revisão, os dados são gravados nela e o banco volta (downgrade) à
+    `revisao` pedida, o que remove só o que as migrações posteriores criaram.
     """
     pasta = tmp_path / "instancia"  # fora do banco que a fixture `ambiente` cria em tmp_path
     pasta.mkdir()
     url = f"sqlite:///{pasta / 'concursos.db'}"
-    command.upgrade(config_alembic(url), revisao)
+    command.upgrade(config_alembic(url), "head")
     engine = db_sessao.criar_engine(url)
     with Session(engine) as db:
         aluno, _ = contas.cadastrar(db, papel="aluno", login="aluna", nome_exibicao="Aluna", senha="senha-da-aluna")
@@ -67,6 +71,7 @@ def _banco_com_dados(tmp_path, revisao: str) -> str:
         fichas.escrever_edital(db, professor, edital.id, "Bom em Administrativo.", 0)
         db.commit()
     engine.dispose()
+    command.downgrade(config_alembic(url), revisao)
     return url
 
 
@@ -108,6 +113,7 @@ def _revisao(caminho: str) -> str:
         ("0001", TABELAS_CHAT | TABELAS_LISTAS | TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral")),
         ("0002", TABELAS_LISTAS | TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral", "conversa", "mensagem")),
         ("0003", TABELAS_FICHAS, ("conta", "edital", "questao", "tentativa", "resumo_aluno", "ficha_geral", "ficha_edital", "conversa", "mensagem")),
+        ("0004", set(), ("conta", "edital", "questao", "tentativa", "sessao_questao", "resumo_aluno", "ficha_geral", "ficha_edital", "conversa", "mensagem")),
     ],
 )
 def test_migracao_preserva_os_dados_existentes(tmp_path, revisao, tabelas_novas, com_dados):
@@ -126,7 +132,14 @@ def test_migracao_preserva_os_dados_existentes(tmp_path, revisao, tabelas_novas,
     # tabelas antigas idênticas (esquema e linhas); tabelas novas criadas e vazias
     assert _revisao(caminho) == ULTIMA
     depois = _retrato(caminho)
-    assert {t: depois[t] for t in antes} == antes
+    assert {t: depois[t] for t in antes if t not in COLUNAS_TEMPO} == {t: v for t, v in antes.items() if t not in COLUNAS_TEMPO}
+    # tabelas com colunas novas (0005): mesmas linhas, com as colunas acrescentadas ao fim e o valor padrão
+    for tabela, padrao in COLUNAS_TEMPO.items():
+        esquema_antes, linhas_antes = antes[tabela]
+        esquema_depois, linhas_depois = depois[tabela]
+        assert [r[:2] for r in esquema_depois] == [r[:2] for r in esquema_antes]  # mesmos índices, nada recriado
+        assert [r[: len(r) - len(padrao)] for r in linhas_depois] == linhas_antes
+        assert all(r[len(r) - len(padrao) :] == padrao for r in linhas_depois)
     assert set(depois) - set(antes) == tabelas_novas
     assert all(depois[t][1] == [] for t in tabelas_novas)
     conn = sqlite3.connect(caminho)

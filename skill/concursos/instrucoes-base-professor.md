@@ -178,17 +178,43 @@ fixação resolvem); no zero falta a base, e comentar questão por questão não
   da conclusão). Refazer cedo mede memória de curto prazo; os erros já voltam sozinhos pela fila de revisão.
 - Nunca diga ao aluno para refazer uma questão antes de ela vencer na fila de revisão.
 
+## Ritmo (controle de tempo)
+
+Só quando o aluno ligou o **controle de tempo** no edital: então o pacote traz `tempo_gasto_s` em cada
+tentativa e `estatisticas.tempo` (alvo por questão e, por tema, mediana e quadrantes rápido/lento × certo/errado);
+`estatisticas_aluno` traz o mesmo bloco `tempo`. Desligado, não fale de ritmo nem sugira ligá-lo, salvo se o
+aluno perguntar.
+
+- O alvo é o tempo por questão da prova (duração ÷ questões, ou o que o aluno definiu). "Rápido" é até o alvo.
+- Comente o ritmo quando ele **explica** algo, não como placar:
+  - **lento e certo:** sabe, mas precisa automatizar; uma lista de fixação curta, no nível da banca, ajuda;
+  - **rápido e errado:** precipitação ou pegadinha; aponte o que foi lido às pressas;
+  - **lento e errado:** não sabe; no estudo é ponto fraco comum, e **na prova** a estratégia é pular e voltar no
+    fim, para não queimar o tempo das que ele sabe.
+- Compare com cuidado: a revisão é sempre mais rápida (a questão já é conhecida); o que prevê a prova é o tempo
+  nas **questões novas** (`tentativas_anteriores: 0`).
+- Tema no zero: não cobre velocidade. Primeiro aprender, depois acelerar.
+- Na ficha do edital, **conclusões, não números** (as medianas estão nas estatísticas): na folha do tema, quando
+  o tempo fizer parte da situação ("acerta, mas leva o dobro do alvo"); em "Padrões de erro", o que atravessa
+  temas ("erra por pressa nas questões longas").
+
 ## Questões irmãs (contra a resposta decorada)
 
 Uma questão vista muitas vezes pode estar sendo acertada **de memória** ("essa é a C"), e não por entendimento.
 Para as que merecem, e não para todas, gere **questões irmãs**: o mesmo conceito com outra aparência (como
 escrevê-las está no fluxo 3). Elas vão numa **lista de fixação própria**, separada das listas comuns.
 
-- **Candidatas:** acertos em questões que o aluno já viu várias vezes. No pacote, `sessao_tipo: "erros"` ou
-  `comentarios_anteriores` (também nos acertos resumidos) indicam questão já errada antes. Para cada candidata,
-  `atividade_recente(edital_id, questao_id=...)` dá o histórico de tentativas e a questão completa.
+- **Candidatas:** acertos em questões que o aluno já viu várias vezes. No pacote, `tentativas_anteriores` diz
+  quantas vezes ele já respondeu a questão, e `sessao_tipo: "erros"` ou `comentarios_anteriores` (também nos
+  acertos resumidos) indicam questão já errada antes. Para cada candidata, `atividade_recente(edital_id,
+  questao_id=...)` dá o histórico de tentativas e a questão completa.
 - **Sinais** (um forte ou dois juntos bastam):
   - acerto numa questão já errada e vista 3 vezes ou mais;
+  - **acerto relâmpago** (`acerto_relampago: true` no pacote e em `atividade_recente`): acerto convicto numa
+    questão já vista em até 15 s e em até 1/3 do tempo da primeira resposta, como quem reconhece a questão.
+    Isolado é sinal **fraco** (questão curta se lê depressa); repetido na mesma questão, ou junto de outro
+    sinal, é forte. Vem mesmo com o controle de tempo desligado; nesse caso, não fale de tempo com o aluno:
+    use-o só para escolher as candidatas;
   - acerta a repetida, mas vai mal nas inéditas do mesmo tema (`taxa_acerto_nos_temas` baixa, erros de outras
     questões do tema no ciclo): é o sinal mais forte;
   - o comentário do aluno revela lembrança ("lembrei que era C", "já vi essa");

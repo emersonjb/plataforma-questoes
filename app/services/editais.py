@@ -18,7 +18,7 @@ from app.db.models import (
     SessaoQuestao,
     TextoBase,
 )
-from app.services import permissoes
+from app.services import controle_tempo, permissoes
 from app.services.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from app.services.paginacao import paginar
 
@@ -93,6 +93,14 @@ def _validar_config(campos: dict[str, Any]) -> None:
         campos["limiar_acerto_discursiva"] = v
     if "regras_simulado" in campos:
         campos["regras_simulado"] = normalizar_regras_simulado(campos["regras_simulado"])
+    if "controle_tempo" in campos:
+        if not isinstance(campos["controle_tempo"], bool):
+            raise Invalido("controle_tempo deve ser verdadeiro ou falso")
+    if "tempo_alvo_s" in campos and campos["tempo_alvo_s"] is not None:
+        v = _numero(campos["tempo_alvo_s"], "tempo_alvo_s", 1, inteiro=True)
+        if v > 3600:
+            raise Invalido("tempo_alvo_s deve ser no máximo 3600 (1 hora por questão)")
+        campos["tempo_alvo_s"] = v
     if "formato_prova" in campos and not isinstance(campos["formato_prova"], dict):
         raise Invalido("formato_prova deve ser um objeto")
     if "ano" in campos and campos["ano"] is not None:
@@ -155,6 +163,9 @@ def edital_dict(e: Edital, detalhado: bool = False) -> dict[str, Any]:
             pct_revisao_em_sessao=e.pct_revisao_em_sessao,
             limiar_acerto_discursiva=e.limiar_acerto_discursiva,
             regras_simulado=normalizar_regras_simulado(e.regras_simulado),
+            controle_tempo=e.controle_tempo,
+            tempo_alvo_s=e.tempo_alvo_s,
+            tempo_alvo_efetivo_s=controle_tempo.alvo_efetivo(e),
         )
     return d
 
@@ -305,6 +316,8 @@ _CAMPOS_EDITAL = (
     "pct_revisao_em_sessao",
     "limiar_acerto_discursiva",
     "regras_simulado",
+    "controle_tempo",
+    "tempo_alvo_s",
 )
 
 
@@ -540,6 +553,7 @@ def copiar(
         pct_revisao_em_sessao=origem.pct_revisao_em_sessao,
         limiar_acerto_discursiva=origem.limiar_acerto_discursiva,
         regras_simulado=dict(origem.regras_simulado or {}),
+        tempo_alvo_s=origem.tempo_alvo_s,  # o alvo é da prova; ligar o controle de tempo é escolha do novo dono
         copiado_de_edital_id=origem.id,
     )
     db.add(novo)

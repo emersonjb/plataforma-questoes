@@ -43,9 +43,12 @@ dos ciclos anteriores pendentes do mesmo edital.
    direto na área de materiais do edital (não há mensagem de chat a que anexar). Os comentários desse tema
    podem ser mais curtos e remeter ao material.
    Procure ainda acertos suspeitos de **resposta decorada** (veja "Questões irmãs" nas instruções base): entre os
-   acertos do ciclo, os de `sessao_tipo: "erros"` ou com `comentarios_anteriores`; para eles,
+   acertos do ciclo, os com `acerto_relampago`, muitas `tentativas_anteriores`, `sessao_tipo: "erros"` ou
+   `comentarios_anteriores`; para eles,
    `atividade_recente(edital_id, questao_id=...)` dá o histórico e a questão completa. Confira na ficha do edital
    as candidatas anotadas em ciclos anteriores e as originais já testadas.
+   Se o edital tem o **controle de tempo** ligado (`tempo_gasto_s` nas tentativas, `estatisticas.tempo` no
+   pacote), veja também o ritmo (veja "Ritmo" nas instruções base) e comente-o onde ele explicar os erros.
 4. `adicionar_comentarios` (em lote) para as tentativas escolhidas. Erro repetido → mais didático.
 5. `avaliar` (em lote): todos os `resumos_do_aluno`, `respostas_abertas` e `discursivas` do pacote.
 6. Para cada item de `recursos_pendentes`: `responder_recurso`.

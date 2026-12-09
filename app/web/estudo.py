@@ -4,12 +4,13 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from markupsafe import escape
 
-from app.services import editais, listas, permissoes, recursos, revisao, sessoes, simulado
+from app.services import controle_tempo, editais, listas, permissoes, recursos, revisao, sessoes, simulado
 from app.services.erros import Conflito, ErroDominio, Invalido
 from app.web.comum import AlunoWeb, Csrf, Db, Leitor, ProfessorWeb, novo_router, redirecionar, render
+from app.tempo import agora
 from app.web.editais import _nos_planos
 
 router = novo_router()
@@ -24,6 +25,16 @@ def _edital_escolhido(db, conta, edital_id: str, lista):
     if edital_id:
         return editais.obter(db, conta, int(edital_id))
     return lista[0] if len(lista) == 1 else None
+
+
+def _tempo(edital) -> dict[str, Any]:
+    """Controle de tempo na página (§6.14.3): `alvo_tempo` só com a opção ligada."""
+    return {"tempo_ligado": edital.controle_tempo, "alvo_tempo": controle_tempo.alvo_efetivo(edital) if edital.controle_tempo else None}
+
+
+def _inteiro_ou_nada(valor: Any) -> int | None:
+    texto = str(valor or "")
+    return int(texto) if texto.isdigit() else None
 
 
 def _inteiro_opcional(valor: str, nome: str) -> int | None:
@@ -126,6 +137,8 @@ def sessao_pagina(request: Request, db: Db, conta: Leitor, sessao_id: int, q: st
         eh_aluno=eh_aluno,
         pendentes=estado["total"] - estado["respondidas"],
         lista=listas.lista_da_sessao(db, sessao),
+        alvo_da_questao=controle_tempo.alvo_da_questao,
+        **_tempo(sessao.edital),
     )
 
 
@@ -204,6 +217,7 @@ def simulado_pagina(request: Request, db: Db, conta: Leitor, sessao_id: int, n: 
     if sessao.status != "em_andamento":
         tentativas = sessoes.tentativas_da_sessao(db, sessao)
         meus_recursos = {r.questao_id: r for r in recursos.listar(db, conta, edital_id=sessao.edital_id)}
+        tempo = _tempo(sessao.edital)
         return render(
             request,
             "simulado_resultado.html",
@@ -213,11 +227,28 @@ def simulado_pagina(request: Request, db: Db, conta: Leitor, sessao_id: int, n: 
             tentativas=tentativas,
             recursos=meus_recursos,
             eh_aluno=sessao.aluno_id == conta.id,
+            resumo_tempo=controle_tempo.resumo_de_tentativas(list(tentativas.values()), tempo["alvo_tempo"]),
+            alvo_da_questao=controle_tempo.alvo_da_questao,
+            **tempo,
         )
     if sessao.aluno_id != conta.id:
         return render(request, "simulado_resultado.html", sessao=sessao, estado=estado, res={}, tentativas={}, recursos={}, eh_aluno=False)
     n = max(1, min(n, len(sessao.itens)))
-    return render(request, "simulado.html", sessao=sessao, estado=estado, item=sessao.itens[n - 1], n=n)
+    tempo = _tempo(sessao.edital)
+    decorrido = max(0, int((agora() - sessao.iniciada_em).total_seconds()))
+    folga = controle_tempo.ritmo_s(estado["respondidas"], tempo["alvo_tempo"], decorrido)
+    return render(
+        request,
+        "simulado.html",
+        sessao=sessao,
+        estado=estado,
+        item=sessao.itens[n - 1],
+        n=n,
+        decorrido_s=decorrido,
+        ritmo=controle_tempo.texto_ritmo(folga),
+        alvo_da_questao=controle_tempo.alvo_da_questao,
+        **tempo,
+    )
 
 
 @router.post("/simulados/{sessao_id}/rascunho", dependencies=[Csrf])
@@ -233,6 +264,7 @@ async def simulado_rascunho(request: Request, db: Db, conta: AlunoWeb, sessao_id
             resposta=str(f.get("resposta", "")) or None,
             duvidosa=f.get("duvidosa") == "on",
             comentario=str(f.get("comentario", "")),
+            tempo_s=_inteiro_ou_nada(f.get("tempo_s")),
         )
     except Conflito as e:
         if request.headers.get("hx-request") == "true":
@@ -244,13 +276,29 @@ async def simulado_rascunho(request: Request, db: Db, conta: AlunoWeb, sessao_id
     if request.headers.get("hx-request") != "true":
         destino = str(f.get("ir_para", "")) or str(f.get("n", "1"))
         return redirecionar(f"/simulados/{sessao_id}?n={destino}")
-    return HTMLResponse(f'<span class="selo ok">Salvo</span> <span class="pequeno fraco">{r["respondidas"]}/{r["total"]} respondidas</span>')
+    return HTMLResponse(
+        f'<span class="selo ok">Salvo</span> <span class="pequeno fraco" data-respondidas="{r["respondidas"]}">'
+        f'{r["respondidas"]}/{r["total"]} respondidas</span>'
+    )
+
+
+@router.post("/simulados/{sessao_id}/tempo", dependencies=[Csrf])
+async def simulado_tempo(request: Request, db: Db, conta: AlunoWeb, sessao_id: int):
+    """Tempo de uma visita, enviado pelo navegador ao sair da página ou escondê-la (§6.14.2)."""
+    f = await request.form()
+    try:
+        simulado.somar_tempo(db, conta, sessao_id, int(str(f.get("questao_id", "0")) or 0), _inteiro_ou_nada(f.get("tempo_s")))
+    except ErroDominio:
+        db.rollback()
+    return Response(status_code=204)
 
 
 @router.post("/simulados/{sessao_id}/enviar", dependencies=[Csrf])
-def simulado_enviar(db: Db, conta: AlunoWeb, sessao_id: int):
+async def simulado_enviar(request: Request, db: Db, conta: AlunoWeb, sessao_id: int):
+    f = await request.form()
     try:
-        simulado.enviar(db, conta, sessao_id)
+        questao_id = _inteiro_ou_nada(f.get("questao_id"))
+        simulado.enviar(db, conta, sessao_id, questao_id=questao_id, tempo_s=_inteiro_ou_nada(f.get("tempo_s")))
     except (Invalido, Conflito) as e:
         db.rollback()
         return redirecionar(f"/simulados/{sessao_id}", e.mensagem)

@@ -29,6 +29,15 @@
   </fieldset>
 
   <fieldset>
+    <legend>Controle de tempo</legend>
+    <label class="opcao"><input type="checkbox" name="controle_tempo" {% if edital.controle_tempo %}checked{% endif %}> Mostrar o tempo por questão</label>
+    <p class="ajuda">Cronômetro na questão, tempo no gabarito, ritmo no simulado e a seção Tempo nas estatísticas; o professor passa a ver e comentar o seu tempo. O tempo é medido sempre: ao ligar, o histórico já aparece.</p>
+    <label for="tempo_alvo">Tempo-alvo por questão <span class="fraco">(min:s, opcional)</span></label>
+    <input type="text" id="tempo_alvo" name="tempo_alvo" inputmode="numeric" pattern="[0-9]+(:[0-5][0-9])?" placeholder="{{ '%d:%02d'|format(alvo_derivado_s // 60, alvo_derivado_s % 60) if alvo_derivado_s else '' }}" value="{{ '%d:%02d'|format(edital.tempo_alvo_s // 60, edital.tempo_alvo_s % 60) if edital.tempo_alvo_s else '' }}" aria-describedby="ajuda-alvo">
+    <p class="ajuda" id="ajuda-alvo">Vazio: a duração do simulado dividida pelo total de questões{% if alvo_derivado_s %} ({{ regras.duracao_min }} min ÷ {{ regras.total_questoes }} = {{ alvo_derivado_s|mmss }}){% endif %}.</p>
+  </fieldset>
+
+  <fieldset>
     <legend>Simulado</legend>
     <div class="grade duas">
       <div><label for="total_questoes">Total de questões</label><input type="number" id="total_questoes" name="total_questoes" min="1" value="{{ regras.total_questoes }}" required></div>

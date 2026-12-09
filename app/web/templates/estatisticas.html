@@ -40,6 +40,31 @@
 {{ linhas_matriz(n.filhos, nivel + 1) }}
 {% endif %}{% endfor %}
 {% endmacro %}
+{# Cabeçalho ordenável das tabelas da seção Tempo (§6.14.4). #}
+{% macro cabecalho_tempo(tabela, colunas) %}
+{% set o, sd = tabelas_tempo[tabela] %}
+<thead><tr>
+  {%- for col, rotulo in colunas %}
+  {% set atual = col == o and not (col == "tema" and sd == "asc") %}
+  <th class="ordenavel{% if col != 'tema' %} direita{% endif %}"{% if atual %} aria-sort="{{ 'descending' if sd == 'desc' else 'ascending' }}"{% endif %}><a href="{{ link_ordem_tempo(tabela, col) }}">{{ rotulo }}{% if atual %} <span aria-hidden="true">{{ "↓" if sd == "desc" else "↑" }}</span>{% endif %}</a></th>
+  {%- endfor %}
+</tr></thead>
+{% endmacro %}
+{% macro celulas_tempo(n) -%}
+<td class="direita">{{ n.medidas }}</td><td class="direita">{{ n.mediana_s|mmss }}</td><td class="direita">{{ n.mediana_acertos_s|mmss }}</td><td class="direita">{{ n.mediana_erros_s|mmss }}</td><td class="direita">{{ n.pct_acima|pct }}</td>
+{%- endmacro %}
+{% macro celulas_quad(n) -%}
+<td class="direita">{{ n.medidas }}</td>
+{%- for c in ("rapido_certo", "lento_certo", "rapido_errado", "lento_errado") -%}
+<td class="direita">{% if not percentuais %}{{ n[c] }}{% elif n.medidas %}{{ (n[c] / n.medidas)|pct }}{% else %}—{% endif %}</td>
+{%- endfor %}
+{%- endmacro %}
+{% macro linhas_tempo(nos, celulas, nivel=0) %}
+{% for n in nos %}{% if n.medidas %}
+<tr><td style="padding-left: {{ 0.6 + nivel * 1 }}rem">{{ n.titulo }}</td>{{ celulas(n) }}</tr>
+{{ linhas_tempo(n.filhos, celulas, nivel + 1) }}
+{% endif %}{% endfor %}
+{% endmacro %}
 {% block titulo %}Estatísticas · {{ edital.titulo }}{% endblock %}
 {% block conteudo %}
 {{ cabecalho_edital(edital, conta, "estatisticas", "Estatísticas") }}
@@ -115,14 +140,64 @@
   </table>
 </div>
 
+{% if e.tempo %}{% set tt = e.tempo.total %}{% set alvo = e.tempo.alvo_s %}
+<h2 id="tempo">Tempo</h2>
+<div class="numeros">
+  <div class="numero"><b>{{ tt.mediana_s|mmss }}</b><span>mediana por questão</span></div>
+  <div class="numero"><b>{{ alvo|mmss }}</b><span>alvo{% if e.tempo.alvo_derivado %} (simulado){% endif %}</span></div>
+  <div class="numero"><b>{% if tt.pct_acima is not none %}{{ (1 - tt.pct_acima)|pct }}{% else %}—{% endif %}</b><span>dentro do alvo</span></div>
+  <div class="numero"><b>{{ tt.medidas }}</b><span>{{ tt.medidas|plural("medida", "medidas") }}</span></div>
+</div>
+<p class="pequeno fraco">Questões objetivas com tempo medido, contado só com a página visível. A mediana não é puxada por poucos tempos longos.
+  {%- if tt.descartadas %} {{ tt.descartadas|contagem("medida acima de 15 minutos ficou", "medidas acima de 15 minutos ficaram") }} de fora (página esquecida aberta).{% endif %}
+  {%- if tt.sem_medida %} {{ tt.sem_medida|contagem("resposta não tem", "respostas não têm") }} medida (simulados anteriores ao controle de tempo ou respostas pela API).{% endif %}
+  {%- if not tentativas %} A revisão é bem mais rápida que as questões novas: use o filtro “Questões” para separar.{% endif %}</p>
+{% if tt.medidas %}
+<h3 id="tempo-por-tema">Tempo por tema</h3>
+<div class="tabela-rolavel">
+  <table>
+    {{ cabecalho_tempo("tempo", [("tema", "Tema"), ("medidas", "Medidas"), ("mediana_s", "Mediana"), ("mediana_acertos_s", "Nos acertos"), ("mediana_erros_s", "Nos erros"), ("pct_acima", "Acima do alvo")]) }}
+    <tbody>
+      <tr><td><strong>Total</strong></td>{{ celulas_tempo(tt) }}</tr>
+      {{ linhas_tempo(tempo_ordenado.tempo, celulas_tempo) }}
+    </tbody>
+  </table>
+</div>
+
+<h3 id="tempo-acerto">Tempo × acerto por tema</h3>
+<div class="linha opcoes-matriz">
+  <span class="pequeno fraco" id="rotulo-mostrar-tempo">Mostrar</span>
+  <span class="segmentado" role="group" aria-labelledby="rotulo-mostrar-tempo">
+    {%- for modo, rotulo in [("", "Quantidade"), ("percentual", "Percentual")] %}<a href="{{ link_modo(modo, 'tempo-acerto') }}"{% if (modo == "percentual") == percentuais %} aria-current="true"{% endif %}>{{ rotulo }}</a>{% endfor -%}
+  </span>
+</div>
+<div class="tabela-rolavel">
+  <table>
+    {{ cabecalho_tempo("quad", [("tema", "Tema"), ("medidas", "Medidas"), ("rapido_certo", "Rápido e certo"), ("lento_certo", "Lento e certo"), ("rapido_errado", "Rápido e errado"), ("lento_errado", "Lento e errado")]) }}
+    <tbody>
+      <tr><td><strong>Total</strong></td>{{ celulas_quad(tt) }}</tr>
+      {{ linhas_tempo(tempo_ordenado.quad, celulas_quad) }}
+    </tbody>
+  </table>
+</div>
+<dl class="legenda-quadrantes pequeno">
+  <div><dt>Rápido e certo</dt><dd>domínio</dd></div>
+  <div><dt>Lento e certo</dt><dd>sabe, mas precisa ganhar ritmo</dd></div>
+  <div><dt>Rápido e errado</dt><dd>precipitação ou pegadinha</dd></div>
+  <div><dt>Lento e errado</dt><dd>não sabe; na prova, pule e volte no fim</dd></div>
+</dl>
+<p class="pequeno fraco">Rápido: até o alvo de {{ alvo|mmss }}. Em branco conta como erro.</p>
+{% endif %}
+{% endif %}
+
 <h2>Evolução por ciclo</h2>
 <div class="tabela-rolavel">
   <table>
-    <thead><tr><th>Ciclo</th><th>Período</th><th class="direita">Questões</th><th class="direita">Acerto</th><th></th></tr></thead>
+    <thead><tr><th>Ciclo</th><th>Período</th><th class="direita">Questões</th><th class="direita">Acerto</th>{% if e.tempo %}<th class="direita">Tempo mediano</th>{% endif %}<th></th></tr></thead>
     <tbody>
       {% for c in e.evolucao_por_ciclo %}
-      <tr><td>{{ c.numero }}</td><td class="nowrap">{{ c.inicio|data }} – {{ c.fim|data }}</td><td class="direita">{{ c.respondidas }}</td><td class="direita">{{ c.taxa_acerto|pct }}</td><td class="col-barra">{{ barra(c.taxa_acerto) }}</td></tr>
-      {% else %}<tr><td colspan="5" class="fraco">Sem dados.</td></tr>{% endfor %}
+      <tr><td>{{ c.numero }}</td><td class="nowrap">{{ c.inicio|data }} – {{ c.fim|data }}</td><td class="direita">{{ c.respondidas }}</td><td class="direita">{{ c.taxa_acerto|pct }}</td>{% if e.tempo %}<td class="direita">{{ c.tempo_mediano_s|mmss }}</td>{% endif %}<td class="col-barra">{{ barra(c.taxa_acerto) }}</td></tr>
+      {% else %}<tr><td colspan="{{ 6 if e.tempo else 5 }}" class="fraco">Sem dados.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

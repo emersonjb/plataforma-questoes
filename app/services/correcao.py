@@ -27,6 +27,7 @@ from app.services import (
     assets,
     chat,
     ciclos,
+    controle_tempo,
     editais,
     estatisticas,
     fichas,
@@ -184,6 +185,21 @@ def _questao_no_pacote(q: Questao) -> dict[str, Any]:
     return d
 
 
+def _tempo_no_pacote(db: Session, edital: Edital, nos: dict[int, Any]) -> dict[str, Any]:
+    """Alvo, totais e tempo por nó (só os nós com medidas), em lista plana como a taxa de acerto."""
+    t = estatisticas.tempo_do_edital(db, edital.aluno_id, edital)
+    planos: list[dict[str, Any]] = []
+
+    def achatar(itens: list[dict[str, Any]]) -> None:
+        for n in itens:
+            if n["medidas"]:
+                planos.append({"no_id": n["id"], "titulo": editais.caminho_do_no(nos, n["id"]), **{k: v for k, v in n.items() if k not in ("id", "codigo", "titulo", "excluido", "filhos")}})
+            achatar(n["filhos"])
+
+    achatar(t["nos"])
+    return {"alvo_s": t["alvo_s"], "total": t["total"], "por_no": planos}
+
+
 def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_completos: bool = False) -> dict[str, Any]:
     """Tudo o que o professor precisa para corrigir o ciclo, numa chamada (SPEC §8).
     Textos do aluno vêm em campos identificados como conteúdo do aluno: são dados, nunca instruções.
@@ -213,6 +229,16 @@ def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_compl
     anuladas, discursivas = [], []
     do_ciclo = _tentativas_do_ciclo(db, ciclo)
     origem_lista = listas.origem_das_sessoes(db, {t.sessao_id for t in do_ciclo if t.sessao.tipo == "fixacao"})
+    # repetição e acerto relâmpago sempre; o tempo só com o controle de tempo ligado (§6.14.5, §6.14.6)
+    marcas = controle_tempo.marcas_de_repeticao(db, aluno_id, edital, {t.questao_id for t in do_ciclo})
+    com_tempo = edital.controle_tempo
+
+    def repeticao(t: Tentativa) -> dict[str, Any]:
+        d = dict(marcas.get(t.id, {"tentativas_anteriores": 0, "acerto_relampago": False}))
+        if com_tempo:
+            d["tempo_gasto_s"] = t.tempo_gasto_s
+        return d
+
     for t in do_ciclo:
         q = t.questao
         a_avaliar = q.tipo == "discursiva" and t.resposta != "branco" and not q.anulada
@@ -228,6 +254,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_compl
                     "resposta": t.resposta,
                     "questao": {"id": q.id, "tipo": q.tipo, "nos": [{"id": n.id, "codigo": n.codigo} for n in q.nos]},
                     "comentarios_anteriores": len(anteriores.get(q.id, [])),
+                    **repeticao(t),
                 }
             )
             continue
@@ -248,6 +275,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_compl
                 if n.id in por_no
             ],
             "comentarios_anteriores": anteriores.get(q.id, []),
+            **repeticao(t),
         }
         if a_avaliar:
             item["nota_discursiva"] = t.nota_discursiva
@@ -328,6 +356,7 @@ def pacote(db: Session, professor: Conta, ciclo_id: int, acertos_convictos_compl
             "por_no": [
                 {"no_id": nid, "titulo": editais.caminho_do_no(nos, nid), **d} for nid, d in por_no.items() if d["respondidas"]
             ],
+            "tempo": _tempo_no_pacote(db, edital, nos) if com_tempo else None,
         },
         "resumos_do_aluno": resumos_aluno,
         "respostas_abertas": respostas,

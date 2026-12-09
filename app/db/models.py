@@ -135,6 +135,9 @@ class Edital(Base):
     regras_simulado: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     copiado_de_edital_id: Mapped[int | None] = mapped_column(ForeignKey("edital.id"))
     arquivado: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Controle de tempo (§6.14): a opção só decide o que aparece; o tempo é medido sempre.
+    controle_tempo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    tempo_alvo_s: Mapped[int | None]  # nulo = derivado das regras do simulado (§6.14.1)
 
     aluno: Mapped[Conta] = relationship(foreign_keys=[aluno_id])
     professor: Mapped[Conta | None] = relationship(foreign_keys=[professor_id])
@@ -284,6 +287,8 @@ class SessaoQuestao(Base):
     rascunho_resposta: Mapped[str | None] = mapped_column(Text)
     rascunho_duvidosa: Mapped[bool] = mapped_column(Boolean, default=False)
     rascunho_comentario: Mapped[str | None] = mapped_column(Text)
+    # Simulado: tempo somado das visitas à questão, copiado para a tentativa no envio (§6.14.2).
+    rascunho_tempo_s: Mapped[int | None]
 
     sessao: Mapped[Sessao] = relationship(back_populates="itens")
     questao: Mapped[Questao] = relationship()

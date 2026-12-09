@@ -26,6 +26,9 @@
 <div class="progresso-sessao">
   <div class="linha entre">
     <span class="pequeno fraco">{% if sessao.tipo == "fixacao" %}Lista de fixação{% if lista %}: <a href="/listas/{{ lista.id }}">{{ lista.titulo }}</a>{% endif %}{% elif sessao.tipo == "erros" %}Revisão de erros{% else %}Sessão de estudo{% endif %} · {{ sessao.edital.titulo }}</span>
+    {% if tempo_ligado and item and not tentativa %}{% set alvo_q = alvo_da_questao(item.questao.tipo, alvo_tempo) %}
+    <span class="relogio-questao pequeno" data-relogio-questao data-alvo="{{ alvo_q or '' }}" title="Tempo nesta questão{% if alvo_q %}; alvo {{ alvo_q|mmss }}{% endif %}">{{ icone("relogio") }}<span class="oculto-visual">Tempo nesta questão: </span><span data-relogio>0:00</span>{% if alvo_q %}<span class="fraco"> / {{ alvo_q|mmss }}</span>{% endif %}</span>
+    {% endif %}
     <span class="pequeno placar"><span><strong>{{ estado.respondidas }}</strong>/{{ estado.total }}</span> <span class="selo ok" title="Acertos">{{ estado.acertos }}<span class="oculto-visual"> {{ estado.acertos|plural("acerto", "acertos") }}</span></span> <span class="selo erro" title="Erros">{{ estado.erros }}<span class="oculto-visual"> {{ estado.erros|plural("erro", "erros") }}</span></span></span>
   </div>
   <div class="progresso" role="progressbar" aria-label="Questões respondidas" aria-valuemin="0" aria-valuemax="{{ estado.total }}" aria-valuenow="{{ estado.respondidas }}"><span style="width: {{ ((estado.respondidas / estado.total * 100) if estado.total else 0)|round|int }}%"></span></div>
@@ -57,7 +60,7 @@
 {# ---------------------------------------------------------------- gabarito imediato #}
 {% set q = item.questao %}
 <div class="cartao">
-  {{ faixa_resultado(tentativa, "Questão %d" % item.ordem) }}
+  {{ faixa_resultado(tentativa, "Questão %d" % item.ordem, tempo_ligado, alvo_da_questao(item.questao.tipo, alvo_tempo)) }}
   {{ questao_corpo(q) }}
   {{ gabarito_comentado(q, tentativa) }}
   {% if tentativa.comentario_aluno %}{% call voz("voce", "Seu comentário" if eh_aluno else "Comentário do aluno") %}<p class="texto-aluno">{{ tentativa.comentario_aluno }}</p>{% endcall %}{% endif %}

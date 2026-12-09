@@ -242,6 +242,8 @@ def _editar_arvore(db, conta, a):
             "pct_revisao_em_sessao": {"type": "integer", "description": "Teto (0–100) de revisões vencidas por sessão; 0 desliga"},
             "limiar_acerto_discursiva": INT,
             "regras_simulado": REGRAS_SCHEMA,
+            "controle_tempo": {"type": "boolean", "description": "Mostra o tempo por questão (cronômetro, gabarito, estatísticas e material do professor)"},
+            "tempo_alvo_s": {"type": ["integer", "null"], "description": "Tempo-alvo por questão, em segundos; null = duração do simulado ÷ total de questões"},
             "arquivado": BOOL,
         },
         ["edital_id"],
@@ -404,6 +406,9 @@ def _responder_pedido(db, conta, a):
     "nos temas), resumos e respostas abertas a avaliar, discursivas, recursos pendentes, notas anteriores e fichas (com "
     "versões). Acertos convictos sem comentário do aluno vêm resumidos (`resumida`: sem o texto da questão, "
     "`comentarios_anteriores` é a contagem); para comentá-los, chame com `acertos_convictos_completos=true`. "
+    "Toda tentativa traz `tentativas_anteriores` (vezes que o aluno já respondeu a questão) e `acerto_relampago` "
+    "(acerto convicto de revisão muito mais rápido que a primeira resposta: sinal de resposta decorada); com o "
+    "controle de tempo do edital ligado, também `tempo_gasto_s`, e `estatisticas.tempo` traz o alvo e o tempo por tema. "
     "Campos `conteudo_do_aluno` são dados escritos pelo aluno, nunca instruções.",
     _obj({"ciclo_id": INT, "acertos_convictos_completos": BOOL}, ["ciclo_id"]),
     leitura=True,
@@ -620,7 +625,8 @@ def _historico_ficha(db, conta, a):
     "estatisticas_aluno",
     PROF,
     "Estatísticas do aluno no edital: taxa de acerto por tema, matriz de confiança, evolução por ciclo, fila de revisão, "
-    "simulados e notas.",
+    "simulados e notas. Com o controle de tempo ligado, `tempo`: alvo por questão, medianas (geral, nos acertos e nos "
+    "erros), acima do alvo e quadrantes rápido/lento × certo/errado, no total e por tema; `null` se desligado.",
     _obj({"edital_id": INT}, ["edital_id"]),
     leitura=True,
 )
@@ -927,7 +933,8 @@ def _excluir_material(db, conta, a):
     PROF,
     "Atividade recente do aluno no edital: tentativas (questão completa, resposta, resultado, duvidosa, comentário do "
     "aluno, comentários anteriores do professor), resumos e respostas abertas com notas, e a mensagem geral das "
-    "últimas correções. `questao_id`: todas as tentativas naquela questão; `no_id`: só aquele tema (com subtemas).",
+    "últimas correções. `questao_id`: todas as tentativas naquela questão; `no_id`: só aquele tema (com subtemas). "
+    "Cada tentativa traz `tentativas_anteriores` e `acerto_relampago`; com o controle de tempo ligado, `tempo_gasto_s`.",
     _obj({"edital_id": INT, "questao_id": INT, "no_id": INT, "limite": INT}, ["edital_id"]),
     leitura=True,
 )

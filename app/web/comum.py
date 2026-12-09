@@ -176,6 +176,16 @@ def _filtro_pct(valor: float | None, casas: int = 0) -> str:
     return f"{valor * 100:.{casas}f}%".replace(".", ",")
 
 
+def _filtro_mmss(segundos: float | int | None) -> str:
+    """Tempo por questão (§6.14): "1:05"; a partir de uma hora, "1:02:05"; sem medida, "—"."""
+    if segundos is None:
+        return "—"
+    s = int(round(segundos))
+    h, m = divmod(s, 3600)
+    m, s = divmod(m, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
 def _filtro_num(valor: float | int | None, casas: int = 1) -> str:
     if valor is None:
         return "—"
@@ -236,6 +246,7 @@ templates.env.filters["dt"] = _filtro_dt
 templates.env.filters["data"] = _filtro_data
 templates.env.filters["pct"] = _filtro_pct
 templates.env.filters["num"] = _filtro_num
+templates.env.filters["mmss"] = _filtro_mmss
 templates.env.filters["tamanho"] = _filtro_tamanho
 
 
